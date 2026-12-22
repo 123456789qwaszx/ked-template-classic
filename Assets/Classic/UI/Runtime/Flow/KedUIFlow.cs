@@ -59,6 +59,7 @@ namespace Ked.Samples.UI
             Func<bool> hasResumePoint,
             ScenarioDefinition story)
         {
+            if (_disposed) throw new ObjectDisposedException(nameof(KedUIFlow));
             if (_configured)
                 throw new InvalidOperationException("[Ked UI] 흐름은 한 번만 잇는다.");
 
@@ -113,6 +114,7 @@ namespace Ked.Samples.UI
         // 다음 SwitchRoot에서 다시 품.
         private async void ReturnToTitle()
         {
+            if (_disposed || _exiting) return;
             _exiting = true;
 
             try
@@ -133,7 +135,7 @@ namespace Ked.Samples.UI
             finally
             {
                 _exiting = false;
-                HandleGoToTitle();
+                if (!_disposed) HandleGoToTitle();
             }
         }
 
@@ -251,8 +253,13 @@ namespace Ked.Samples.UI
                 cleanups[i]?.Invoke();
         }
     
+        private bool _disposed;
+
         public void Dispose()
         {
+            if (_disposed) return;
+            _disposed = true;
+            _configured = false;
             _retry?.TrySetCanceled();
             CancelDisplayChange();
             ReleaseDialogue();

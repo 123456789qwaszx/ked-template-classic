@@ -14,6 +14,13 @@ def guid(asset):
 assets = Path(__file__).resolve().parents[1] / 'Assets'
 screens = assets / 'Classic/UI/Screens'
 scene = (assets / 'Classic/Scenes/Classic.unity').read_text(encoding='utf-8')
+# Only the host array counts. Other serialized references cannot supply a missing binding.
+blocks = re.findall(r'^  presentations:\n((?:  - [^\n]*\n)+)', scene, re.M)
+if len(blocks) != 1:
+    raise ValueError('Expected one KedUIHost presentations array')
+registered = re.findall(r'^  - \{fileID: 11400000, guid: ([a-f0-9]{32}), type: 2\}$', blocks[0], re.M)
+if len(registered) != len(blocks[0].splitlines()) or len(set(registered)) != len(registered):
+    raise ValueError('Missing or duplicate Presentation reference')
 keys = set()
 for script in screens.glob('*/Scripts/*.cs'):
     source = script.read_text(encoding='utf-8-sig')
@@ -25,15 +32,17 @@ for script in screens.glob('*/Scripts/*.cs'):
     if key in keys:
         raise ValueError(f'Duplicate view key: {key}')
     keys.add(key)
-    if 'm_Script: {fileID: 11500000, guid: ' + guid(script) not in scene:
-        raise ValueError(f'Missing script link: {script}')
+    if scene.count('m_Script: {fileID: 11500000, guid: ' + guid(script)) != 1:
+        raise ValueError(f'Missing or duplicate script link: {script}')
     spec = script.parent.parent / 'Presentation' / (key + 'Presentation.asset')
-    if guid(spec) not in scene:
+    if guid(spec) not in registered:
         raise ValueError(f'Unregistered Presentation: {spec}')
     if not any(line.strip() == 'presentationId: ' + key
                for line in spec.read_text(encoding='utf-8').splitlines()):
         raise ValueError(f'Presentation key mismatch: {spec}')
 
+if len(registered) != len(keys):
+    raise ValueError('Presentation without a matching screen')
 if 'Ked.PlayScreen' not in keys:
     raise ValueError('PlayScreen is missing')
 print(f'Checked {len(keys)} local screen bindings')

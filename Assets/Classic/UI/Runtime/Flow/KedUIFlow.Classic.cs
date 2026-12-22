@@ -131,8 +131,11 @@ namespace Ked.Samples.UI
             _dialog = null;
             if (_underDialog != null) _underDialog.interactable = _wasInteractable;
             _underDialog = null;
-            if (_previousFocus != null && _previousFocus.activeInHierarchy)
-                EventSystem.current?.SetSelectedGameObject(_previousFocus);
+            var previous = _previousFocus;
+            _previousFocus = null;
+            if (previous != null && previous.activeInHierarchy &&
+                previous.TryGetComponent<Selectable>(out var control) && control.isActiveAndEnabled && control.IsInteractable())
+                EventSystem.current?.SetSelectedGameObject(previous);
         }
 
         private void Ask(string title, string body, string accept, Action action, Action cancel = null)

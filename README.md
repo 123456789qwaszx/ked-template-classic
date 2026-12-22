@@ -19,6 +19,9 @@ Classic과 네 저장소(ked-command-executor, ked-progression-runtime, UIPresen
 
 ## UI 원본과 게임 에셋
 
+Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 이름, 클래스명 또는 역할로 검색합니다. **씬 선택**은 비활성 화면도 원래 편집 위치에서 보여 주며 활성 상태를 바꾸지 않습니다. 배치 확인이 필요하면 Hierarchy에서 화면과 부모를 켜세요. 실행할 때 화면 루트의 위치는 (0, 0)으로 돌아갑니다. 자식 배치는 유지됩니다.
+**Presentation**은 캔버스에 연결된 에셋을 선택하고 **C#**은 화면 스크립트를 엽니다. **전체 검사**에서 누락이나 중복이 보고되면 화면의 UIViewKey와 KedUIHost의 presentations를 대조하세요. 잘못된 연결은 시작 단계에서 오류로 처리합니다.
+
 화면 코드는 이 프로젝트의 `Assets/Classic/UI/Screens/<화면>/Scripts`, 재생 연결은 해당 화면의 `Playback`에서 관리합니다. `Ked.Samples.UI` 이름은 기존 씬 참조를 보존하기 위해 유지합니다.
 
 - [Classic 씬](Assets/Classic/Scenes/Classic.unity)의 Hierarchy에서 `KedUICanvas`를 펼칩니다. 화면별 위치와 이미지, 선택지 원본을 직접 수정하고 씬을 저장합니다.

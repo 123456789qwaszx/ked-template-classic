@@ -31,11 +31,13 @@ namespace Ked.Samples.UI
             WatchDisplay();
         }
 
+        private GameObject _displayConfirmation;
+
         private void WatchDisplay()
         {
             if (_displayDeadline > 0 && Time.realtimeSinceStartupAsDouble >= _displayDeadline)
             {
-                CloseDialog();
+                if (_dialog == _displayConfirmation) CloseDialog();
                 CancelDisplayChange();
             }
             if (_displayPage == null || !_displayPage.isActiveAndEnabled || _displaySize == null) return;
@@ -78,13 +80,15 @@ namespace Ked.Samples.UI
             _displayDeadline = Time.realtimeSinceStartupAsDouble + 15;
             Ask(T("변경한 화면을 유지할까요?", "Keep these display settings?"),
                 T("15초 동안 확인하지 않으면 원래 화면으로 돌아갑니다.", "The previous display will return in 15 seconds."),
-                T("변경 유지", "Keep changes"), () => _displayDeadline = 0, CancelDisplayChange);
+                T("변경 유지", "Keep changes"), () => { _displayDeadline = 0; _displayConfirmation = null; }, CancelDisplayChange);
+            _displayConfirmation = _dialog;
         }
 
         private void CancelDisplayChange()
         {
             if (_displayDeadline <= 0) return;
             _displayDeadline = 0;
+            _displayConfirmation = null;
             Screen.SetResolution(_oldWidth, _oldHeight, _oldMode);
         }
 
