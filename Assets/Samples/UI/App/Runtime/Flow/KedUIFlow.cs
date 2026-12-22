@@ -13,12 +13,11 @@ namespace Ked.Samples.UI
         private readonly Localizer _texts;
         private readonly ModalControls _modals;
 
-        // 재생 쪽 — 조립 결과 · 재생 모드 · 씬 부품(타자기 · 오디오 · 무대) · 구운 대본의 줄 찾기(백로그의 화자).
+        // 재생 쪽 — 조립 결과 · 재생 모드 · 씬 부품(타자기 · 오디오 · 무대).
         private PresentationRuntime _runtime;
         private PlaybackRuntimeState _playbackState;
         private EllipsisBreathTypewriter _typewriter;
         private AudioSystem _audio;
-        private IScriptLineLookup _scriptLines;
         private PresentationUIRoot _stage;
 
         private ProgressionLauncher _launcher;
@@ -64,7 +63,6 @@ namespace Ked.Samples.UI
             _playbackState = playbackState;
             _typewriter = typewriter;
             _audio = audio;
-            _scriptLines = scriptLines;
             _stage = stage;
             _launcher = launcher;
             _saves = saves;
@@ -74,6 +72,7 @@ namespace Ked.Samples.UI
 
             ConfigureSettings();
             ConfigurePlay(inputPoller);
+            ConfigureBacklog(scriptLines);
             _configured = true;
         }
 
@@ -84,7 +83,7 @@ namespace Ked.Samples.UI
                 return;
 
             _controls.RefreshModes();
-            RefreshBacklogVoice();
+            _backlog.RefreshVoice();
         }
 
         #region 목적지
@@ -247,6 +246,7 @@ namespace Ked.Samples.UI
         {
             _modals.Dispose();
             UnbindAll();
+            _backlog?.Dispose();
             _controls?.Dispose();
         }
         

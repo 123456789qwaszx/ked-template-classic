@@ -84,17 +84,21 @@ public sealed class PlayScreenControlsTests
     [Test]
     public void RollbackRequiresRunningHostAndTarget()
     {
+        _runtime.Record("one");
+        _runtime.Record("two");
         Screen.Rollback();
         var host = new Host();
         _runtime.Host = host;
         Screen.Rollback();
-        Assert.AreEqual(0, _runtime.Targets);
+        Assert.IsFalse(_runtime.Seek.IsSeeking);
+        _runtime.History.ClearRollbackPoints();
+        _runtime.History.AddRollbackPoint(new LineMeta("one", null, "one body"));
         host.IsRunning = true;
         Screen.Rollback();
         Assert.AreEqual(0, host.Replays);
-        _runtime.HasTarget = true;
+        _runtime.History.AddRollbackPoint(new LineMeta("two", null, "two body"));
         Screen.Rollback();
-        Assert.AreEqual(2, _runtime.Targets);
+        Assert.AreEqual(SeekKind.Rollback, _runtime.Seek.Kind);
         Assert.AreEqual(1, host.Replays);
     }
 

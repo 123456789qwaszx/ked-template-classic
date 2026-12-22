@@ -50,6 +50,20 @@ Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다
 
 확인·안내창은 공통 `ModalControls`를 사용합니다. 새 패널은 `KedUIFlow.PushPanel<T>`로 열어 기존 화면으로 복귀할 때도 구독이 정리되도록 합니다. 저장·로드, 과거 분기, 타이틀 전환 등 수락 이후의 동작은 Classic이 맡습니다. Unity EditMode의 `MenuModalTests`로 버튼 표시와 창이 겹치는 경우를 검사합니다.
 
+## 백로그 이동 범위
+
+`Assets/Samples/UI/App/Runtime/Flow/KedUIFlow.Backlog.cs`의 `PlayerBacklogJumps`에서 플레이어에게 보일 이동 버튼을 정합니다. 세 경우 모두 기록 열람과 음성 다시 듣기를 유지합니다.
+
+| 값 | 플레이어 이동 |
+|---|---|
+| `None` | 이동 버튼과 이동 안내 숨김 |
+| `CurrentScene` | 현재 장면에서 이전 대사로 되감기 |
+| `All` (Classic 기본값) | 현재 장면 되감기와 복원 가능한 과거 장면에서 새 회차 시작 |
+
+과거 장면을 선택하면 Classic이 확인을 받은 뒤 `ManualSaveFlow`로 회차를 분기합니다. 취소하면 백로그에 머뭅니다. 편집기의 현재 장면 이동은 `TryJumpInCurrentSceneAsync`로 요청할 수 있습니다. Story Tools의 줄 이동과 시간 미리 보기는 기존 `GoTo`와 `TrySeekPreview`를 사용합니다.
+
+.NET의 `BacklogControlsTests`는 실제 재생 제어기, 백로그, 롤백 기록과 시크를 사용합니다. Unity EditMode의 `BacklogPanelTests`는 실제 프리팹에서 행을 재사용할 때 이동 버튼과 음성 버튼을 독립적으로 표시하는지 검사합니다.
+
 ## 실행
 
 Unity Hub에 이 저장소를 등록하고 `Assets/Samples/Scenes/PresentationSample.unity`를 엽니다. 기본 프로젝트는 [모래 시장](sample-project/README.md)입니다. 공통 재생은 Presentation 패키지에서, 게임 진입과 종료, UI, 저장, Studio 연결, Windows 패키징은 이 저장소에서 관리합니다.

@@ -4,6 +4,8 @@ using System;
 public sealed class PlaybackSettings
 {
     public float speedupModeMultiplier = 8f;
+    public float speedupModeMinMultiplier = 1f, speedupModeMaxMultiplier = 16f;
+    public float[] slowRateChoices = { 0.5f };
     public float autoModeDelaySeconds = 1.5f;
 }
 
@@ -51,15 +53,28 @@ namespace Ked.Samples.UI
         public readonly PlaybackRuntimeState State = new();
         public PresentationRuntime LineFlow => this;
         public PresentationRuntime AdvanceDispatcher => this;
-        public PresentationRuntime Features => this;
+        public readonly BacklogRecorder Log = new();
+        public readonly SeekState Seek = new();
+        public readonly RollbackHistory History = new();
+        public readonly LineVoiceController Voice = new();
+        public PlaybackFeatureController Features { get; }
+
+        public PresentationRuntime()
+        {
+            Features = new PlaybackFeatureController(State, new PlaybackClock(), new LineDisplayState(), Seek,
+                new EllipsisBreathTypewriter(), Log, new AutoAdvanceScheduler(), new RapidSkipController(),
+                new EpisodeSkipController(), History, Voice);
+        }
+
+        public void Record(string id, string voice = null)
+        {
+            new LineBoundary(Log, History).CommitLineEntered(new LineMeta(id, null, id + " body"), voice,
+                LineRecordPolicy.Resolve(SeekKind.None));
+        }
+
         public event Action LineDisplayed;
         public void Display() => LineDisplayed?.Invoke();
-        public int Advances, Targets;
-        public bool HasTarget;
+        public int Advances;
         public void DispatchAdvance() => Advances++;
-        public void ToggleAuto() => State.SetAutoModeEnabled(!State.IsAutoMode);
-        public void ToggleSpeedUpMode() => State.SetSpeedUpModeEnabled(!State.IsSpeedUpMode);
-        public void SetSpeedUpMultiplier(float multiplier) => State.PlaybackSettings.speedupModeMultiplier = multiplier;
-        public bool RequestRollbackOneStep() { Targets++; return HasTarget; }
     }
 }

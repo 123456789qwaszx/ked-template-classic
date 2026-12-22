@@ -65,6 +65,7 @@ namespace UnityEngine
 
     public static class Mathf
     {
+        public static float Clamp(float value, float min, float max) => Math.Clamp(value, min, max);
         public static float Clamp01(float value) => Math.Clamp(value, 0f, 1f);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
     }
@@ -77,6 +78,7 @@ namespace UnityEngine
     }
     public static class Debug
     {
+        public static void Log(string message) { }
         public static void LogWarning(string message) { }
         public static void LogError(string message) => throw new Exception(message);
         public static void LogException(Exception exception) => throw new Exception("재생 콜백 오류", exception);

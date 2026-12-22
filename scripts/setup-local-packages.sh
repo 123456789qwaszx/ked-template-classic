@@ -40,7 +40,7 @@ prepare_package() {
 prepare_package ked-command-executor Ked.CommandExecutor 6093130819e1c9c940962af312526b6753890bd0
 prepare_package ked-progression-runtime Ked.Progression 6157c8641d337f011a49a217deb5ebc77cd82fdb
 prepare_package UIPresentationFlow UIPresentationFlow 273aa925bf83642adc74ca2cd3a65bf7baa40d7e
-prepare_package ked-presentation-runtime Ked.Presentation 283fa685436487a745af0544a405d852556aed48
+prepare_package ked-presentation-runtime Ked.Presentation ce5f47c424a3cc4099091ca982ac464d4f9eb563
 # Both packages come from the same checkout.
 if [[ ! -f ../ked-presentation-runtime/Assets/Ked.NovelUI/package.json ]]; then
     echo "Missing Ked.NovelUI. Check the ked-presentation-runtime revision above." >&2

@@ -19,6 +19,15 @@
     <Compile Include="*.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/PlayScreenControls.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Screens/Modal/Scripts/ModalControls.cs" />
+    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/BacklogControls.cs" />
+    <Compile Include="$(Presentation)/Playback/FeatureController/PlaybackFeatureController.cs" />
+    <Compile Include="$(Presentation)/Playback/Memory/BacklogRecorder.cs" />
+    <Compile Include="$(Presentation)/Playback/Memory/RollbackHistory.cs" />
+    <Compile Include="$(Presentation)/Playback/Script/IScriptLineLookup.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineBoundary.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineRecordPolicy.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/ISeekStateQuery.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/SeekState.cs" />
     <Compile Include="$(Presentation)/Playback/Host/IPlaybackHost.cs" />
     <Compile Include="$(Presentation)/Playback/FeatureController/PlaybackRuntimeState.cs" />
     <Compile Include="$(Presentation)/Stage/PlaybackClock.cs" />
