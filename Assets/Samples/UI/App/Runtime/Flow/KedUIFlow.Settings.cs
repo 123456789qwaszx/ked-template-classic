@@ -27,6 +27,7 @@ namespace Ked.Samples.UI
                 minMultiplier: playback != null ? playback.speedupModeMinMultiplier : 2f,
                 maxMultiplier: playback != null ? playback.speedupModeMaxMultiplier : 32f);
 
+            _settings.Defaults.Scope = Library?.Scope ?? "";
             _settings.Adopt(KedSettings.Load(_settings.Defaults));
             ApplySettings();
         }
@@ -102,6 +103,7 @@ namespace Ked.Samples.UI
                         {
                             BindView(page, ApplyBindings);
                             RefreshDisplayPage(page, Screen.fullScreen);
+                            DisplayControls(page);
                         },
                         afterClosed: Unbind);
                     break;
@@ -257,16 +259,18 @@ namespace Ked.Samples.UI
             RefreshAudioPage(_ui.GetUI<AudioSettingsPage>());
         }
 
-        // 캐릭터별 음성은 화면만 — 값은 저장하고 재생(VoicePlayer)에는 아직 반영하지 않는다.
+        // 설정 및 기록의 캐릭터 음량은 같은 재생 채널에 즉시 적용한다.
         private void HandleCharacterVolumeChanged(string characterId, float volume)
         {
             _settings.SetCharacterVolume(characterId, volume);
+            _audio?.Voice?.RefreshVolume();
             SettingsValues.Store();
         }
 
         private void HandleCharacterVoiceToggled(string characterId, bool on)
         {
             _settings.SetCharacterVoiceOn(characterId, on);
+            _audio?.Voice?.RefreshVolume();
             SettingsValues.Store();
             RefreshAudioPage(_ui.GetUI<AudioSettingsPage>());
         }
@@ -311,8 +315,13 @@ namespace Ked.Samples.UI
 
         private void HandleWindowModeClicked(bool fullscreen)
         {
-            Screen.fullScreenMode = fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
-            RefreshDisplayPage(_ui.GetUI<DisplaySettingsPage>(), fullscreen);
+            var desktop = Screen.currentResolution;
+            if (fullscreen) TryDisplay(desktop.width, desktop.height, true);
+            else
+            {
+                int height = Mathf.Min(720, desktop.height - 48, desktop.width * 9 / 16);
+                TryDisplay(height * 16 / 9, height, false);
+            }
         }
 
         #endregion
@@ -328,16 +337,21 @@ namespace Ked.Samples.UI
                 volume != null ? volume.SfxVolume : DefaultChannelVolume,
                 volume != null ? volume.VoiceVolume : DefaultChannelVolume,
                 page.CharacterIds));
+            VoiceOptions(page);
         }
 
         private void RefreshTextPage(TextSettingsPage page)
         {
             page.Present(_settings.TextModel());
+            ToggleOption(page, new Rect(626, 405, 360, 48), T("대사 즉시 표시", "Instant text"),
+                SettingsValues.InstantText, on => { SettingsValues.InstantText = on; ApplyTypeSpeed(); });
         }
 
         private void RefreshPlaybackPage(PlaybackSettingsPage page)
         {
             page.Present(_settings.PlaybackModel());
+            ToggleOption(page, new Rect(326, 332, 460, 54), T("Ctrl · 읽은 대사만 넘기기", "Ctrl · Skip read lines only"),
+                SettingsValues.ReadOnlySkip, on => SettingsValues.ReadOnlySkip = on);
         }
 
         // 창 모드는 바꾼 그 프레임에 Screen.fullScreen이 아직 옛 값일 수 있어 값을 받아 그린다.
@@ -377,7 +391,7 @@ namespace Ked.Samples.UI
         private void ApplyTypeSpeed()
         {
             if (_typewriter != null)
-                _typewriter.unitsPerSecond = SettingsValues.TypeSpeed;
+                _typewriter.unitsPerSecond = SettingsValues.InstantText ? 0f : SettingsValues.TypeSpeed;
         }
 
         // 대사창 불투명도는 재생 화면에 그린다.

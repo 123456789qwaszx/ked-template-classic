@@ -38,6 +38,7 @@ public sealed class ProgressionLauncher : IProgressionSaveHost
         _driver = driver;
         _scenarioDef = scenarioDef;
         Saves = saves;
+        Saves.CheckTarget = CheckTarget;
         _episodes = episodes;
     }
 
@@ -114,15 +115,37 @@ public sealed class ProgressionLauncher : IProgressionSaveHost
         LaunchNewGame(chapterDef);
     }
     
-    public void Resume()
+    public Func<string, string, string, int> PossibleVisits { get; set; }
+
+    private bool CheckTarget(string chapterId, string root, IReadOnlyList<SavedChoice> path,
+        string line, int occurrence)
     {
-        if (_isTransitioning)
-            return;
+        if (!CanResumeScene(chapterId, root) || path == null) return false;
+        _scenarioDef.TryGetChapter(chapterId, out var chapter);
+        string cursor = root;
+        long visits = PossibleVisits?.Invoke(chapterId, cursor, line) ?? occurrence;
+        foreach (var step in path)
+        {
+            if (step == null || step.FromEpisodeId != cursor || !chapter.IsSameScene(root, cursor) ||
+                !chapter.TryGetNode(cursor, out var node) ||
+                step.OptionIndex < 0 || step.OptionIndex >= node.NextOptions.Count) return false;
+            cursor = node.NextOptions[step.OptionIndex].TargetEpisodeId;
+            if (visits < occurrence && chapter.IsSameScene(root, cursor))
+                visits += PossibleVisits(chapterId, cursor, line);
+        }
+        return visits >= occurrence;
+    }
 
-        ResumePoint resume =
-            Coordinator.LoadActiveResumePoint();
-
-        LaunchResume(resume);
+    public bool Resume()
+    {
+        if (_isTransitioning || IsRunning) return false;
+        try { return LaunchResume(Coordinator.LoadActiveResumePoint()); }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException ||
+            e is InvalidDataException || e is Newtonsoft.Json.JsonException || e is ArgumentException)
+        {
+            Debug.LogWarning("[진행] 이어하기를 열지 못했습니다. " + e.Message);
+            return false;
+        }
     }
 
     public async Task TransitionAndResumeAsync(Action change)
@@ -134,14 +157,17 @@ public sealed class ProgressionLauncher : IProgressionSaveHost
 
         try
         {
+            bool recover = IsRunning && !IsPreview;
             await _driver.StopAsync();
-
-            change();
-
-            ResumePoint resume =
-                Coordinator.LoadActiveResumePoint();
-
-            LaunchResume(resume);
+            try { change(); }
+            catch
+            {
+                // 쓰기 실패 시 기존 포인터는 그대로다. 정지한 재생을 그 위치에서 다시 연다.
+                if (recover) LaunchResume(Coordinator.LoadActiveResumePoint());
+                throw;
+            }
+            if (!LaunchResume(Coordinator.LoadActiveResumePoint()))
+                throw new InvalidDataException("저장 지점을 다시 열 수 없습니다.");
         }
         finally
         {
@@ -291,30 +317,16 @@ public sealed class ProgressionLauncher : IProgressionSaveHost
             restorePath: null);
     }
     
-    private void LaunchResume(ResumePoint resume)
+    private bool LaunchResume(ResumePoint resume)
     {
-        if (!TryResolveResumeChapter(resume, out ChapterDefinition chapterDef))
-        {
-            Coordinator.BeginNewPlaythrough();
-            LaunchNewGame(_scenarioDef.StartChapter);
-            return;
-        }
+        if (resume == null || resume.ChapterCompleted ||
+            !CanResumeScene(resume.ChapterId, resume.EpisodeId) ||
+            !Saves.CanRestoreTarget(resume.ChapterId, resume.EpisodeId, resume.LoadPlan))
+            return false;
 
-        ChapterState chapterState =
-            ChapterState.Restore(chapterDef, resume.EpisodeId, resume.Stats);
-
-        IReadOnlyList<ScenePathStep> path;
-        try
-        {
-            path = Saves.Restore(resume);
-        }
-        catch (InvalidDataException error)
-        {
-            Debug.LogWarning($"[진행] 저장된 연출 상태를 읽지 못했다. 새로 시작. — {error.Message}");
-            Coordinator.BeginNewPlaythrough();
-            LaunchNewGame(_scenarioDef.StartChapter);
-            return;
-        }
+        _scenarioDef.TryGetChapter(resume.ChapterId, out var chapterDef);
+        var chapterState = ChapterState.Restore(chapterDef, resume.EpisodeId, resume.Stats);
+        var path = Saves.Restore(resume);
 
         SetPreview(PreviewKind.None);
         CurrentChapter = chapterDef;
@@ -326,36 +338,6 @@ public sealed class ProgressionLauncher : IProgressionSaveHost
             chapterDef,
             chapterState,
             restorePath: path);
-    }
-    
-    private bool TryResolveResumeChapter(
-        ResumePoint resume,
-        out ChapterDefinition savedChapter)
-    {
-        savedChapter = null;
-
-        if (resume == null)
-            return false;
-
-        if (resume.ChapterCompleted)
-        {
-            Debug.Log($"[진행] 완료된 챕터의 세이브({resume.ChapterId}). 새로 시작.");
-            return false;
-        }
-
-        if (!_scenarioDef.TryGetChapter(resume.ChapterId, out savedChapter)
-            || !savedChapter.TryGetNode(resume.EpisodeId, out _))
-        {
-            Debug.LogWarning($"[진행] 저장 지점 {resume.ChapterId}/{resume.EpisodeId}가 현재 콘텐츠에 없다. 새로 시작.");
-            return false;
-        }
-
-        if (!savedChapter.IsSceneRoot(resume.EpisodeId))
-        {
-            Debug.LogWarning($"[진행] 저장 지점 {resume.ChapterId}/{resume.EpisodeId}가 장면 중간(구형식 세이브). 새로 시작.");
-            return false;
-        }
-
         return true;
     }
 

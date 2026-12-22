@@ -99,6 +99,8 @@ public static class PlayerPackager
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = scenes, locationPathName = exe,
+            extraScriptingDefines = Environment.GetEnvironmentVariable("KED_CAPTURE_TEST") == "1"
+                ? new[] { "KED_CLASSIC_QA" } : Array.Empty<string>(),
             target = BuildTarget.StandaloneWindows64, options = BuildOptions.None
         });
         if (report.summary.result != BuildResult.Succeeded || report.summary.totalErrors != 0 || !File.Exists(exe))

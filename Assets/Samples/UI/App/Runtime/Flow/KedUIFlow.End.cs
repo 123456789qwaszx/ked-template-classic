@@ -8,6 +8,13 @@ namespace Ked.Samples.UI
         private void OpenEnd(ChapterDefinition chapter, EpisodeNode lastEpisode, ChapterState state)
         {
             StopFastForward();
+            bool trusted = state.Stats.TryGetValue("trust", out int value) && value > 0;
+            if (Library != null && !_launcher.IsPreview)
+            {
+                Library.Finish(chapter.ChapterId);
+                if (Library.Bazaar && chapter.ChapterId == "dune_bazaar_01")
+                    Library.Finish(chapter.ChapterId + (trusted ? "/tip" : "/alone"));
+            }
 
             if (_ui.HasPanel)
                 CloseAllPanels();
@@ -19,16 +26,25 @@ namespace Ked.Samples.UI
             {
                 BindView(panel, ApplyBindings);
                 RefreshEnd(panel, chapter, lastEpisode, state);
+                if (Library?.Bazaar == true && chapter.ChapterId == "dune_bazaar_01")
+                {
+                    SetLabel(panel, "EndBody", Afterword(trusted));
+                    SetLabel(panel, "EndKicker", T("모래 시장   ·   1편 끝", "DUNE BAZAAR   ·   END"));
+                    SetLabel(panel, "EndResult", T("신뢰도", "Trust") + "  " + value);
+                }
             });
         }
 
         private void ApplyBindings(EpisodeEndPanel panel)
         {
-            // 끝 카드에서 챕터 카드 화면으로 돌아간다(버튼 글자도 그렇게 바꾼다 — RefreshEnd).
+            void Finish() { if (IsFinalChapter) ReturnToTitle(); else ReturnToStory(); }
             AddBinding(panel,
-                p => p.TitleClicked += ReturnToStory,
-                p => p.TitleClicked -= ReturnToStory);
+                p => p.TitleClicked += Finish,
+                p => p.TitleClicked -= Finish);
         }
+
+        private bool IsFinalChapter => _story != null && _story.Chapters.Count > 0 &&
+            _launcher.CurrentChapter == _story.Chapters[_story.Chapters.Count - 1];
 
         #region Handlers
 
@@ -65,7 +81,7 @@ namespace Ked.Samples.UI
                     : chapter.DisplayName,
                 LastEpisode = lastEpisode?.Title,
                 Stats = EndStats(chapter, state),
-                ReturnLabel = Text("story.end.return"),
+                ReturnLabel = IsFinalChapter ? T("타이틀로", "Title") : Text("story.end.return"),
             });
         }
 

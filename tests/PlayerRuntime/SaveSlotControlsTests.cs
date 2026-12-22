@@ -156,6 +156,21 @@ public sealed class SaveSlotControlsTests
     }
 
     [Test]
+    public void InvalidSlotCannotBeOverwrittenEvenWhenItChangesDuringConfirmation()
+    {
+        Fill(1);
+        _controls.Present(_page, true);
+        _page.Click(0);
+        _slots.Loadable = false;
+        _ui.Confirm.Answer(true);
+        Assert.IsNull(_slots.Overwritten);
+        _ui.Notice.Acknowledge();
+        _controls.Present(_page, true);
+        Assert.IsFalse(_page.Current.Cards[0].Selectable);
+        Assert.IsTrue(_page.Current.Cards[1].Selectable);
+    }
+
+    [Test]
     public void EmptyUnreadableAndIncompatibleSlotsCannotLoad()
     {
         _controls.Present(_page, false);

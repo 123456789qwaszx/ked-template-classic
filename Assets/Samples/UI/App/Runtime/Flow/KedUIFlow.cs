@@ -26,6 +26,9 @@ namespace Ked.Samples.UI
         private Func<bool> _hasResumePoint;
 
         private bool _configured;
+        public ClassicLibrary Library { get; set; }
+        public bool OnlyRead => SettingsValues.ReadOnlySkip;
+        public bool Skipping => _playbackState?.IsRapidSkipMode == true;
 
         // 타이틀로 나가는 중(ExitAsync를 기다리는 동안). 정지와 되감기·메뉴가 겹치지 않게.
         private bool _exiting;
@@ -71,6 +74,7 @@ namespace Ked.Samples.UI
             _story = story;
 
             ConfigureSettings();
+            if (_audio?.Voice != null) _audio.Voice.SpeakerGain = VoiceGain;
             ConfigurePlay(inputPoller);
             ConfigureBacklog(scriptLines);
             ConfigureSlots();
@@ -94,6 +98,8 @@ namespace Ked.Samples.UI
         {
             CloseAllPanels();
 
+            Library?.Flush(true);
+            AutoSaveStatus(false);
             // 의도를 비우고(Hold) 맞추면(Release) 흐르던 곡이 끊김.
             BgmPlayer bgm = _audio.Bgm;
             bgm?.Hold();
@@ -177,6 +183,8 @@ namespace Ked.Samples.UI
                 case null:
                     if (IsPlayRoot && _playScreen.IsHudHidden)
                         _controls.RestoreHud();
+                    else if (IsPlayRoot && IsRunning)
+                        OpenMenu();
                     break;
                 case EpisodeEndPanel:
                     break;
@@ -245,6 +253,8 @@ namespace Ked.Samples.UI
     
         public void Dispose()
         {
+            _retry?.TrySetCanceled();
+            CancelDisplayChange();
             _slotControls?.Dispose();
             _modals.Dispose();
             UnbindAll();

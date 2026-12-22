@@ -57,6 +57,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     private LocalSaveMaintenance _saveMaintenance;
     private ILocalSaveStore _localSaveStore;
     private string _saveRoot;
+    private IDisposable _saveWriter;
+    private KedUI.ClassicLibrary _library;
 
     private ScenarioDefinition _scenarioDef;
 
@@ -212,6 +214,14 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             return;
         }
 
+        try { _saveWriter = LocalFileSaveStore.AcquireWriter(_saveRoot); }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        {
+            Debug.LogError("이 작품의 저장 폴더를 열 수 없습니다. 다른 실행 창을 닫고 쓰기 권한을 확인해 주세요.");
+            StopWithoutAssembly();
+            return;
+        }
+        audioSystem.PreferenceScope = "Classic." + Hash128.Compute(_saveRoot.ToLowerInvariant()) + ".";
         _kedUI = CreateKedUI();
 
         if (_kedUI == null)
@@ -244,6 +254,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             _progressionLauncher.PreviewTimeChanged -= OnPreviewTimeChanged;
         if (_activeResumeSaveFlow != null && _runtime?.LineFlow != null)
             _runtime.LineFlow.LineDisplayed -= _activeResumeSaveFlow.Update;
+        _library?.Flush(true);
+        _saveWriter?.Dispose();
         _presentation?.Dispose();
 
         // 프로젝트 폴더의 잠금을 놓는다 — 이 뒤로 툴은 꺼진 것으로 본다(SampleBootstrap.Project.cs).
@@ -346,6 +358,11 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         // 저장은 읽는 곳마다 따로 둔다 — 프로젝트 폴더의 것과 견본의 것이 섞이지 않는다.
 #if KED_PREVIEW_CHECK
         _saveRoot = Path.Combine(_checkFolder, "saves");
+#elif KED_CLASSIC_QA
+        string capture = Environment.GetEnvironmentVariable("KED_CAPTURE_ROOT");
+        if (string.IsNullOrEmpty(capture) || !Path.IsPathRooted(capture)) return false;
+        _saveRoot = Path.Combine(capture, "saves");
+        if (Directory.Exists(_saveRoot)) return false;
 #else
         _saveRoot = ReadsProjectFolder
             ? ProjectSaveRoot()
@@ -443,7 +460,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             savePersistence,
             ((IChapterEndView)_kedUI.Flow).Show);
 
-        _progressionDriver = new ProgressionDriver(sceneRunner);
+        sceneRunner.WaitForSaveRetry = _kedUI.Flow.WaitForSaveRetry;
+        _progressionDriver = new ProgressionDriver(sceneRunner, new UnityProgressionLog());
 
         _progressionLauncher = new ProgressionLauncher(
             _progressionDriver,
@@ -455,6 +473,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         ellipsisBreathTypewriter.SuppressJitter = () => _progressionLauncher.IsLinePreview;
         _linePresentationFlow.BeginPreviewTrace = BeginPreviewTrace;
         _progressionLauncher.PreviewTimeChanged += OnPreviewTimeChanged;
+        _progressionLauncher.PossibleVisits = (chapter, episode, line) =>
+            _scenarioDef.TryGetChapter(chapter, out var definition) && definition.TryGetNode(episode, out var node)
+                ? LineLocator.CountPossibleVisits(_scripts, node.DialogueEntryId, line) : 0;
 
         // 에피소드의 조건이 스탯을 읽는 길. 드라이버가 선 뒤에 꽂아야 람다가 null을 잡지 않는다.
         ProgressionStatFunction statFunction = new(() => _progressionDriver.CurrentState);
@@ -501,7 +522,44 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     private void InstallProgressionSaves()
     {
         var bridge = _progressionLauncher.Saves;
+        var first = _scenarioDef.StartChapter;
+        bool bazaar = first.ChapterId == "dune_bazaar_01";
+        string title = bazaar ? "모래 시장" : first.DisplayName;
+        if (ReadsProjectFolder)
+        {
+            string info = Path.Combine(Path.GetDirectoryName(_gameFolder), "ked-project.json");
+            try
+            {
+                if (File.Exists(info))
+                {
+                    var name = (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(info))["name"];
+                    if (!string.IsNullOrWhiteSpace(name) && name != "견본 작품" && name != "모래 시장 · 시작 작품")
+                        title = name;
+                }
+            }
+            catch (Exception error) { Debug.LogWarning("[작품] 제목을 가져오지 못했습니다. " + error.Message); }
+        }
+        _library = new KedUI.ClassicLibrary(_saveRoot, _scripts, (LocalFileSaveStore)_localSaveStore,
+            saveContentVersion, string.IsNullOrWhiteSpace(title) ? first.ChapterId : title, bazaar);
+        _kedUI.Flow.Library = _library;
+        _kedUI.Flow.SlotService = _saveSlotService;
+        _linePresentationFlow.LineEntering += (line, normal) =>
+        {
+            _library.Enter(line, normal && !_progressionLauncher.IsPreview);
+            audioSystem.Voice.SpeakerId = KedUI.ClassicLibrary.Speaker(line);
+            if (!_library.WasRead && _kedUI.Flow.OnlyRead && _runtime.Features != null)
+                _runtime.Features.EndRapidSkip();
+        };
+        _runtime.Features.AllowRapidSkip = () => !_kedUI.Flow.OnlyRead || _library.WasRead;
+        _runtime.Features.BeforeReplayVoice = id =>
+            audioSystem.Voice.SpeakerId = _scripts.TryFindLine(id, out var line) ? KedUI.ClassicLibrary.Speaker(line) : "";
+        _runtime.LineFlow.LineDisplayed += () =>
+        {
+            if (!_progressionLauncher.IsPreview)
+                _library.Shown(_runtime.Features.SkippingEpisode || _kedUI.Flow.Skipping);
+        };
         _activeResumeSaveFlow = new(bridge, _progressionLauncher);
+        _activeResumeSaveFlow.WriteStatusChanged += _kedUI.Flow.AutoSaveStatus;
         _runtime.LineFlow.LineDisplayed += _activeResumeSaveFlow.Update;
         _manualSaveFlow = new(bridge, _saveSlotService, _playthroughForkService, _progressionLauncher);
     }
@@ -519,6 +577,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             !string.Equals(save.ContentVersion, saveContentVersion, StringComparison.Ordinal))
             return false;
 
+        _progressionLauncher.Saves.ValidateRestore(save);
         return _progressionLauncher.CanResumeScene(save.ChapterId, save.CurrentEpisodeId);
     }
 
@@ -530,9 +589,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         if (_kedUI == null)
             return;
 
-        _kedUI.Flow.GoToTitle();
-        PlayerStartupLog.Watch(_runtime);
-
         // 명령줄의 --line · --story가 있으면 타이틀에 머물지 않고 그리로 간다(SampleBootstrap.Request.cs).
         if (_launch == null) StartLivePreview();
         if (ReadsProjectFolder && _projectLock != null)
@@ -542,12 +598,30 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             if (!_launch.AcceptStart(Environment.GetCommandLineArgs()) || (!_launch.Distribution && _studio == null))
             {
                 RejectLaunch();
+                Debug.Log("KED_START_REJECTED");
+                enabled = false;
+                if (!Application.isEditor) Application.Quit(2);
                 return;
             }
             _linePresentationFlow.TimePreviewApplied += AppliedSeek;
-            if (_launch.Home) return;
         }
-        FollowStartRequest();
+        PlayerStartupLog.Watch(_runtime, titleReady: false);
+        _kedUI.Flow.GoToTitle();
+#if KED_CLASSIC_QA
+        StartCoroutine(_kedUI.Flow.CaptureClassic(Environment.GetEnvironmentVariable("KED_CAPTURE_ROOT")));
+        return;
+#else
+        if (Environment.GetEnvironmentVariable("KED_VERIFY_LAUNCH") == "1")
+            StartCoroutine(ReportTitleReady());
+        if (_launch?.Home != true) FollowStartRequest();
+#endif
+    }
+
+    private System.Collections.IEnumerator ReportTitleReady()
+    {
+        while (!_kedUI.Flow.HomeVisible) yield return null;
+        yield return new WaitForEndOfFrame();
+        if (_kedUI.Flow.HomeVisible) Debug.Log("KED_TITLE_READY");
     }
 
     // 런처가 앞 회차를 멈춘 뒤, 새 장면을 열기 전에 호출한다.
@@ -571,7 +645,11 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
     private void Update()
     {
-        if (!_progressionLauncher.IsPreview) _saveMaintenance?.Tick(Time.realtimeSinceStartupAsDouble);
+        if (!_progressionLauncher.IsPreview && !_progressionLauncher.IsTransitioning)
+        {
+            _saveMaintenance?.Tick(Time.realtimeSinceStartupAsDouble);
+            _library?.Flush();
+        }
 
         _presentation?.Tick(Time.unscaledDeltaTime, Time.maximumDeltaTime);
 

@@ -68,7 +68,9 @@ internal static class Program
     private static ScenarioDefinition Scenario() =>
         new("scenario", "", "chapter", new[]
         {
-            new ChapterDefinition("chapter", "", "scene1", null, new[] { new EpisodeNode("scene1", "", "node") }),
+            new ChapterDefinition("chapter", "", "scene1", null, new[] {
+                new EpisodeNode("scene1", "", "node", new[] { EpisodeOption.Choice("다음", "scene2") }),
+                new EpisodeNode("scene2", "", "next") }),
         });
 
     private static SceneCommitResult Completion() => new(State("scene2"), Array.Empty<CommittedChoice>(), Array.Empty<string>());
@@ -375,7 +377,21 @@ internal static class Program
                 Check(presentation.OpenAndTakeResume()?.Occurrence == 2, "줄 좌표가 올라가지 않았다");
             }));
 
-            await Test("런처: 저장 경로는 진행 좌표로 잘려 들어간다", () => Run(() =>
+            await Test("런처: 해당 장면에 없는 줄 또는 불가능한 반복 번호는 거부한다", () => Run(() =>
+            {
+                var store = new LocalFileSaveStore(Dir());
+                var launcher = Launcher(store, new ProgressionDriver(), new PresentationRig());
+                launcher.PossibleVisits = (_, _, id) => id == "line" ? 2 : 0;
+                var file = Save("A");
+                file.PendingLoad = new SavedLoadPlan { HostState = PresentationMemory.ResumePoint(Target("line", 2)) };
+                launcher.Saves.ValidateRestore(file);
+                file.PendingLoad.HostState = PresentationMemory.ResumePoint(Target("line", 3));
+                Throws<InvalidDataException>(() => launcher.Saves.ValidateRestore(file));
+                file.PendingLoad.HostState = PresentationMemory.ResumePoint(Target("unknown", 1));
+                Throws<InvalidDataException>(() => launcher.Saves.ValidateRestore(file));
+            }));
+
+            await Test("런처: 존재하지 않는 선택 경로를 거부한다", () => Run(() =>
             {
                 var store = new LocalFileSaveStore(Dir());
                 PlaythroughSave file = Save("A");
@@ -390,10 +406,10 @@ internal static class Program
                 var driver = new ProgressionDriver();
                 Launcher(store, driver, new PresentationRig()).Resume();
 
-                Check(driver.LastRestorePath.Single().FromEpisodeId == "scene1" && driver.LastRestorePath.Single().OptionIndex == 3, "경로가 잘못 옮겨졌다");
+                Check(driver.Starts == 0 && store.ActiveId == "A", "없는 선택 경로가 시작됐다");
             }));
 
-            await Test("런처: 깨진 연출 상태는 저장 손상으로 보고 새로 시작한다", () => Run(() =>
+            await Test("런처: 깨진 연출 상태는 원본을 보존하고 타이틀에 머문다", () => Run(() =>
             {
                 var store = new LocalFileSaveStore(Dir());
                 PlaythroughSave file = Save("A");
@@ -406,8 +422,9 @@ internal static class Program
                 var launcher = Launcher(store, driver, presentation);
                 launcher.Resume();
 
-                Check(driver.Starts == 1 && driver.LastRestorePath == null, "새 게임으로 가지 않았다");
-                Check(UnityEngine.Debug.Warnings.Any(w => w.Contains("연출 상태")), "경고가 없다");
+                new LocalSaveMaintenance(store).Tick(0);
+                Check(driver.Starts == 0 && store.ActiveId == "A", "손상된 회차를 덮어썼다");
+                Check(UnityEngine.Debug.Warnings.Count > 0, "경고가 없다");
                 Check(presentation.OpenAndTakeResume() == null, "깨진 계획이 올라갔다");
             }));
 
@@ -415,7 +432,10 @@ internal static class Program
             {
                 var driver = new ProgressionDriver { IsRunning = true };
                 var stopped = new TaskCompletionSource<bool>(); driver.OnStop = () => stopped.Task;
-                var launcher = Launcher(new LocalFileSaveStore(Dir()), driver, new PresentationRig());
+                var store = new LocalFileSaveStore(Dir());
+                store.Create(Save("A"));
+                store.SetActive("A");
+                var launcher = Launcher(store, driver, new PresentationRig());
                 int prepares = 0; Task first = launcher.TransitionAndResumeAsync(() => prepares++);
                 await launcher.TransitionAndResumeAsync(() => prepares++);
                 stopped.SetResult(true); await first;

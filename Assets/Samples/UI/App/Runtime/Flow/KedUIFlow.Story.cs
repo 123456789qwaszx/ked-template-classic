@@ -22,9 +22,8 @@ namespace Ked.Samples.UI
                 // 화면 프리팹은 빌더의 산출물이다 — 이 화면이 더해진 뒤 빌드하지 않았으면 캔버스에 없다.
                 Debug.LogError(
                     "[Ked UI] 챕터 카드 화면(StoryPanel)이 캔버스에 없다 — 빌더(Tools/Ked UI/Build Sample UI)를 다시 실행한다. " +
-                    "지금은 첫 챕터를 바로 시작한다.");
-
-                _launcher?.StartNew();
+                    "기존 저장을 보존하고 시작을 중단한다.");
+                _modals.Notice(NoticePanel.Message.LoadFailed);
                 return;
             }
 
@@ -60,7 +59,7 @@ namespace Ked.Samples.UI
                 CloseAllPanels();
                 _launcher.StartChapter(chapter);
             }
-            if (HasResumePoint()) _modals.Confirm(ConfirmPanel.Question.NewGame, Begin);
+            if (HasAnyProgress()) _modals.Confirm(ConfirmPanel.Question.NewGame, Begin);
             else Begin();
         }
 

@@ -1,0 +1,7 @@
+모래 시장 · Dune Bazaar
+KED Classic
+
+UI 글꼴  Noto Sans KR Medium, Bold
+기본 글꼴  Liberation Sans
+글꼴의 저작권 및 SIL Open Font License 1.1 전문은 설치본의 Player/Licenses 폴더에 있습니다.
+TextMesh Pro의 EmojiOne 예제에 대한 출처는 같은 폴더의 EmojiOne-Attribution.txt에 있습니다.

@@ -91,7 +91,11 @@ namespace Ked.Samples.UI
             _localizer = new Localizer(texts != null ? texts.text : string.Empty, localeId);
             _viewTexts = new ViewTexts(views, _localizer);
 
-            Flow = new KedUIFlow(_ui, _localizer, PresentationOf);
+            Flow = new KedUIFlow(_ui, _localizer, PresentationOf)
+            {
+                Overlay = overlayLayer,
+                English = localeId == "en-US",
+            };
 
             if (TryGetComponent(out UIDisplayRefreshDriver driver))
                 driver.Initialize(_ui);
@@ -100,8 +104,7 @@ namespace Ked.Samples.UI
         // Unity 입력은 여기서 읽고 흐름에는 이벤트로 넘긴다. 무엇을 닫을지는 흐름이 정한다.
         private void Update()
         {
-            if (Input.GetKeyDown(KeyCode.Escape))
-                Flow?.OnCancelPressed();
+            Flow?.TickClassic();
 
             // 재생 상태에는 바뀜을 알리는 이벤트가 없어 매 프레임 맞춘다.
             Flow?.SyncPlaybackState();

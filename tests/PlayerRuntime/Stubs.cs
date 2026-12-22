@@ -70,7 +70,7 @@ namespace UnityEngine
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
     }
 
-    public static class Time { public static int frameCount { get; set; } = 1; }
+    public static class Time { public static double realtimeSinceStartupAsDouble => 0; public static int frameCount { get; set; } = 1; }
     public enum RuntimeInitializeLoadType { SubsystemRegistration }
     public sealed class RuntimeInitializeOnLoadMethodAttribute : Attribute
     {

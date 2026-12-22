@@ -21,6 +21,7 @@ public sealed class RapidSkipController
 }
 public sealed class EpisodeSkipController
 {
+    public bool IsActive;
     public bool Request() => false;
     public void Reset() { }
     public void Tick() { }

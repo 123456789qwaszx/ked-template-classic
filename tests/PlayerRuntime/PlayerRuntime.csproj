@@ -17,6 +17,9 @@
     <None Include="../../sample-project/game/**/*.yarn" Link="game/%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
+    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/ClassicLibrary.cs" />
+    <Compile Include="$(Progression)/Runtime/Save/Persistence/AtomicFile.cs" />
+    <Compile Include="$(Presentation)/Stage/Audio/VoicePlayer.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/PlayScreenControls.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Screens/Modal/Scripts/ModalControls.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/BacklogControls.cs" />

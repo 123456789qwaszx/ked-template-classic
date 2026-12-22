@@ -61,6 +61,9 @@ namespace Ked.Samples.UI
             if (saved == null)
                 return;
 
+            Values.Scope = saved.Scope;
+            Values.ReadOnlySkip = saved.ReadOnlySkip;
+            Values.InstantText = saved.InstantText;
             SetMasterVolume(saved.MasterVolume);
             SetMuted(saved.Muted);
             SetTextScale(saved.TextScale);
@@ -149,12 +152,14 @@ namespace Ked.Samples.UI
                 case SettingsPanel.Tab.Text:
                     Values.TextScale = Defaults.TextScale;
                     Values.TypeSpeed = Defaults.TypeSpeed;
+                    Values.InstantText = false;
                     Values.BoxOpacity = Defaults.BoxOpacity;
                     break;
 
                 case SettingsPanel.Tab.Playback:
                     Values.AutoDelay = Defaults.AutoDelay;
                     Values.SpeedUpMultiplier = Defaults.SpeedUpMultiplier;
+                    Values.ReadOnlySkip = true;
                     break;
             }
         }

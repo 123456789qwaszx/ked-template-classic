@@ -1,6 +1,6 @@
 namespace Ked.Samples.UI
 {
-    // 감상 — 앨범 · CG. 타이틀에서만 연다. 해금은 판정하지 않는다(프레임워크 범위 밖) — Page는 명세가 고정한 그대로라 묶을 것이 없다.
+    // Classic의 감상은 실제로 읽은 장면의 배경과 완료 후의 후일담이다.
     public sealed partial class KedUIFlow
     {
         private ExtraPanel.Tab _extraTab;
@@ -10,6 +10,12 @@ namespace Ked.Samples.UI
             PushPanel<ExtraPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
+                if (Library != null)
+                {
+                    bool pictures = Album().Count > 0;
+                    KedUIUtil.FindChild<UnityEngine.Transform>(panel, "ExtraTab_0")?.gameObject.SetActive(pictures);
+                    if (!pictures) _extraTab = ExtraPanel.Tab.CG;
+                }
                 SelectExtraTab(_extraTab);
             });
         }
@@ -21,10 +27,10 @@ namespace Ked.Samples.UI
             switch (_extraTab)
             {
                 case ExtraPanel.Tab.Album:
-                    _ui.SwitchPage<AlbumPage>(owner, Presentation<AlbumPage>());
+                    _ui.SwitchPage<AlbumPage>(owner, Presentation<AlbumPage>(), afterPresented: p => Gallery(p, false));
                     break;
                 case ExtraPanel.Tab.CG:
-                    _ui.SwitchPage<CGPage>(owner, Presentation<CGPage>());
+                    _ui.SwitchPage<CGPage>(owner, Presentation<CGPage>(), afterPresented: p => Gallery(p, true));
                     break;
             }
         }

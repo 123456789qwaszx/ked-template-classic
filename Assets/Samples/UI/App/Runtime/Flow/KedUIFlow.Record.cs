@@ -1,3 +1,5 @@
+using UnityEngine;
+
 namespace Ked.Samples.UI
 {
     // 기록 — 저장 · 불러오기 · 팁 · 캐릭터. 화면 연결과 동작(저장 · 덮어쓰기 · 불러오기 · 음성 켜기/끄기)만.
@@ -34,6 +36,9 @@ namespace Ked.Samples.UI
 
                 panel.SetTabAvailable(RecordPanel.Tab.Save, CanUseRecordTab(RecordPanel.Tab.Save));
                 panel.SetTabAvailable(RecordPanel.Tab.Load, CanUseRecordTab(RecordPanel.Tab.Load));
+                bool voices = Library == null || Voices().Count > 0;
+                var characterTab = KedUIUtil.FindChild<Transform>(panel, "RecordTab_3");
+                if (characterTab != null) characterTab.gameObject.SetActive(voices);
                 SelectRecordTab(CanUseRecordTab(tab) ? tab : RecordPanel.Tab.Tips);
             });
         }
@@ -49,14 +54,14 @@ namespace Ked.Samples.UI
                     _ui.SwitchPage<SavePage>(
                         owner,
                         Presentation<SavePage>(),
-                        afterPresented: page => _slotControls.Present(page, save: true),
+                        afterPresented: page => PresentSlots(page, save: true),
                         afterClosed: _ => _slotControls.Unbind());
                     break;
                 case RecordPanel.Tab.Load:
                     _ui.SwitchPage<LoadPage>(
                         owner,
                         Presentation<LoadPage>(),
-                        afterPresented: page => _slotControls.Present(page, save: false),
+                        afterPresented: page => PresentSlots(page, save: false),
                         afterClosed: _ => _slotControls.Unbind());
                     break;
                 case RecordPanel.Tab.Tips:
@@ -133,10 +138,11 @@ namespace Ked.Samples.UI
             RefreshTips(_ui.GetUI<TipsPage>());
         }
 
-        // 설정 › 음량의 캐릭터별 음성과 같은 값. 재생(VoicePlayer)에는 아직 반영하지 않는다.
+        // 설정 › 음량의 캐릭터별 음성과 같은 값.
         private void HandleRecordVoiceToggled(string characterId, bool on)
         {
             _settings.SetCharacterVoiceOn(characterId, on);
+            _audio?.Voice?.RefreshVolume();
             SettingsValues.Store();
         }
 
@@ -149,6 +155,7 @@ namespace Ked.Samples.UI
         {
             RecordPanel.Tab.Save => _saves != null && IsRunning,
             RecordPanel.Tab.Load => _saves != null,
+            RecordPanel.Tab.Characters => Library == null || Voices().Count > 0,
             _ => true,
         };
 
@@ -160,6 +167,12 @@ namespace Ked.Samples.UI
         private void RefreshCharacters(CharactersPage page)
         {
             page.Present(_settings.CharactersModel(page.CharacterIds));
+            if (Library == null || page.CharacterIds.Count > 0) return;
+            Clear(page.transform, "Voices");
+            var button = ActionButton(page.transform, new Rect(428, 286, 614, 78),
+                T("인물별 음성 설정", "Character voices") + "   ·   " + Voices().Count,
+                () => OpenVoices(0));
+            button.name = "Voices";
         }
 
         #endregion

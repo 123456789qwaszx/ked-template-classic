@@ -10,7 +10,8 @@ namespace Ked.Samples.UI
             _controls = new PlayScreenControls(_ui, _runtime, _playbackState, inputPoller, _settings.SpeedChoices)
             {
                 ChapterLabel = ChapterLabel,
-                IsTransitioning = () => _exiting,
+                BlockLocalInput = () => !UnityEngine.Application.isFocused,
+                IsTransitioning = () => _exiting || Blocked || _launcher.IsTransitioning,
                 SaveSpeed = multiplier =>
                 {
                     _settings.SetSpeedUp(multiplier);

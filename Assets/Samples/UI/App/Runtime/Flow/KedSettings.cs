@@ -7,13 +7,13 @@ using UnityEngine;
 namespace Ked.Samples.UI
 {
     /// <summary>
-    /// 새 예제 UI의 설정 값. 연결할 수 있는 것만 둔다(PLAN U4 "실제로 동작하는 것만") — 캐릭터별 음성만 예외(아래 표).
+    /// Classic에서 사용하는 작품별 설정 값.
     ///
     /// | 탭 | 항목 | 실제로 바뀌는 곳 |
     /// |---|---|---|
     /// | 음량 | 전체 음량 · 음소거 | AudioListener.volume (엔진 전체) — 이 값만 여기 저장 |
     /// | 음량 | 배경음 · 효과음 · 음성 | 본체 AudioVolumeSettings — 저장도 그쪽(PlayerPrefs Volume_*). 여기 두지 않는다 |
-    /// | 음량 | 캐릭터별 음성(음량 · 켜기) | 아직 없다 — 화면만 만들고 값은 저장한다. 기록 › 캐릭터의 켜기/끄기도 같은 값 |
+    /// | 음량 | 캐릭터별 음성(음량 · 켜기) | VoicePlayer.SpeakerGain으로 적용한다. 기록 › 캐릭터의 켜기/끄기도 같은 값 |
     /// | 대사 | 글자 크기 | UIPF UIContext.TextScale → 대사·선택지·백로그·팝업 본문 |
     /// | 대사 | 글자 출력 속도 | EllipsisBreathTypewriter.unitsPerSecond |
     /// | 대사 | 대사창 불투명도 | 대사창·이름표 그림의 투명도(0–100%, 0이면 그림 없이 글자만). 글자는 그대로 |
@@ -21,12 +21,15 @@ namespace Ked.Samples.UI
     /// | 재생 | 빠르게 재생 배속 | PlaybackSettings.speedupModeMultiplier (본체 하한 2배) |
     /// | 화면 | 창 모드 · 전체 화면 | Screen.fullScreenMode — 엔진이 스스로 기억한다. 에디터에서는 바뀌지 않는다 |
     ///
-    /// 기본값 중 둘(출력 속도·자동 대기·배속)은 씬·본체에 적힌 값을 시작할 때 읽어 쓴다 — 여기서 새 기본을 만들지 않는다.
+    /// 기본값 중 셋(출력 속도·자동 대기·배속)은 씬·본체에 적힌 값을 시작할 때 읽어 쓴다 — 여기서 새 기본을 만들지 않는다.
     /// 값 범위는 설정 상태(SettingsState)가 맞춘다. 여기는 값을 담고 읽고 쓰기만 한다.
     /// </summary>
     public sealed class KedSettings
     {
-        private const string Prefix = "KedUI.";
+        public string Scope = "";
+        private string Prefix => Scope + "KedUI.";
+        public bool ReadOnlySkip = true;
+        public bool InstantText;
 
         public float MasterVolume = 1f;
         public bool Muted;
@@ -63,24 +66,29 @@ namespace Ked.Samples.UI
         {
             KedSettings s = defaults.Clone();
 
-            s.MasterVolume = PlayerPrefs.GetFloat(Prefix + "MasterVolume", defaults.MasterVolume);
-            s.Muted = PlayerPrefs.GetInt(Prefix + "Muted", defaults.Muted ? 1 : 0) != 0;
+            string Key(string key) => PlayerPrefs.HasKey(s.Prefix + key) ? s.Prefix + key : "KedUI." + key;
+            s.MasterVolume = PlayerPrefs.GetFloat(Key("MasterVolume"), defaults.MasterVolume);
+            s.Muted = PlayerPrefs.GetInt(Key("Muted"), defaults.Muted ? 1 : 0) != 0;
 
-            s.TextScale = PlayerPrefs.GetFloat(Prefix + "TextScale", defaults.TextScale);
-            s.TypeSpeed = PlayerPrefs.GetFloat(Prefix + "TypeSpeed", defaults.TypeSpeed);
-            s.BoxOpacity = PlayerPrefs.GetFloat(Prefix + "BoxOpacity", defaults.BoxOpacity);
+            s.TextScale = PlayerPrefs.GetFloat(Key("TextScale"), defaults.TextScale);
+            s.TypeSpeed = PlayerPrefs.GetFloat(Key("TypeSpeed"), defaults.TypeSpeed);
+            s.BoxOpacity = PlayerPrefs.GetFloat(Key("BoxOpacity"), defaults.BoxOpacity);
 
-            s.AutoDelay = PlayerPrefs.GetFloat(Prefix + "AutoDelay", defaults.AutoDelay);
-            s.SpeedUpMultiplier = PlayerPrefs.GetFloat(Prefix + "SpeedUpMultiplier", defaults.SpeedUpMultiplier);
+            s.AutoDelay = PlayerPrefs.GetFloat(Key("AutoDelay"), defaults.AutoDelay);
+            s.SpeedUpMultiplier = PlayerPrefs.GetFloat(Key("SpeedUpMultiplier"), defaults.SpeedUpMultiplier);
 
-            if (PlayerPrefs.HasKey(Prefix + "CharacterVoices"))
-                s.CharacterVoices = ReadCharacterVoices(PlayerPrefs.GetString(Prefix + "CharacterVoices"));
+            if (PlayerPrefs.HasKey(Key("CharacterVoices")))
+                s.CharacterVoices = ReadCharacterVoices(PlayerPrefs.GetString(Key("CharacterVoices")));
 
+            s.ReadOnlySkip = PlayerPrefs.GetInt(s.Prefix + "ReadOnlySkip", 1) != 0;
+            s.InstantText = PlayerPrefs.GetInt(s.Prefix + "InstantText", 0) != 0;
             return s;
         }
 
         public void Store()
         {
+            PlayerPrefs.SetInt(Prefix + "ReadOnlySkip", ReadOnlySkip ? 1 : 0);
+            PlayerPrefs.SetInt(Prefix + "InstantText", InstantText ? 1 : 0);
             PlayerPrefs.SetFloat(Prefix + "MasterVolume", MasterVolume);
             PlayerPrefs.SetInt(Prefix + "Muted", Muted ? 1 : 0);
 
