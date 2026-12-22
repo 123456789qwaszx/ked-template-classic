@@ -1,0 +1,27 @@
+name: Template regression
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ked-template-classic
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ked-template-classic
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: bash scripts/setup-local-packages.sh
+      - run: python3 ../ked-presentation-runtime/scripts/verify-template.py
+      - run: dotnet test tests/PlayerRuntime -c Release
+      - run: dotnet run --project tests/SaveLifecycle -c Release

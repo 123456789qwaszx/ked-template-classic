@@ -1,0 +1,37 @@
+<!--
+  저장의 호스트(연출) 겹 회귀 하네스.
+
+  진행 저장(Ked.Progression.Save)은 호스트 상태를 문자열 한 칸으로만 받는다.
+  그 문자열의 형식(PresentationMemory)과 입구(PlaybackMemory — 꺼내기·되돌리기·과거 단위 읽기),
+  장면 경계에서 그것을 싣는 브리지, 이어하기 때 되돌려 재생을 세우는 런처를 본다.
+
+  저장 정책 자체(세션·슬롯·갈라지기·검증)는 원본 ked-progression-runtime의 tests/ProgressionSave가 맡는다.
+  진행 코어/저장은 순수 C#이라 그대로 컴파일한다. ProgressionDriver만 대역이다(실행 횟수와 Stop을 관찰).
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <Compile Include="$(Progression)/Runtime/Core/**/*.cs"
+             Exclude="$(Progression)/Runtime/Core/ProgressionDriver.cs" />
+    <Compile Include="$(Progression)/Runtime/Save/**/*.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ProgressionLauncher.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ProgressionSaveBridge.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ActiveResumeSaveFlow.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ManualSaveFlow.cs" />
+    <Compile Include="$(Presentation)/Playback/Host/IPlaybackHost.cs" />
+    <Compile Include="$(Presentation)/Playback/Host/IPlaybackStage.cs" />
+    <Compile Include="$(Presentation)/Playback/Host/PlaybackUnit.cs" />
+    <Compile Include="$(Presentation)/Playback/Memory/**/*.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineTarget.cs" />
+    <Compile Include="Stubs.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

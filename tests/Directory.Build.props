@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <Siblings>$(MSBuildThisFileDirectory)../../</Siblings>
+    <Presentation>$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation</Presentation>
+    <Progression>$(Siblings)ked-progression-runtime/Assets/Ked.Progression</Progression>
+    <Executor>$(Siblings)ked-command-executor/Assets/Ked.CommandExecutor</Executor>
+  </PropertyGroup>
+  <Target Name="CheckLocalPackages" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(Presentation)/package.json') or !Exists('$(Progression)/package.json') or !Exists('$(Executor)/package.json')"
+           Text="Prepare sibling packages with bash scripts/setup-local-packages.sh" />
+  </Target>
+</Project>
