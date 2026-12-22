@@ -74,7 +74,16 @@ internal static class Program
     private static SceneCommitResult Completion() => new(State("scene2"), Array.Empty<CommittedChoice>(), Array.Empty<string>());
 
     private static ProgressionLauncher Launcher(ILocalSaveStore store, ProgressionDriver driver, PresentationRig presentation) =>
-        new(driver, Scenario(), Coordinator(store), presentation.Memory, new EpisodeScriptRunner());
+        CreateLauncher(driver, Scenario(), Coordinator(store), presentation, new EpisodeScriptRunner());
+
+    private static ProgressionLauncher CreateLauncher(ProgressionDriver driver, ScenarioDefinition scenario,
+        SaveCoordinator save, PresentationRig rig, EpisodeScriptRunner episodes)
+    {
+        ProgressionLauncher launcher = null;
+        var bridge = new ProgressionSaveBridge(save, rig.Memory, () => launcher.IsPreview);
+        launcher = new ProgressionLauncher(driver, scenario, bridge, episodes);
+        return launcher;
+    }
 
     public static async Task<int> Main()
     {
@@ -142,6 +151,82 @@ internal static class Program
 
             #endregion
 
+            await Test("슬롯: 생성·덮어쓰기·복원은 기존 줄 형식과 등장 순번을 유지한다", async () =>
+            {
+                var store = new LocalFileSaveStore(Dir());
+                var driver = new ProgressionDriver();
+                var rig = new PresentationRig();
+                var launcher = Launcher(store, driver, rig);
+                var bridge = launcher.Saves;
+                var manual = new ManualSaveFlow(bridge, new SaveSlotService(store, ContentVersion),
+                    new PlaythroughForkService(store, ContentVersion), launcher);
+                launcher.StartNew();
+                bridge.EnterScene("chapter", State());
+                string source = store.ActiveId;
+                Check(!manual.TryCreate(), "대사 없는 슬롯 생성");
+                rig.Show("a");
+                Check(manual.TryCreate(), "첫 슬롯 생성 실패");
+                var entry = store.LoadSaveSlotIndex().Slots.Single();
+                rig.Show("a");
+                driver.PendingPath = new[] { new CommittedChoice("scene1", 0) };
+                manual.AllowManualSave = () => false;
+                Check(!manual.TryOverwrite(entry.Id), "제한된 덮어쓰기");
+                new ActiveResumeSaveFlow(bridge, launcher).Update();
+                string line = "{\"target\":{\"lineId\":\"a\",\"occurrence\":2}}";
+                Check(store.LoadActive().PendingLoad.HostState == line, "수동 저장 설정이 이어하기에 간섭했다");
+                manual.AllowManualSave = null;
+                Check(manual.TryOverwrite(entry.Id), "덮어쓰기 실패");
+                Check(store.LoadSaveSlot(entry.Id).LoadPlan.HostState == line, "기존 형식이 바뀌었다");
+                Check(!manual.TryOverwrite("unknown"), "없는 슬롯에 기록했다");
+                int changes = 0;
+                Check(await manual.LoadAsync(entry.Id, () => changes++), "복원 실패");
+                Check(changes == 1 && store.ActiveId != source && store.ListPlaythroughIds().Count == 2, "회차 분기 실패");
+                Check(driver.LastRestorePath.Single().OptionIndex == 0 &&
+                    rig.OpenAndTakeResume()?.Occurrence == 2, "선택 경로나 재등장 좌표 손실");
+                Check(store.LoadSaveSlotIndex().Slots.Single().Id == entry.Id, "원본 슬롯 변경");
+            });
+
+            await Test("슬롯: 이전 저장의 줄과 백로그를 읽고 손상된 본문은 정지 전에 거부한다", async () =>
+            {
+                var store = new LocalFileSaveStore(Dir());
+                var driver = new ProgressionDriver();
+                int stops = 0;
+                driver.OnStop = () => { stops++; return Task.CompletedTask; };
+                var rig = new PresentationRig();
+                var launcher = Launcher(store, driver, rig);
+                launcher.StartNew();
+                launcher.Saves.EnterScene("chapter", State());
+                var slots = new SaveSlotService(store, ContentVersion);
+                var manual = new ManualSaveFlow(launcher.Saves, slots,
+                    new PlaythroughForkService(store, ContentVersion), launcher);
+                var entry = slots.Create(launcher.Saves.Coordinator.Capture(), Array.Empty<CommittedChoice>(),
+                    "{\"target\":{\"lineId\":\"old\",\"occurrence\":3},\"yarnChoices\":[]}", "옛 대사");
+                var data = slots.Load(entry.Id);
+                data.HostState = "{\"backlog\":[{\"lineId\":\"before\",\"lineSequence\":0,\"rawText\":\"기록\"}]}";
+                store.WriteSaveSlot(entry, data);
+                Check(manual.CanLoad(entry.Id) && await manual.LoadAsync(entry.Id), "이전 형식 읽기 실패");
+                Check(rig.OpenAndTakeResume()?.Occurrence == 3 && rig.Backlog.Entries.Single().rawText == "기록",
+                    "이전 대사 위치 또는 백로그 손실");
+                string active = store.ActiveId;
+                data.LoadPlan.HostState = "{broken";
+                store.WriteSaveSlot(entry, data);
+                Check(!manual.CanLoad(entry.Id) && !await manual.LoadAsync(entry.Id), "깨진 줄 허용");
+                Check(stops == 1 && store.ActiveId == active && rig.Backlog.Entries.Count == 1,
+                    "검증 실패가 재생 중인 회차에 영향을 주었다");
+            });
+
+            await Test("슬롯: 손상된 목록을 신규 저장 가능한 빈 목록으로 열지 않는다", () => Run(() =>
+            {
+                string root = Dir();
+                Directory.CreateDirectory(root);
+                File.WriteAllText(Path.Combine(root, "save-slots.json"), "{broken");
+                var store = new LocalFileSaveStore(root);
+                var launcher = Launcher(store, new ProgressionDriver(), new PresentationRig());
+                var manual = new ManualSaveFlow(launcher.Saves, new SaveSlotService(store, ContentVersion),
+                    new PlaythroughForkService(store, ContentVersion), launcher);
+                Check(!manual.TryReadSlots(out var slots) && slots.Count == 0, "손상된 목록을 정상으로 표시");
+            }));
+
             #region 런처
 
             await Test("런처: 줄 미리 보기는 저장을 보존하고 목표 줄 앞 앵커를 한 번만 재생한다", async () =>
@@ -153,9 +238,9 @@ internal static class Program
                 var rig = new PresentationRig();
                 var scenario = Scenario();
                 var episodes = new EpisodeScriptRunner();
-                var launcher = new ProgressionLauncher(new ProgressionDriver(), scenario, save, rig.Memory, episodes);
-                var bridge = new ProgressionSaveBridge(save, rig.Memory, () => launcher.IsPreview);
-                var manual = new ManualSaveFlow(save, null, null, launcher, rig.Memory);
+                var launcher = CreateLauncher(new ProgressionDriver(), scenario, save, rig, episodes);
+                var bridge = launcher.Saves;
+                var manual = new ManualSaveFlow(launcher.Saves, null, null, launcher);
                 string Active() => Newtonsoft.Json.JsonConvert.SerializeObject(store.LoadActive());
                 launcher.Resume();
                 string before = Active();
@@ -168,7 +253,7 @@ internal static class Program
                 LineTarget target = rig.OpenAndTakeResume();
                 Check(target?.LineId == "line:x" && target.Occurrence == 1 && rig.Stage.PlaysPrelude, "줄 시작 연출이 빠졌다");
                 rig.Show("line:x");
-                new ActiveResumeSaveFlow(save, launcher, rig.Memory).Update();
+                new ActiveResumeSaveFlow(bridge, launcher).Update();
                 bridge.CommitScene("chapter", Completion(), SceneRunOutcome.SceneEnded);
                 Check(before == Active(), "미리 보기가 기존 회차를 바꿨다");
                 Check(rig.OpenAndTakeResume() == null, "다음 장면에 미리 보기 예약이 남았다");
@@ -203,7 +288,7 @@ internal static class Program
                 var store = new LocalFileSaveStore(Dir());
                 var launcher = Launcher(store, new ProgressionDriver(), rig);
                 var chapter = Scenario().StartChapter;
-                var manual = new ManualSaveFlow(Coordinator(store), null, null, launcher, rig.Memory);
+                var manual = new ManualSaveFlow(launcher.Saves, null, null, launcher);
                 var changes = new List<long?>();
                 launcher.PreviewTimeChanged += changes.Add;
 

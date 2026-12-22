@@ -64,6 +64,15 @@ Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다
 
 .NET의 `BacklogControlsTests`는 실제 재생 제어기, 백로그, 롤백 기록과 시크를 사용합니다. Unity EditMode의 `BacklogPanelTests`는 실제 프리팹에서 행을 재사용할 때 이동 버튼과 음성 버튼을 독립적으로 표시하는지 검사합니다.
 
+## 저장·불러오기
+
+`KedUIFlow.Record.cs`는 탭과 전환 시 닫을 화면을 정합니다. 슬롯 조작은 공통 `SaveSlotControls`에 연결합니다. `SampleBootstrap`이 구성한 저장 브리지 한 개를 장면 경계, 이어하기와 수동 슬롯이 함께 사용합니다. 기록 화면이 없어도 저장 기능은 동작합니다.
+
+- 이어하기는 활성 회차를 다시 엽니다. 슬롯 불러오기와 과거 장면 분기는 원본을 남겨 두고 새 회차를 만듭니다.
+- Classic은 추가 게임 상태를 사용하지 않습니다. 기존 저장 폴더, 콘텐츠 버전 및 연출 기억 문자열을 유지합니다.
+- 저장 가능 시점을 제한하려면 `ManualSaveFlow.AllowManualSave`에 조건을 연결합니다. 저장 탭 및 메뉴 표시 여부는 템플릿이 결정합니다.
+- 변경 전후의 실제 호출 순서와 책임은 Presentation 패키지의 `Documentation~/T04-02B-4D-Saves.md`에 정리했습니다.
+
 ## 실행
 
 Unity Hub에 이 저장소를 등록하고 `Assets/Samples/Scenes/PresentationSample.unity`를 엽니다. 기본 프로젝트는 [모래 시장](sample-project/README.md)입니다. 공통 재생은 Presentation 패키지에서, 게임 진입과 종료, UI, 저장, Studio 연결, Windows 패키징은 이 저장소에서 관리합니다.

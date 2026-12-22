@@ -13,15 +13,16 @@ using UnityEngine;
 //
 // 연출 기억은 문자열로만 다룬다. 저장에서 꺼낸 두 문자열(회차 백로그, 재개 지점)을
 // PlaybackMemory.Restore에 넘기면 복원 장면을 열 때 연출이 알아서 그 줄까지 달린다.
-public sealed class ProgressionLauncher : IPlaybackHost
+public sealed class ProgressionLauncher : IProgressionSaveHost
 {
     private readonly ProgressionDriver _driver;
     // 진행을 다시 읽으면 바꿔 든다(UseScenario).
     private ScenarioDefinition _scenarioDef;
 
-    private readonly SaveCoordinator _saveCoordinator;
+    public ProgressionSaveBridge Saves { get; }
+    private SaveCoordinator Coordinator => Saves.Coordinator;
 
-    private readonly PlaybackMemory _memory;
+    private PlaybackMemory Memory => Saves.Memory;
 
     // 에피소드 재생기 — 줄로 가기가 조건을 열어 두는 곳(StartAtAsync). 다른 길로 여는 회차는 모두 닫는다.
     private readonly EpisodeScriptRunner _episodes;
@@ -31,14 +32,12 @@ public sealed class ProgressionLauncher : IPlaybackHost
     public ProgressionLauncher(
         ProgressionDriver driver,
         ScenarioDefinition scenarioDef,
-        SaveCoordinator saveCoordinator,
-        PlaybackMemory memory,
+        ProgressionSaveBridge saves,
         EpisodeScriptRunner episodes)
     {
         _driver = driver;
         _scenarioDef = scenarioDef;
-        _saveCoordinator = saveCoordinator;
-        _memory = memory;
+        Saves = saves;
         _episodes = episodes;
     }
 
@@ -92,7 +91,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
         if (_isTransitioning)
             return;
 
-        _saveCoordinator.BeginNewPlaythrough();
+        Coordinator.BeginNewPlaythrough();
 
         LaunchNewGame(_scenarioDef.StartChapter);
     }
@@ -110,7 +109,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
             return;
         }
 
-        _saveCoordinator.BeginNewPlaythrough();
+        Coordinator.BeginNewPlaythrough();
 
         LaunchNewGame(chapterDef);
     }
@@ -121,7 +120,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
             return;
 
         ResumePoint resume =
-            _saveCoordinator.LoadActiveResumePoint();
+            Coordinator.LoadActiveResumePoint();
 
         LaunchResume(resume);
     }
@@ -140,7 +139,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
             change();
 
             ResumePoint resume =
-                _saveCoordinator.LoadActiveResumePoint();
+                Coordinator.LoadActiveResumePoint();
 
             LaunchResume(resume);
         }
@@ -184,7 +183,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
             await _driver.StopAsync();
 
             if (!previewLine)
-                _saveCoordinator.BeginNewPlaythrough();
+                Coordinator.BeginNewPlaythrough();
 
             SetPreview(previewLine ? PreviewKind.Line : PreviewKind.None, atUs);
             CurrentChapter = chapterDef;
@@ -194,9 +193,9 @@ public sealed class ProgressionLauncher : IPlaybackHost
                 ChapterState.Restore(chapterDef, sceneRootEpisodeId, new Dictionary<string, int>());
 
             if (lineId == null)
-                _memory.Forget();
+                Memory.Forget();
             else
-                _memory.StartAt(lineId, playPrelude: previewLine);
+                Memory.StartAt(lineId, playPrelude: previewLine);
 
             _episodes.OpenConditions(openEpisodes);
 
@@ -229,7 +228,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
             SetPreview(PreviewKind.Stand);
             CurrentChapter = chapterDef;
 
-            _memory.Forget();
+            Memory.Forget();
             _episodes.OpenConditions(null);
 
             _driver.Start(
@@ -281,7 +280,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
         ChapterState chapterState =
             chapterDef.CreateEntryState();
 
-        _memory.Forget();
+        Memory.Forget();
 
         // 평소의 회차 — 줄로 가기가 열어 둔 조건이 있었으면 닫는다.
         _episodes.OpenConditions(null);
@@ -296,7 +295,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
     {
         if (!TryResolveResumeChapter(resume, out ChapterDefinition chapterDef))
         {
-            _saveCoordinator.BeginNewPlaythrough();
+            Coordinator.BeginNewPlaythrough();
             LaunchNewGame(_scenarioDef.StartChapter);
             return;
         }
@@ -304,20 +303,15 @@ public sealed class ProgressionLauncher : IPlaybackHost
         ChapterState chapterState =
             ChapterState.Restore(chapterDef, resume.EpisodeId, resume.Stats);
 
-        // 저장된 연출 기억으로 되돌린다. 깨져 있으면 저장 파일 손상과 같은 뜻이다 — 새로 시작한다.
-        // 재생 계획이 없으면(장면 루트 이어하기) 재개 지점도 없다. 계획이 있는데 비어 있으면 깨진 것이다.
-        string resumePoint = resume.LoadPlan == null
-            ? null
-            : resume.LoadPlan.HostState ?? "";
-
+        IReadOnlyList<ScenePathStep> path;
         try
         {
-            _memory.Restore(resume.HostState, resumePoint);
+            path = Saves.Restore(resume);
         }
         catch (InvalidDataException error)
         {
             Debug.LogWarning($"[진행] 저장된 연출 상태를 읽지 못했다. 새로 시작. — {error.Message}");
-            _saveCoordinator.BeginNewPlaythrough();
+            Coordinator.BeginNewPlaythrough();
             LaunchNewGame(_scenarioDef.StartChapter);
             return;
         }
@@ -331,7 +325,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
         _driver.Start(
             chapterDef,
             chapterState,
-            restorePath: ToScenePath(resume.LoadPlan));
+            restorePath: path);
     }
     
     private bool TryResolveResumeChapter(
@@ -364,25 +358,8 @@ public sealed class ProgressionLauncher : IPlaybackHost
 
         return true;
     }
-    
-    // 저장된 Scene 경로를 Progression의 복원 경로로 변환한다.
-    // - empty: Scene root 복원
-    // - non-empty: Scene root부터 저장 위치까지 다시 소비할 선택 경로
-    private static IReadOnlyList<ScenePathStep> ToScenePath(SavedLoadPlan plan)
-    {
-        if (plan == null)
-            return null;
 
-        var path = new List<ScenePathStep>(plan.Path.Count);
-
-        for (int i = 0; i < plan.Path.Count; i++)
-        {
-            path.Add(
-                new ScenePathStep(
-                    plan.Path[i].FromEpisodeId,
-                    plan.Path[i].OptionIndex));
-        }
-
-        return path;
-    }
+    public bool CanResumeScene(string chapterId, string episodeId) =>
+        _scenarioDef.TryGetChapter(chapterId, out var chapter) &&
+        chapter.TryGetNode(episodeId, out _) && chapter.IsSceneRoot(episodeId);
 }

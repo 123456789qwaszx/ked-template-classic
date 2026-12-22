@@ -73,6 +73,7 @@ namespace Ked.Samples.UI
             ConfigureSettings();
             ConfigurePlay(inputPoller);
             ConfigureBacklog(scriptLines);
+            ConfigureSlots();
             _configured = true;
         }
 
@@ -244,6 +245,7 @@ namespace Ked.Samples.UI
     
         public void Dispose()
         {
+            _slotControls?.Dispose();
             _modals.Dispose();
             UnbindAll();
             _backlog?.Dispose();

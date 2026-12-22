@@ -20,6 +20,11 @@
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/PlayScreenControls.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Screens/Modal/Scripts/ModalControls.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/BacklogControls.cs" />
+    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/SaveSlotsState.cs" />
+    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/SaveSlotControls.cs" />
+    <Compile Include="$(Presentation)/ProgressionHost/ISaveSlots.cs" />
+    <Compile Include="$(Progression)/Runtime/Core/Response/CommittedChoice.cs" />
+    <Compile Include="$(Progression)/Runtime/Save/Model/PlaythroughSave.cs" />
     <Compile Include="$(Presentation)/Playback/FeatureController/PlaybackFeatureController.cs" />
     <Compile Include="$(Presentation)/Playback/Memory/BacklogRecorder.cs" />
     <Compile Include="$(Presentation)/Playback/Memory/RollbackHistory.cs" />

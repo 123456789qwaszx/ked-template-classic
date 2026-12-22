@@ -23,9 +23,11 @@
              Exclude="$(Progression)/Runtime/Core/ProgressionDriver.cs" />
     <Compile Include="$(Progression)/Runtime/Save/**/*.cs" />
     <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ProgressionLauncher.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ProgressionSaveBridge.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ActiveResumeSaveFlow.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ManualSaveFlow.cs" />
+    <Compile Include="$(Presentation)/ProgressionHost/ProgressionSaveBridge.cs" />
+    <Compile Include="$(Presentation)/ProgressionHost/ActiveResumeSaveFlow.cs" />
+    <Compile Include="$(Presentation)/ProgressionHost/ManualSaveFlow.cs" />
+    <Compile Include="$(Presentation)/ProgressionHost/SaveContracts.cs" />
+    <Compile Include="$(Presentation)/ProgressionHost/ISaveSlots.cs" />
     <Compile Include="$(Presentation)/Playback/Host/IPlaybackHost.cs" />
     <Compile Include="$(Presentation)/Playback/Host/IPlaybackStage.cs" />
     <Compile Include="$(Presentation)/Playback/Host/PlaybackUnit.cs" />

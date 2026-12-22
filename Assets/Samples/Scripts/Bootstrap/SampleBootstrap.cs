@@ -240,6 +240,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     {
         if (_progressionLauncher != null)
             _progressionLauncher.PreviewTimeChanged -= OnPreviewTimeChanged;
+        if (_activeResumeSaveFlow != null && _runtime?.LineFlow != null)
+            _runtime.LineFlow.LineDisplayed -= _activeResumeSaveFlow.Update;
         _presentation?.Dispose();
 
         // 프로젝트 폴더의 잠금을 놓는다 — 이 뒤로 툴은 꺼진 것으로 본다(SampleBootstrap.Project.cs).
@@ -443,8 +445,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _progressionLauncher = new ProgressionLauncher(
             _progressionDriver,
             _scenarioDef,
-            _saveCoordinator,
-            _runtime.Memory,
+            savePersistence,
             _episodeScriptRunner);
 
         // 툴의 시간표는 글자 사이 무작위 편차를 넣지 않는다. 일반 회차의 Inspector 값은 유지한다.
@@ -496,19 +497,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     // 화면과 무관한 진행 저장: 줄마다 이어하기 지점을 쓰는 것과 수동 저장 유즈케이스. 어느 UI든 같다.
     private void InstallProgressionSaves()
     {
-        _activeResumeSaveFlow = new(
-            _saveCoordinator,
-            _progressionLauncher,
-            _runtime.Memory);
-
+        var bridge = _progressionLauncher.Saves;
+        _activeResumeSaveFlow = new(bridge, _progressionLauncher);
         _runtime.LineFlow.LineDisplayed += _activeResumeSaveFlow.Update;
-
-        _manualSaveFlow = new(
-            _saveCoordinator,
-            _saveSlotService,
-            _playthroughForkService,
-            _progressionLauncher,
-            _runtime.Memory);
+        _manualSaveFlow = new(bridge, _saveSlotService, _playthroughForkService, _progressionLauncher);
     }
 
     // 이어하기 버튼을 막을지: 지금 콘텐츠로 이어할 수 있는 회차 저장이 있는가. 읽기만 한다 —
@@ -524,9 +516,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             !string.Equals(save.ContentVersion, saveContentVersion, StringComparison.Ordinal))
             return false;
 
-        return _scenarioDef.TryGetChapter(save.ChapterId, out ChapterDefinition chapter) &&
-               chapter.TryGetNode(save.CurrentEpisodeId, out _) &&
-               chapter.IsSceneRoot(save.CurrentEpisodeId);
+        return _progressionLauncher.CanResumeScene(save.ChapterId, save.CurrentEpisodeId);
     }
 
     #endregion
