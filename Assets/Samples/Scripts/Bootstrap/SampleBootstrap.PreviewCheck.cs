@@ -62,7 +62,7 @@ public partial class SampleBootstrap
             {
                 id = request.Id, line = request.Line, atUs = request.AtUs, revision = request.Revision,
                 frameNumber = Time.frameCount, frameMs, reused = _checkReused, partial, audio,
-                glyphs = _dialogueBoxPresentation.LineTextTarget?.maxVisibleCharacters ?? -1,
+                glyphs = _presentation.VisibleCharacters,
                 width = Screen.width, height = Screen.height, different, changedFromStart
             });
         }

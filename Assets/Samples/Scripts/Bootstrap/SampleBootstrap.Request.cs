@@ -181,7 +181,7 @@ public partial class SampleBootstrap
             || point.lineId != lineId)
             return null;
 
-        return new LinePlaybackTrace(_playbackClock, lineId, point.occurrence, WritePreviewTrace);
+        return new LinePlaybackTrace(_presentation.Clock, lineId, point.occurrence, WritePreviewTrace);
     }
 
     private void WritePreviewTrace(LinePlaybackTrace.Report report)

@@ -15,12 +15,8 @@ public partial class SampleBootstrap
     // 대본 목록 — 재생기와 다시 굽기가 같은 것을 쥔다.
     private ScriptCatalog _scripts;
 
-    // 에피소드 재생기 — 재생 단위가 부르는 자리 · 넘김의 계약 · 에피소드의 소식 · 줄 찾기를 함께 든다.
-    // 진행을 세운 뒤 조건이 읽을 스탯을 꽂는다(InstallProgression).
-    private EpisodeScriptRunner _episodeScriptRunner;
-
-    /// <summary>에피소드 재생기를 세운다 — 재생 단위가 부르는 것(IEpisodeNodeRunner)과 넘김의 계약(ILineAdvance)이 이것이다.</summary>
-    private IEpisodeNodeRunner CreateEpisodeNodeRunner()
+    // 같은 목록을 공통 조립부의 EpisodeScriptRunner와 파일 갱신이 공유한다.
+    private void LoadScriptCatalog()
     {
         _scripts = new ScriptCatalog(CollectDialogueScripts());
 
@@ -30,11 +26,6 @@ public partial class SampleBootstrap
                 : $"{ScriptTag} 대본이 하나도 없다 — 대본 폴더({DialogueScriptAsset.DialogueFolder})에 .yarn을 둔다.");
         else
             Debug.Log($"{ScriptTag} 대본 {_scripts.FileCount}개 · 에피소드 {_scripts.EpisodeCount}개 — 장면을 열 때 그 파일을 굽는다.");
-
-        EpisodeScriptRunner runner = new(_scripts, _lineHost, _commandBridge);
-        _episodeScriptRunner = runner;
-        _lineAdvance = runner;
-        return runner;
     }
 
     // 대본 에셋. 프로젝트 폴더를 읽는 길이면 디스크의 game/에서 읽어 짓는다(SampleBootstrap.Project.cs).

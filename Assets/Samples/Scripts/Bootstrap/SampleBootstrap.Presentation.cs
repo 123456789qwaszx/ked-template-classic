@@ -3,471 +3,92 @@ using System.Collections.Generic;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-// 연출 런타임 조립 — 무대 · 명령 · 대본 · 대사 표시 · 재생 제어를 잇는다(옛 VNAppBootstrap.Awake의 연출 쪽).
-// 진행 · 저장을 모른다. 결과(PresentationRuntime)에 재생 호스트를 붙이면 돈다(Awake → InstallProgression).
+// Classic이 선택한 씬과 화면, 외부 프로젝트의 자산을 공통 조립부에 전달한다.
 public partial class SampleBootstrap
 {
-    // 본 무대 하나만 미리 세운다(샷이 움직인다 — 대본에서 무대를 생략하면 여기다).
-    // 덮는 화면(컷인 · 인서트 · 팝업)은 대본이 부른 이름으로 그때 서고 장면이 끝나면 사라진다 — 옛 대본의 stage01 · stage02도 이름일 뿐이다
-    // (docs/PLAN_overlay-screens.md).
-    private const string MainStageKey = StageRoles.MainStageKey;
-    
-    /// <summary>대본 번들 폴더(Assets/Dialogue — 저작 툴이 내는 자리). 모션(motions.json)도 대본 곁에 산다.</summary>
-    private static string DialogueFolder =>
-        System.IO.Path.Combine(Application.dataPath, "Dialogue");
+    private static string DialogueFolder => System.IO.Path.Combine(Application.dataPath, "Dialogue");
 
-    private MotionLibrary _motions = MotionLibrary.Empty;
-    private EmojiLibrary _emojis = EmojiLibrary.Empty;
-
-    // 모션 · 이모지 목록을 받아 쥐는 곳 — 에디터 재생 중 파일이 바뀌면 여기에 새 목록을 넘긴다(아래 "작가 자산 다시 읽기").
-    private StageCommandBridge _commandBridge;
-    private EmojiRigCommandFactory _emojiFactory;
+    private MotionLibrary _motions;
+    private EmojiLibrary _emojis;
     private StageEquivalenceHarness _equivalenceHarness;
+    private AssembledPresentation _presentation;
 
-    // 이모지의 재생 — 줄을 넘어 이어지므로 커맨드가 아니라 시스템이 든다. Update에서 시간을 넘긴다.
-    private EmojiPlaybackSystem _emojiPlayback;
+    // 미리보기와 대본 갱신이 실제 재생 중인 줄과 같은 기록을 읽는다.
+    private LinePresentationFlow _linePresentationFlow => _presentation?.Runtime.LineFlow;
+    private RollbackHistory _rollbackHistory => _presentation.Tools.RollbackHistory;
+    private EpisodeScriptRunner _episodeScriptRunner => _presentation.Episodes;
 
-    private readonly PlaybackRuntimeState _playbackState = new();
-
-    // 재생의 시계 — 느린 배속이 늦추는 배율 하나. 연출의 트윈 · 글 · 줄의 간격 · 이모지가 이것을 따른다(docs/PLAN_playback-clock.md).
-    private readonly PlaybackClock _playbackClock = new();
-
-    private readonly RollbackHistory _rollbackHistory = new();
-    private readonly SeekState _seekState = new();
-    private LineDisplayState _lineDisplayState;
-
-    private readonly PresentationStage _presentationStage = new();
-    private readonly DialogueSurfaceState _dialogueSurfaceState = new();
-    private readonly BacklogRecorder _backlogRecorder = new();
-
-    private readonly DialogueAdvanceDispatcher _dialogueAdvanceDispatcher = new();
-    private readonly EpisodeSkipController _episodeSkipController = new();
-
-    private StageRigRegistry _stageRigs;
-    private StageFrameRegistry _stageFrames;
-    private PortraitStudio _portraitStudio;
-    private PresentationShotResponseSystem _presentationResponseRig;
-    private RigDimSystem _rigDim;
-    private CharacterRigCommandFactory _charRigFactory;
-    private ScreenEffectRig _screenEffectRig;
-
-    private PresentationScopeSession _presentationScopeSession;
-    private PlaybackFeatureController _playbackFeatureController;
-    private LinePresentationFlow _linePresentationFlow;
-    private LineVoiceController _lineVoice;
-    private SceneBgmController _sceneBgm;
-    private DialogueBoxPresentationController _dialogueBoxPresentation;
-    private ScenePresentation _scenePresentation;
-    private InlineCommandTrack _inlineCommands;
-
-    // 줄을 보이는 자리 — 에피소드 재생기가 줄을 넘긴다. 정지가 지금 줄을 끊는 자리(ILineAborter)이기도 하다.
-    private LinePresentationHost _lineHost;
-
-    // 넘김의 계약 — 에피소드 재생기(SampleBootstrap.Script.cs의 CreateEpisodeNodeRunner).
-    private ILineAdvance _lineAdvance;
-
-    // 화면(_kedUI)이 먼저 서 있어야 한다 — 대사창 · 선택지 상자 · 재생 화면 전환을 화면 쪽에서 받는다.
     private PresentationRuntime AssemblePresentation()
     {
-        // 재생의 시계를 읽는 것들 — 줄의 머무름 · 글자 사이의 기다림. 줄의 간격(InlineCommandTrack)과 이모지(Update)도 같은 시계다.
-        _lineDisplayState = new LineDisplayState(_playbackClock);
-        ellipsisBreathTypewriter.UseClock(_playbackClock);
-
-        BootstrapPresentationRoots();
-
-        BootstrapAudioSystem();
-
-        BootstrapPresentationSession();
-
-        BootstrapLinePresentation();
-
-        CreateScenePresentation();
-
-        BootstrapPlaybackControls();
-
-        BootstrapEquivalenceHarness();
-
-        BootstrapPlaybackTools();
-
-        return new PresentationRuntime(
-            _scenePresentation,
-            _playbackFeatureController,
-            _dialogueAdvanceDispatcher,
-            _linePresentationFlow,
-            _rollbackHistory,
-            _backlogRecorder,
-            vnAdvanceInputPoller);
-    }
-
-    private void BootstrapPresentationRoots()
-    {
-        // 무대는 스키마가 세운다(StageRigSchema). 씬에는 뷰포트 층만 있다.
-        // 본 무대만 미리 세우고, 덮는 화면은 같은 mount 아래에 대본이 부를 때 선다.
-        StageRigBuilder stageRigBuilder = new();
-        _stageRigs = new StageRigRegistry(stageRigBuilder) { OverlayMount = stage.StageMount };
-        _stageRigs.Build(stage.StageMount, MainStageKey);
-
-        // 무대 틀(창)은 리그 다음에 - 창이 무대 루트를 감싼다. 덮는 화면의 틀은 그 화면이 설 때 선다.
-
-        _stageFrames = new StageFrameRegistry(_stageRigs);
-
-        // 촬영소 — 대사창 초상의 인물이 서는 화면 밖 무대(키 studio). 화면의 무대 목록에 들지 않는다.
-        if (portraitFramePreset == null)
-        {
-            Debug.LogWarning(
-                "[연출 조립] 초상 프리셋(PortraitFramePresetDBSO)이 연결되지 않았다. 코드 기본값으로 연다 — " +
-                "Create › Ked › Presentation › Portrait Frame Preset으로 에셋을 만들어 조립에 연결하면 재생 중에 고친 값이 남는다.");
-
-            portraitFramePreset = ScriptableObject.CreateInstance<PortraitFramePresetDBSO>();
-        }
-
-        _portraitStudio = PortraitStudio.Build(
-            _stageRigs,
-            _presentationStage,
-            characterFocusTuningDb,
-            stage.StageMount.GetComponentInParent<Canvas>(),
-            portraitFramePreset);
-
-        // 깊이가 샷에 반응하는 곡선 — level 눈금(배경 쪽 끝은 지금 far 값 · 인물 범위는 평평)에 세기를 곱한다.
-        _presentationResponseRig = new PresentationShotResponseSystem(
-            _stageRigs,
-            _presentationStage.characterRigs,
-            LayerProfileCurve.DefaultByLevel.WithStrength(depthResponseStrength));
-        _screenEffectRig = EnsureScreenEffectRig();
-
-        if (screenFocusGridOverlay != null)
-            screenFocusGridOverlay.Initialize(_stageRigs);
-    }
-
-
-    private ScreenEffectRig EnsureScreenEffectRig()
-    {
-        ScreenEffectRig screenEffectRig = stage.ScreenEffectMount.GetComponentInChildren<ScreenEffectRig>(true);
-
-        if (screenEffectRig == null)
-        {
-            ScreenEffectRigBuilder screenEffectRigBuilder = new();
-
-            RectTransform rigRoot = screenEffectRigBuilder.BuildRigRoot();
-
-            rigRoot.SetParent(stage.ScreenEffectMount, false);
-
-            if (!rigRoot.TryGetComponent(out screenEffectRig))
-                screenEffectRig = rigRoot.gameObject.AddComponent<ScreenEffectRig>();
-        }
-
-        screenEffectRig.Initialize();
-
-        return screenEffectRig;
-    }
-
-    private void BootstrapAudioSystem()
-    {
-        audioSystem.Initialize(_playbackClock);
-    }
-
-    private void BootstrapPresentationSession()
-    {
-        // Character Rig
-        CharRigSlotResolver charRigSlotResolver = new(_stageRigs);
-        CharacterRigBuilder characterRigBuilder = new();
-        PortraitResolver portraitResolver = new();   // 초상은 프로젝트의 assets/portraits에서(ProjectPictures)
-
-        // 인물의 설정(배율 · 자리 · 이모지의 자리) — 프로젝트의 character.json으로 표 둘을 채운다(SampleBootstrap.Project.cs).
         CreateCharacterTables();
-
-        // 어둡게(dim · stage_dim) — 커맨드는 의도만 넘기고, 이 시스템이 리그마다 밝기를 쓴다.
-        _rigDim = new RigDimSystem(_stageRigs, _presentationStage.characterRigs);
-
-        CharacterRigCommandFactory charRigFactory = new(
-            _presentationStage,
-            charRigSlotResolver,
-            characterRigBuilder,
-            portraitResolver,
-            _roleTuning,
-            characterVisualFocusPresetDb,
-            characterDepthTuning,
-            _presentationResponseRig,
-            _rigDim);
-        _charRigFactory = charRigFactory;
-
-        // Emoji — 슬롯에 딸려 서는 작은 연출. 캐릭터를 모른다: 설 자리(CharacterPortrait_DepthScale)만 받는다.
         TryLoadEmojis(out _emojis);
-
-        EmojiRigBuilder emojiRigBuilder = new();
-        EmojiLocatorSystem emojiLocators = new(_presentationStage, _emojiLocatorTuning, emojiDefaultRootSpace);
-        _emojiPlayback = new EmojiPlaybackSystem(emojiRigBuilder, emojiLocators);
-
-        EmojiRigCommandFactory emojiFactory = new(
-            _presentationStage,
-            emojiRigBuilder,
-            _emojis,
-            _emojiPlayback,
-            emojiLocators);
-        _emojiFactory = emojiFactory;
-
-        ShotResponseCommandFactory presentationShotFactory = new(_presentationResponseRig);
-
-        // Presentation Control
-        PresentationControlCommandFactory presentationControlFactory = new(_presentationStage);
-
-        // Audio
-        AudioCommandFactory audioFactory = new(audioSystem);
-
-        // 무대 리그 — 마스크(stage_mask)(stage-rig.md)
-        StageRigCommandFactory stageRigFactory = new(
-            stageMaskMotionPresetDb,
-            _stageRigs);
-
-        // 무대 틀 — 컷인 창(stage-frame.md)
-        StageFrameCommandFactory stageFrameFactory = new(
-            _stageFrames,
-            cutInPreset);
-
-        ScreenEffectCommandFactory screenEffectFactory = new(
-            _screenEffectRig,
-            screenFlashPresetDb,
-            screenNoisePresetDb,
-            screenVignettePresetDb,
-            screenCoverPresetDb);
-
-        CompositeCommandFactory factory = new(
-            charRigFactory,
-            emojiFactory,
-            presentationShotFactory,
-            presentationControlFactory,
-            audioFactory,
-            stageRigFactory,
-            stageFrameFactory,
-            screenEffectFactory);
-
-        commandExecutor.Initialize(factory);
-
-        PlaybackCompressionPolicy pacePolicy = new(_playbackState, _seekState);
-
-        _presentationScopeSession = new(
-            commandExecutor,
-            pacePolicy);
-    }
-
-    private void BootstrapLinePresentation()
-    {
-        CommandPlaybackDriver playbackDriver = new(commandExecutor, _presentationScopeSession);
-
-        // 대사창 · 선택지 상자는 화면 쪽(새 예제 UI)이 넘긴다.
-        IPresentationDialogueBoxView dialogueSurfaceBox = _kedUI.DialogueBox
-            ?? throw new InvalidOperationException("[연출 조립] 대사창(DialogueBox)이 없다.");
-
-        DialogueBoxCurrentState dialogueBoxState = new();
-
-        // 표면 — 줄의 글이 서는 곳(docs/PLAN_line-surfaces.md). 기본은 대사창이다.
-        LineSurfaceTable lineSurfaces = new(
-            new DialogueBoxSurface(dialogueSurfaceBox, _dialogueSurfaceState, _kedUI.SurfaceLayoutDb, _portraitStudio));
-
-        // 쌓이는 글(#stack) · 메신저(#msg) — 화면이 있을 때만 올린다. 없으면 그 줄은 대사창에 선다.
-        if (_kedUI.Stack != null)
-            lineSurfaces.Register(DialogueBoxKind.Stack, new StackSurface(_kedUI.Stack));
-
-        if (_kedUI.Messenger != null)
-            lineSurfaces.Register(DialogueBoxKind.Messenger, new MessengerSurface(_kedUI.Messenger));
-
-        DialogueBoxPresentationController dialogueBoxPresentationController = new(
-            dialogueBoxState,
-            lineSurfaces,
-            _dialogueSurfaceState,
-            speakerPolicyDb);
-        _dialogueBoxPresentation = dialogueBoxPresentationController;
-
         TryLoadMotions(out _motions);
+        LoadScriptCatalog();
 
-        // 배경(bg_*)도 캐릭터 리그로 선다 — 캐스팅하지 않은 슬롯. 리그 프리팹은 하나다.
-        // 그림 팝업은 브리지가 그림 리그로 푼다 — 프리셋(배율 · 페이드 길이)은 브리지가 읽는다.
-        if (popupPreset == null)
+        var bindings = new PresentationBindings
         {
-            Debug.LogWarning(
-                "[연출 조립] 그림 팝업 프리셋(PopupPresetDBSO)이 연결되지 않았다. 코드 기본값(배율 0.91 · 0.45초 · 0.3초)으로 연다 — " +
-                "Create › Ked › Presentation › Popup Preset으로 에셋을 만들어 조립에 연결하면 런타임에서 편집할 수 있다.");
-        }
+            StageMount = stage.StageMount,
+            ScreenEffectMount = stage.ScreenEffectMount,
+            Audio = audioSystem,
+            Executor = commandExecutor,
+            Typewriter = ellipsisBreathTypewriter,
+            AutoAdvance = autoAdvanceScheduler,
+            Input = vnAdvanceInputPoller,
 
-        StageCommandBridge commandBridge = new(
-            rigPrefab,
-            _motions,
-            popupPreset);
-        _commandBridge = commandBridge;
+            View = _kedUI.Flow,
+            DialogueBox = _kedUI.DialogueBox,
+            Stack = _kedUI.Stack,
+            Messenger = _kedUI.Messenger,
+            Layouts = _kedUI.SurfaceLayoutDb,
+            Speakers = speakerPolicyDb,
 
-        commandBridge.Bind(
-            _presentationStage,
-            dialogueBoxPresentationController);
+            Scripts = _scripts,
+            Roles = _roleTuning,
+            EmojiLocators = _emojiLocatorTuning,
+            Motions = _motions,
+            Emojis = _emojis,
 
-        LineBoundary lineBoundary = new(
-            _backlogRecorder,
-            _rollbackHistory);
-
-        LineHurrySpeedController lineHurrySpeed = new(ellipsisBreathTypewriter);
-        _lineVoice = new LineVoiceController(audioSystem.Voice);
-        _sceneBgm = new SceneBgmController(audioSystem.Bgm);
-
-        StepHead stepHead = new(
-            playbackDriver,
-            _playbackState,
-            _lineVoice,
-            _sceneBgm);
-
-        // 대사 줄의 앵커(<<at>> · [beat]) — 줄에 들어갈 때 앵커를 짓고, 앞 앵커는 줄이, 글 표지는 타자기가 글자 자리에서 연다.
-        InlineCommandTrack inlineCommands = new(
-            commandBridge,
-            playbackDriver,
-            _presentationScopeSession,
-            _playbackState,
-            _playbackClock);
-        _inlineCommands = inlineCommands;
-
-        // 글 없는 구간 — 줄의 앞 앵커와 노드 끝의 암묵 스텝. 줄이 앞 앵커를 제 것으로 실행한다.
-        StageStepFlow stageStepFlow = new(
-            stepHead,
-            inlineCommands,
-            _lineDisplayState,
-            dialogueBoxPresentationController,
-            _playbackState,
-            _presentationScopeSession);
-
-        _linePresentationFlow = new LinePresentationFlow(
-            lineBoundary,
-            _lineDisplayState,
-            _seekState,
-            dialogueBoxPresentationController,
-            ellipsisBreathTypewriter,
-            stepHead,
-            stageStepFlow,
-            inlineCommands,
-            lineHurrySpeed);
-
-        _linePresentationFlow.CapturePreviewState =
-            new PreviewStageCapture(_presentationStage, _presentationResponseRig, _rigDim, _screenEffectRig).Capture;
-
-        _lineHost = new LinePresentationHost(_linePresentationFlow, _playbackState);
-
-        // 타자기가 글을 보이는 동안 부르는 쪽 — 자동 진행, 글자 자리의 앵커.
-        ellipsisBreathTypewriter.RevealHandlers = new List<ILineRevealHandler>
-        {
-            autoAdvanceScheduler,
-            inlineCommands,
+            RigPrefab = rigPrefab,
+            FocusTuning = characterFocusTuningDb,
+            VisualFocus = characterVisualFocusPresetDb,
+            DepthTuning = characterDepthTuning,
+            DepthResponseStrength = depthResponseStrength,
+            EmojiDefaultRootSpace = emojiDefaultRootSpace,
+            PortraitFrame = portraitFramePreset,
+            Popup = popupPreset,
+            CutIn = cutInPreset,
+            StageMask = stageMaskMotionPresetDb,
+            Flash = screenFlashPresetDb,
+            Noise = screenNoisePresetDb,
+            Vignette = screenVignettePresetDb,
+            Cover = screenCoverPresetDb,
         };
 
+        if (screenFocusGridOverlay != null)
+            bindings.StageReady = screenFocusGridOverlay.Initialize;
 
-        //    선택지 상자(_kedUI.OptionsBox)와 항목 프리팹은 진행 층의 ChapterOptionsView가 쓴다(InstallProgression).
-    }
+        if (enableEquivalenceHarness)
+        {
+            var harness = new GameObject("StageEquivalenceHarness");
+            harness.transform.SetParent(transform, false);
+            _equivalenceHarness = harness.AddComponent<StageEquivalenceHarness>();
+        }
 
-    private void CreateScenePresentation()
-    {
-        // 줄을 내는 것 — 에피소드 재생기(구운 대본).
-        IEpisodeNodeRunner nodeRunner = CreateEpisodeNodeRunner();
-
-        _scenePresentation = new ScenePresentation(
-            nodeRunner,
-            _kedUI.Flow,
-            _rollbackHistory,
-            _lineHost,
-            _presentationResponseRig,
-            _screenEffectRig,
-            _stageRigs,
-            _rigDim,
-            _stageFrames,
-            audioSystem,
-            _sceneBgm,
-            _presentationStage,
-            _dialogueSurfaceState,
-            _dialogueBoxPresentation,
-            _presentationScopeSession,
-            _episodeSkipController,
-            _seekState);
-    }
-
-    // 입력 폴러의 연결은 여기서 하지 않는다 — 재생 호스트가 정해진 뒤 PresentationRuntime.AttachHost가 한다.
-    private void BootstrapPlaybackControls()
-    {
-        autoAdvanceScheduler.Initialize(
-            _playbackState,
-            _dialogueAdvanceDispatcher,
-            _lineVoice,
-            () => Time.unscaledTimeAsDouble);
-
-        RapidSkipController rapidSkipController = new(
-            _dialogueAdvanceDispatcher);
-
-        _episodeSkipController.Initialize(
-            _dialogueAdvanceDispatcher);
-
-        // 시작은 언제나 보통 배율이다.
-        _playbackClock.SetRate(PlaybackClock.NormalRate);
-
-        _playbackFeatureController = new PlaybackFeatureController(
-            _playbackState,
-            _playbackClock,
-            _lineDisplayState,
-            _seekState,
-            ellipsisBreathTypewriter,
-            _backlogRecorder,
-            autoAdvanceScheduler,
-            rapidSkipController,
-            _episodeSkipController,
-            _rollbackHistory,
-            _lineVoice);
-
-        AdvanceGate advanceGate = new(
-            _playbackState,
-            _seekState,
-            _presentationScopeSession);
-
-        _dialogueAdvanceDispatcher.Initialize(
-            advanceGate,
-            _lineAdvance,
-            _lineDisplayState,
-            _playbackState);
-    }
-
-    private void BootstrapEquivalenceHarness()
-    {
-        if (!enableEquivalenceHarness)
-            return;
-
-        GameObject harnessGo = new("StageEquivalenceHarness");
-        harnessGo.transform.SetParent(transform, false);
-
-        StageEquivalenceHarness harness = harnessGo.AddComponent<StageEquivalenceHarness>();
-        _equivalenceHarness = harness;
-
-        harness.Initialize(
-            _rollbackHistory,
-            _episodeScriptRunner,
-            _presentationScopeSession,
-            _presentationStage,
-            _presentationResponseRig,
-            _stageRigs,
-            _dialogueAdvanceDispatcher,
-            _motions,
-            _emojis,
+        _presentation = PresentationAssembler.Assemble(bindings, _equivalenceHarness,
             ReadsProjectFolder ? _gameFolder : DialogueFolder);
+        BootstrapPlaybackTools();
+        return _presentation.Runtime;
     }
 
-    // 개발 도구(IPlaybackToolHook) — 녹화기 등. 하네스처럼 조립 루트가 안쪽 부품을 넘긴다.
-    // 재생을 막지 않는 것은 도구의 규약이다(구현이 지킨다) — 여기서는 감싸지 않는다.
     private void BootstrapPlaybackTools()
     {
-        if (playbackTools == null || playbackTools.Length == 0)
+        if (playbackTools == null)
             return;
-
-        PlaybackToolServices services = new(
-            _episodeScriptRunner,
-            _episodeScriptRunner,
-            _dialogueAdvanceDispatcher,
-            _linePresentationFlow,
-            _rollbackHistory);
 
         foreach (MonoBehaviour tool in playbackTools)
         {
             if (tool is IPlaybackToolHook hook)
-                hook.OnPlaybackAssembled(services);
+                hook.OnPlaybackAssembled(_presentation.Tools);
             else
                 Debug.LogError(
                     $"[재생 도구] '{(tool != null ? tool.name : "빈 칸")}'은 IPlaybackToolHook이 아니다 — 부르지 않았다.", this);
@@ -613,7 +234,7 @@ public partial class SampleBootstrap
     private void WatchAuthorAssets()
     {
         // 조립이 서지 않았으면(진행 데이터가 없어 Awake가 일찍 끝남) 넘길 곳이 없다.
-        if (_commandBridge == null)
+        if (_presentation == null)
             return;
 
         if (Time.unscaledTime < _nextAuthorAssetWatchTime)
@@ -677,7 +298,7 @@ public partial class SampleBootstrap
         }
 
         _motions = motions;
-        _commandBridge.UseMotions(_motions);
+        _presentation.UseMotions(_motions);
 
         if (_equivalenceHarness != null)
             _equivalenceHarness.UseAuthorAssets(_motions, _emojis);
@@ -696,7 +317,7 @@ public partial class SampleBootstrap
         }
 
         _emojis = emojis;
-        _emojiFactory.UseLibrary(_emojis);
+        _presentation.UseEmojis(_emojis);
 
         if (_equivalenceHarness != null)
             _equivalenceHarness.UseAuthorAssets(_motions, _emojis);
