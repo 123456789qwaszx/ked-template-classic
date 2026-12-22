@@ -22,14 +22,14 @@ namespace Ked.Samples.UI.Editor
     ///            글꼴 묶음은 글꼴 칸만 빌드마다 다시 건다.
     ///   산출물도 커밋한다 — 빌드하지 않고 클론만 해도 실행되게.
     ///
-    ///   1. 그림 임포트 설정(KedUIArtImporter, 패키지의 도구 — 그림 자리를 이름으로 찾게만 고쳤다)
+    ///   1. 공통 UI 패키지의 그림과 명세 읽기
     ///   2. TMP 글꼴(Noto Sans KR Medium · Bold, 동적 SDF)
     ///   3. 화면 프리팹(Root · Panel · Page) — 자식 이름 = 화면의 Refs
     ///   4. 선택지 항목 프리팹 · 연출 프리셋 DB · UIPF 글꼴 묶음 · 화면별 Presentation
     ///   5. 캔버스 프리팹(KedUIApp/Resources/KedUI/KedUICanvas) — 층 셋에 화면을 중첩 프리팹으로 놓고 KedUIHost에 잇는다
     ///   6. 검사(KedUIValidate — Refs · Presentation 이름 · 묶음). 메뉴 Validate Sample UI로 빌드 없이 따로도 돈다.
     ///
-    /// 생성물 자리는 묶음 규칙(KedUIUnits): 화면 스크립트가 Screens/{묶음}/Scripts/에 있으면 그 묶음 안,
+    /// 화면 스크립트가 패키지의 Screens/{묶음}/Scripts/에 있으면 산출물은 Assets/KedUI/Screens/{묶음}에 두고,
     /// 아니면 Generated/(지금은 그런 화면이 없다).
     /// 다시 실행하면 프리팹은 같은 경로에 덮어쓴다(GUID 유지). 같은 명세면 내용도 같다 — 다만 이름이 겹치는 자식
     /// (저장/불러오기의 슬롯 카드 여섯 장)이 있는 프리팹은 파일 안 fileID가 빌드마다 바뀐다(UIPF UIPrefabs).
@@ -59,7 +59,7 @@ namespace Ked.Samples.UI.Editor
 
             throw new InvalidOperationException("[Ked UI] KedUIBuild.cs를 찾지 못해 앱 폴더를 정할 수 없다.");
         }
-        public static string ScreensDir => KedUIUnits.Root + "/Generated/Screens";
+        public static string ScreensDir => KedUIAssets.OutputDir + "/Screens";
         public static string CanvasDir => AppDir + "/Resources/KedUI";
         public static string CanvasPath => CanvasDir + "/KedUICanvas.prefab";
 
@@ -105,9 +105,6 @@ namespace Ked.Samples.UI.Editor
 
             try
             {
-                EditorUtility.DisplayProgressBar("Ked UI", "그림 임포트 설정", 0.05f);
-                KedUIArtImporter.Apply();
-
                 EditorUtility.DisplayProgressBar("Ked UI", "TMP 글꼴", 0.15f);
                 var font = KedUIFonts.Ensure(problems);
 

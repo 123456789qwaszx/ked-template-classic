@@ -15,9 +15,9 @@ namespace Ked.Samples.UI.Editor
     /// </summary>
     internal static class KedUIAssets
     {
-        public static string OutputDir => KedUIUnits.Root + "/Generated";
+        public static string OutputDir => KedUIUnits.OutputRoot + "/Generated";
         public static string PresentationDir => OutputDir + "/Presentations";
-        public static string FontSetPath => KedUIFonts.FontDir + "/KedUIFontSet.asset";
+        public static string FontSetPath => KedUIFonts.OutputDir + "/KedUIFontSet.asset";
         public static string TextsPath => KedUIBuild.AppDir + "/Texts/KedUITexts.csv";
 
         // 대사창 배치 DB는 본체 형식(DialogueSurfaceLayoutPresetDBSO)이라 앱 쪽에 둔다.

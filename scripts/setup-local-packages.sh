@@ -39,4 +39,10 @@ prepare_package() {
 # Update the local checkout pin by changing the commit here after pushing a package.
 prepare_package ked-command-executor Ked.CommandExecutor 6093130819e1c9c940962af312526b6753890bd0
 prepare_package ked-progression-runtime Ked.Progression 6157c8641d337f011a49a217deb5ebc77cd82fdb
-prepare_package ked-presentation-runtime Ked.Presentation 89121a99415ee2951bd9e92bc6bd94927b07c646
+prepare_package UIPresentationFlow UIPresentationFlow 273aa925bf83642adc74ca2cd3a65bf7baa40d7e
+prepare_package ked-presentation-runtime Ked.Presentation 5be0cffb76202eb5c452afb20f7aa123ca18bc6c
+# Both packages come from the same checkout.
+if [[ ! -f ../ked-presentation-runtime/Assets/Ked.NovelUI/package.json ]]; then
+    echo "Missing Ked.NovelUI. Check the ked-presentation-runtime revision above." >&2
+    exit 1
+fi

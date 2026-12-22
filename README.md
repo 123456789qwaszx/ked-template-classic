@@ -8,9 +8,17 @@ cd ked-template-classic
 bash scripts/setup-local-packages.sh
 ```
 
-세 패키지는 같은 부모 폴더 아래에 둡니다. 스크립트는 새로 복제한 패키지를 지정된 커밋으로 맞춥니다. 기존 체크아웃은 수정하지 않으므로 버전 차이 경고가 뜨면 현재 작업부터 확인하세요. T02-02 ZIP의 패키지 폴더는 당시 버전의 스냅샷입니다. 새로 시작할 때는 별도 빈 폴더를 권장합니다.
+Classic과 네 저장소(ked-command-executor, ked-progression-runtime, UIPresentationFlow, ked-presentation-runtime)를 같은 부모 폴더 아래에 둡니다. 스크립트는 새로 복제한 패키지를 지정된 커밋으로 맞춥니다. 기존 체크아웃은 수정하지 않으므로 버전 차이 경고가 뜨면 현재 작업부터 확인하세요. T02-02 ZIP의 패키지 폴더는 당시 버전의 스냅샷입니다. 새로 시작할 때는 별도 빈 폴더를 권장합니다.
 
 로컬 패키지 경로와 잠금 파일은 `python3 ../ked-presentation-runtime/scripts/verify-template.py`로 검사할 수 있습니다.
+
+## UI 원본과 게임 에셋
+
+공통 패키지 두 개를 설치 스크립트가 함께 준비합니다. 기존 작업 폴더를 사용한다면 Unity를 닫고 스크립트가 지정한 커밋과 일치하는지 확인합니다. `UIPresentationFlow`는 독립 저장소로, `Ked.NovelUI`는 Presentation과 같은 저장소로 연결됩니다.
+
+- `Assets/KedUI/Screens`와 `Assets/KedUI/Common/Fonts`에 Classic용 화면 프리팹, 화면별 Presentation, 글꼴 묶음 및 SDF가 들어 있습니다. 기존 GUID를 유지했으므로 처음 열 때 다시 생성할 필요가 없습니다.
+- `Assets/Samples/UI/App`은 캔버스, 게임 동작, 텍스트와 빌드를 관리합니다. `Tools/Ked UI/Validate Sample UI`로 검사합니다.
+- `Tools/Ked UI/Build Sample UI`는 게임 쪽 화면 프리팹을 다시 만듭니다. 수동 편집한 프리팹은 덮어쓰므로 먼저 변경 사항을 확인합니다. 기존 Presentation과 대사창 배치 DB를 유지하며 패키지의 그림과 원본 글꼴은 수정하지 않습니다.
 
 ## 실행
 
