@@ -16,8 +16,8 @@
     <Compile Include="$(Presentation)/Playback/Studio/TemplateLaunch.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/PlayerRequestFile.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/StandRequest.cs" />
-    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/DialogueDesign.cs" />
-    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/DialoguePng.cs" />
+    <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/DialogueDesign.cs" />
+    <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/DialoguePng.cs" />
     <None Include="../PlayerRuntime/GE03/**/*" Link="GE03/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Editor/dialogue.json" Link="Editor/dialogue.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(Presentation)/../Ked.NovelUI/Screens/Play/Sprites/dialogue_box.png;$(Presentation)/../Ked.NovelUI/Screens/Play/Sprites/speaker_nameplate.png"

@@ -1,6 +1,6 @@
 using Kl.Core;
 using Newtonsoft.Json.Linq;
-using Design = Ked.Samples.UI.DialogueDesign;
+using Design = Ked.ProjectUI.DialogueDesign;
 
 // 실제 양쪽 TCP 구현과 판독기를 연결한다. 화면 그리기 완료 신호와 장면만 시험 자료로 대체한다.
 var root = AppContext.BaseDirectory;
