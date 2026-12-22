@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Kl.Core가 시험용 판독기 접근을 허용한 어셈블리 이름 -->
+    <AssemblyName>Kl.Core.Tests</AssemblyName>
+    <Launcher Condition="'$(Launcher)' == ''">$(Siblings)ked-launcher</Launcher>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(Launcher)/src/Kl.Core/Kl.Core.csproj" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <Compile Include="$(Presentation)/Playback/Studio/StudioDisplay.cs" />
+    <Compile Include="$(Presentation)/Playback/Studio/StudioConnection.cs" />
+    <Compile Include="$(Presentation)/Playback/Studio/LivePreviewServer.cs" />
+    <Compile Include="$(Presentation)/Playback/Studio/TemplateLaunch.cs" />
+    <Compile Include="$(Presentation)/Playback/Stand/PlayerRequestFile.cs" />
+    <Compile Include="$(Presentation)/Playback/Stand/StandRequest.cs" />
+    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/DialogueDesign.cs" />
+    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/DialoguePng.cs" />
+    <None Include="../PlayerRuntime/GE03/**/*" Link="GE03/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Editor/dialogue.json" Link="Editor/dialogue.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Presentation)/../Ked.NovelUI/Screens/Play/Sprites/dialogue_box.png;$(Presentation)/../Ked.NovelUI/Screens/Play/Sprites/speaker_nameplate.png"
+          Link="Editor/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

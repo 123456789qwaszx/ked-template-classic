@@ -13,14 +13,35 @@ public partial class SampleBootstrap
         UnityEngine.Debug.LogError("[KED] 지원하지 않는 실행 요청입니다. Studio에서 게임을 다시 열어 주세요.");
     }
     private double _nextReading;
+    private StageRigRegistry _observedStages;
+    private readonly StudioSceneCapture _observedScene = new();
+
+    private System.Collections.IEnumerator ObserveRenderedDialogue()
+    {
+        var end = new UnityEngine.WaitForEndOfFrame();
+        while (_studio != null && !_studio.Closed)
+        {
+            yield return end;
+            var line = _linePresentationFlow.StudioLine;
+            if (_launch?.Intent == "seek" && _progressionLauncher.PreviewTimeUs.HasValue)
+                _kedUI.Flow.DialogueRendered(_seekDisplay, null);
+            else
+                _kedUI.Flow.DialogueRendered(line, line?.LineText);
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (_studio != null && !_studio.Closed) UpdateStudioDisplay();
+    }
 
     private void UpdateStudioDisplay()
     {
         double now = UnityEngine.Time.realtimeSinceStartupAsDouble;
         if (now < _nextReading) return;
-        _nextReading = now + 0.08;
+        _nextReading = now + (_studio.Display.IsPackage ? 0.18 : 0.08);
         var launcher = _progressionLauncher;
-        var ctx = _linePresentationFlow.DisplayedLine;
+        var ctx = _studio.Display.IsPackage ? _linePresentationFlow.StudioLine : _linePresentationFlow.DisplayedLine;
         string story = null;
         if (!launcher.IsRunning || launcher.IsTransitioning || launcher.IsStandPreview ||
             launcher.PreviewTimeUs.HasValue || launcher.CurrentChapter == null ||
@@ -39,6 +60,16 @@ public partial class SampleBootstrap
         else if (_launch?.Intent == "seek" && _seekDisplay != null && launcher.PreviewTimeUs.HasValue)
             _studio.Display.Observe(_seekDisplay, _launch.Story, _seekDisplay, true, false);
         else _studio.Display.Observe(ctx, story, ctx?.Line.Id, launcher.IsLinePreview, editable);
+        if (_studio.Display.IsPackage)
+        {
+            var scene = _studio.Display.HasLine
+                ? _observedScene.Capture(_presentation.Stage, _observedStages, audioSystem.Bgm,
+                    _progressionLauncher.CurrentChapter,
+                    _progressionDriver.CurrentState, _scripts)
+                : null;
+            _studio.Display.Report(scene, _kedUI.Flow.DialogueReport(!_studio.Display.HasLine ? null :
+                launcher.PreviewTimeUs.HasValue ? (object)_seekDisplay : ctx));
+        }
         _studio.Tick(body =>
         {
             if (!editable || !ReferenceEquals(ctx, _linePresentationFlow.DisplayedLine) || !ctx.Run.IsValid)

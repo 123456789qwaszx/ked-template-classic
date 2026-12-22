@@ -54,8 +54,34 @@ namespace Ked.Samples.UI
                 {
                     yield return Shot("story", () => _ui.TopPanel is StoryPanel);
                     HandleStoryChapterClicked(0);
-                    yield return Shot("dialogue", InLine);
+                    // 도입 두 줄은 자막이다. 이름표와 창이 실제로 있는 마루의 첫 대사를 사용한다.
+                    double until = Time.realtimeSinceStartupAsDouble + 60;
+                    while (!InLine() || _runtime.LineFlow.DisplayedLine.Line.Id != "line:db01_005")
+                    {
+                        Require(Time.realtimeSinceStartupAsDouble < until, "dialogue surface");
+                        if (InLine()) _runtime.AdvanceDispatcher.DispatchAdvance();
+                        yield return new WaitForSecondsRealtime(.16f);
+                    }
+                    yield return Shot("dialogue", () => InLine() && ShowingDialogue);
                     string line = _runtime.LineFlow.DisplayedLine.Line.Id;
+                    // 별도 검수 작품의 같은 줄에서 개인 설정과 진행은 그대로 두고 작품 값만 적용·복원한다.
+                    int width = Screen.width, height = Screen.height;
+                    string config = Path.Combine(_designRoot, "game", "ui", "overrides.json");
+                    Require(!File.Exists(config), "clean QA project");
+                    Directory.CreateDirectory(Path.GetDirectoryName(config));
+                    File.WriteAllText(config, "{\"formatVersion\":1,\"dialogue\":{\"bottom\":76,\"size\":32}}");
+                    bool Modified() => InLine() && _accepted?.Bottom == 76 && _accepted.Size == 32 &&
+                        ShowingDialogue && Mathf.Approximately(_boundBox.Root.anchoredPosition.y, 30);
+                    Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+                    yield return Shot("dialogue-16x9", () => Modified() && Screen.width == 1600 && Screen.height == 900);
+                    Screen.SetResolution(2100, 900, FullScreenMode.Windowed);
+                    yield return Shot("dialogue-21x9", () => Modified() && Screen.width == 2100 && Screen.height == 900);
+                    File.Delete(config);
+                    Screen.SetResolution(width, height, FullScreenMode.Windowed);
+                    yield return Shot("dialogue-reset", () => InLine() && _requested == _accepted &&
+                        _accepted.Bottom == null && _accepted.Size == null && ShowingDialogue &&
+                        Mathf.Approximately(_boundBox.Root.anchoredPosition.y, 0));
+                    Require(_runtime.LineFlow.DisplayedLine.Line.Id == line, "unchanged line");
                     Require(_saves.TryCreate(), "create slot");
                     Require(_saves.TryReadSlots(out var slots) && slots.Count == 1, "read slot");
                     OpenSave();

@@ -11,7 +11,11 @@ namespace UnityEngine
     public static class Hash128 { public static string Compute(string text) => text; }
 }
 namespace Ked.Progression.Save { public sealed class LocalFileSaveStore { } }
-public sealed class ScriptCatalog { }
+public sealed class ScriptCatalog
+{
+    public readonly ScriptBook Book = new();
+    public bool TryGetEpisode(string name, out EpisodeScript episode) => Book.TryGetEpisode(name, out episode);
+}
 
 public sealed class ClassicPlaybackTests
 {

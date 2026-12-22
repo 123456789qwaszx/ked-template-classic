@@ -255,6 +255,7 @@ namespace Ked.Samples.UI
         {
             _retry?.TrySetCanceled();
             CancelDisplayChange();
+            ReleaseDialogue();
             _slotControls?.Dispose();
             _modals.Dispose();
             UnbindAll();

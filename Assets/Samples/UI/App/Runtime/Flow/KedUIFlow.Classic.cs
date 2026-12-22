@@ -198,6 +198,7 @@ namespace Ked.Samples.UI
 
         internal void TickClassic()
         {
+            PollDialogue();
             WatchDisplay();
             if (_dialog != null)
             {

@@ -1,0 +1,134 @@
+using System;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace Ked.Samples.UI
+{
+    public sealed partial class KedUIFlow
+    {
+        private string _designRoot;
+        private DialogueDesign _requested, _accepted;
+        private Task<DialogueDesign> _readingDesign;
+        private Sprite _dialogueSprite;
+        private PlayDialogueBox _boundBox;
+        private object _renderedLine;
+        private bool _focused, _pendingAck;
+        private double _nextRead, _nextFullRead;
+
+        internal void WatchDialogue(string project, bool live)
+        {
+            CommitDesign(DialogueDesign.Read(project));
+            _designRoot = live ? project : null;
+        }
+
+        private void PollDialogue()
+        {
+            if (_accepted != null && _boundBox != _playScreen.Dialogue)
+            {
+                _boundBox = _playScreen.Dialogue;
+                _boundBox.ApplyProjectDialogue(_dialogueSprite, _accepted.Bottom, _accepted.Size);
+                _renderedLine = null;
+            }
+            if (_designRoot == null) return;
+            if (_readingDesign != null)
+            {
+                if (!_readingDesign.IsCompleted) return;
+                var task = _readingDesign;
+                _readingDesign = null;
+                if (task.IsFaulted)
+                {
+                    Debug.LogWarning("[Dialogue] " + task.Exception.GetBaseException().GetType().Name);
+                    _nextRead = Time.realtimeSinceStartupAsDouble + 1;
+                    return;
+                }
+                CommitDesign(task.GetAwaiter().GetResult());
+            }
+            double now = Time.realtimeSinceStartupAsDouble;
+            bool returned = !_focused && Application.isFocused;
+            _focused = Application.isFocused;
+            if (!returned && now < _nextRead) return;
+            _nextRead = now + 0.2;
+            bool verify = returned || now >= _nextFullRead;
+            if (verify) _nextFullRead = now + 5;
+            string folder = _designRoot;
+            var prior = verify ? null : _requested;
+            _readingDesign = Task.Run(() => DialogueDesign.Read(folder, prior));
+        }
+
+        private void CommitDesign(DialogueDesign next)
+        {
+            if (_requested != null && next.Digest == _requested.Digest && next.Reason == _requested.Reason &&
+                next.Property == _requested.Property) return;
+            _requested = next;
+            _renderedLine = null;
+            _pendingAck = true;
+            if (!next.Valid)
+            {
+                Debug.LogWarning($"[Dialogue] {next.Property} · {next.Reason}");
+                return;
+            }
+            Texture2D texture = null;
+            Sprite candidate = null;
+            var box = _playScreen.Dialogue;
+            bool binding = false;
+            try
+            {
+                if (next.Image != null)
+                {
+                    texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    if (!texture.LoadImage(next.Image, true)) throw new InvalidOperationException();
+                    candidate = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                        new Vector2(0.5f, 0.5f), 100, 0, SpriteMeshType.FullRect);
+                    if (candidate == null) throw new InvalidOperationException();
+                }
+                binding = true;
+                box.ApplyProjectDialogue(candidate, next.Bottom, next.Size);
+            }
+            catch (Exception)
+            {
+                if (binding)
+                {
+                    try { box.ApplyProjectDialogue(_dialogueSprite, _accepted?.Bottom, _accepted?.Size); }
+                    catch (Exception) { _boundBox = null; }
+                }
+                if (candidate != null) Object.Destroy(candidate);
+                if (texture != null) Object.Destroy(texture);
+                next.Reject(binding ? "dialogue" : "image",
+                    binding ? "Dialogue surface binding failed" : "Unity PNG decode failed");
+                Debug.LogWarning($"[Dialogue] {next.Property} · {next.Reason}");
+                return;
+            }
+            ReleaseDialogue();
+            _boundBox = box;
+            _dialogueSprite = candidate;
+            _accepted = next;
+        }
+
+        private void ReleaseDialogue()
+        {
+            if (_dialogueSprite == null) return;
+            Object.Destroy(_dialogueSprite.texture);
+            Object.Destroy(_dialogueSprite);
+            _dialogueSprite = null;
+        }
+
+        private bool ShowingDialogue => IsPlayRoot && !_ui.HasPanel && _dialog == null && !_playScreen.IsHudHidden &&
+            !_launcher.IsTransitioning && _boundBox != null && _boundBox.ProjectVisible;
+
+        internal void DialogueRendered(object context, TMPro.TMP_Text line)
+        {
+            _renderedLine = _requested == _accepted && context != null && ShowingDialogue &&
+                (context is string || line == _boundBox.Line) ? context : null;
+        }
+
+        internal JObject DialogueReport(object context)
+        {
+            bool drawn = !_pendingAck && context != null && ReferenceEquals(_renderedLine, context) &&
+                _requested == _accepted && ShowingDialogue;
+            _pendingAck = false;
+            return _requested?.Feedback(drawn);
+        }
+    }
+}

@@ -108,6 +108,7 @@ EquivalenceReports/
 !tests/SaveLifecycle/SaveLifecycle.csproj
 !tests/ProgressionCore/ProgressionCore.csproj
 !tests/PlayerRuntime/PlayerRuntime.csproj
+!tests/LauncherInterop/LauncherInterop.csproj
 tests/**/bin/
 tests/**/obj/
 

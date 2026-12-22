@@ -236,6 +236,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         InstallProgressionSaves();
 
         ConfigureKedUI();
+        if (ReadsProjectFolder)
+            _kedUI.Flow.WatchDialogue(Path.GetDirectoryName(_gameFolder), _launch?.Distribution != true);
     }
 
     // 조립하지 않고 멈춘다. 입력 폴러는 조립이 연결해 주기 전에는 돌 수 없다(넘김 키를 누르면 null을 부른다) — 함께 멈춘다.
@@ -605,6 +607,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             }
             _linePresentationFlow.TimePreviewApplied += AppliedSeek;
         }
+        if (_studio?.Display.IsPackage == true) StartCoroutine(ObserveRenderedDialogue());
         PlayerStartupLog.Watch(_runtime, titleReady: false);
         _kedUI.Flow.GoToTitle();
 #if KED_CLASSIC_QA
@@ -656,7 +659,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         // 저작 툴이 저장한 모션 · 이모지 · 대본을 재생 중에 다시 읽는다(SampleBootstrap.Presentation.cs "작가 자산 다시 읽기").
         if (_launch?.Distribution != true) WatchAuthorAssets();
         PumpLivePreview();
-        if (_studio != null) UpdateStudioDisplay();
     }
 
     [ContextMenu("Save/Log current snapshot")]

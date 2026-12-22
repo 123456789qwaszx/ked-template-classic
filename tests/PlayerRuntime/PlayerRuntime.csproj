@@ -17,6 +17,9 @@
     <None Include="../../sample-project/game/**/*.yarn" Link="game/%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
+    <None Update="GE03/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/DialogueDesign.cs" />
+    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/DialoguePng.cs" />
     <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/ClassicLibrary.cs" />
     <Compile Include="$(Progression)/Runtime/Save/Persistence/AtomicFile.cs" />
     <Compile Include="$(Presentation)/Stage/Audio/VoicePlayer.cs" />
@@ -26,7 +29,8 @@
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/SaveSlotsState.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/SaveSlotControls.cs" />
     <Compile Include="$(Presentation)/ProgressionHost/ISaveSlots.cs" />
-    <Compile Include="$(Progression)/Runtime/Core/Response/CommittedChoice.cs" />
+    <Compile Include="$(Progression)/Runtime/Core/**/*.cs" Exclude="$(Progression)/Runtime/Core/ProgressionDriver.cs" />
+    <Compile Include="$(Presentation)/ProgressionHost/StudioConditions.cs" />
     <Compile Include="$(Progression)/Runtime/Save/Model/PlaythroughSave.cs" />
     <Compile Include="$(Presentation)/Playback/FeatureController/PlaybackFeatureController.cs" />
     <Compile Include="$(Presentation)/Playback/Memory/BacklogRecorder.cs" />

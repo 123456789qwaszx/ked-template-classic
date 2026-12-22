@@ -97,3 +97,12 @@ dotnet run --project tests/SaveLifecycle -c Release
 기존 이관본에서 Unity 재생, Windows 검사 빌드, Story Tools 실시간 카메라 수정이 확인됐습니다. 변경 후에는 Unity 메뉴의 **Ked → Player → 실시간 시크 검증용 Player 빌드**로 새 검사본을 만들 수 있습니다. 이 빌드는 기본 Player 등록을 갱신하지 않으며 검사 폴더에 별도로 저장합니다.
 
 기존 KedPlayer 이름과 release.json의 도구 식별자를 유지했습니다. 독립적인 런처 배포 규격과 일반 릴리스 패키징은 별도 검증 대상입니다.
+
+## GE03 · Classic 0.7.1
+
+Launcher dev `b110bb6`과 편집 세대 1을 사용합니다. `Editor/dialogue.json`은 설치본의 대화 편집 명세입니다. 작품 루트의 `game/ui/overrides.json`만 읽으며 배포 실행에서는 시작할 때 한 번, 작업 중에는 포커스 복귀와 변경 시 확인합니다. 개인 설정·진행 저장과 독립적입니다.
+
+- `dialogue.bottom`은 0~360, `size`는 16~60의 정수입니다. 시안 기준은 1600×900, 아래 여백 46, 본문 27입니다. 창이 없는 자막에는 적용하지 않습니다. 일반 창은 앵커에서 여백 차이만큼 이동합니다. 글자 배율은 한 번 곱하고 긴 줄은 기존 85% 하한과 스크롤을 따릅니다.
+- `image`는 작품 상대 경로 `game/ui/images/<소문자 SHA-256>.png`입니다. 최대 8 MiB, 4096×2048, 8비트 RGB/RGBA 단일 비인터레이스 PNG를 늘려 표시합니다. 키 제거로 상속하며 실패하면 세 속성 모두 직전 상태를 유지합니다.
+- `design`은 원문 지문에 귀속됩니다. 해석 성공 후 pending, 대사 표면의 렌더링 확인 후 displayed, 실패 시 rejected와 속성·사유가 옵니다. 원문 자체를 안전하게 읽을 수 없으면 로컬 경고를 남기고 지문을 추정하지 않습니다. 대사 편집은 타자기 완료 후에만 가능합니다.
+- `dotnet test tests/PlayerRuntime -c Release`로 공통 판독과 스탯·조건을 검사합니다. 형제 폴더의 ked-launcher를 `b110bb6`으로 준비한 경우 .NET 10에서 `dotnet run --project tests/LauncherInterop -c Release -- fixture-reports.json`으로 실제 송수신기를 연결합니다. 이 시험의 장면과 렌더 완료 신호는 시험 입력입니다. 실화면 검사는 공통 패키지 `scripts/TEMPLATE-BUILD.md`를 따릅니다.
