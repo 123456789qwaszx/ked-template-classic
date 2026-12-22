@@ -36,8 +36,10 @@ public static class ClassicSceneUI
             }
 
             var host = hosts[0];
-            if (!host.isActiveAndEnabled || !games[0].isActiveAndEnabled)
-                problems.Add("KedUIHost와 ClassicBootstrap을 활성화하세요.");
+            if (!host.enabled || !host.gameObject.activeInHierarchy)
+                problems.Add("KedUICanvas와 KedUIHost를 활성화하세요.");
+            if (!games[0].enabled || !games[0].gameObject.activeInHierarchy)
+                problems.Add("ClassicBootstrap과 해당 GameObject를 활성화하세요.");
             using var game = new SerializedObject(games[0]);
             if (game.FindProperty("_kedUI").objectReferenceValue != host)
                 problems.Add("ClassicBootstrap의 UI 참조가 KedUIHost와 일치하지 않습니다.");

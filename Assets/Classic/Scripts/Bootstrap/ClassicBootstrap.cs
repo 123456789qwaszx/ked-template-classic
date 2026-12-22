@@ -254,9 +254,26 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
 
     private bool PrepareUI()
     {
-        if (_kedUI == null || !_kedUI.isActiveAndEnabled || _kedUI.gameObject.scene != gameObject.scene)
+        if (_kedUI == null)
         {
-            Debug.LogError("[Classic] 같은 씬에서 활성화된 KedUICanvas를 연결하세요.", this);
+            Debug.LogError("[Classic] ClassicBootstrap에 KedUICanvas의 KedUIHost 참조가 없습니다.", this);
+            return false;
+        }
+        if (_kedUI.gameObject.scene != gameObject.scene)
+        {
+            Debug.LogError("[Classic] ClassicBootstrap과 같은 씬에 있는 KedUIHost를 연결하세요.", this);
+            return false;
+        }
+
+        // 다른 오브젝트의 OnEnable 전에는 isActiveAndEnabled가 false일 수 있다.
+        if (!_kedUI.gameObject.activeInHierarchy)
+        {
+            Debug.LogError("[Classic] KedUICanvas 또는 상위 GameObject가 비활성 상태입니다.", _kedUI);
+            return false;
+        }
+        if (!_kedUI.enabled)
+        {
+            Debug.LogError("[Classic] KedUICanvas의 KedUIHost 컴포넌트가 꺼져 있습니다.", _kedUI);
             return false;
         }
 
