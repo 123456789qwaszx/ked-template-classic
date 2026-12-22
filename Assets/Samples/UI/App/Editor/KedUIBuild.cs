@@ -116,13 +116,16 @@ namespace Ked.Samples.UI.Editor
 
                 GameObject optionItem = Save(OptionItemSpec.Build(kit), OptionItemPath, built);
 
-                GameObject[] settingsPages =
-                {
-                    SaveScreen(SettingsSpec.AudioPage(kit), built),
-                    SaveScreen(SettingsSpec.TextPage(kit), built),
-                    SaveScreen(SettingsSpec.PlaybackPage(kit), built),
-                    SaveScreen(SettingsSpec.DisplayPage(kit), built),
-                };
+                // Classic의 화면 목록이 설정 페이지 생성과 Presentation 생성 양쪽의 기준이다.
+                var settingsPages = new List<GameObject>();
+                if (KedUIAssets.ViewTypes.Contains(typeof(AudioSettingsPage)))
+                    settingsPages.Add(SaveScreen(SettingsSpec.AudioPage(kit), built));
+                if (KedUIAssets.ViewTypes.Contains(typeof(TextSettingsPage)))
+                    settingsPages.Add(SaveScreen(SettingsSpec.TextPage(kit), built));
+                if (KedUIAssets.ViewTypes.Contains(typeof(PlaybackSettingsPage)))
+                    settingsPages.Add(SaveScreen(SettingsSpec.PlaybackPage(kit), built));
+                if (KedUIAssets.ViewTypes.Contains(typeof(DisplaySettingsPage)))
+                    settingsPages.Add(SaveScreen(SettingsSpec.DisplayPage(kit), built));
 
                 GameObject[] recordPages =
                 {
@@ -179,9 +182,9 @@ namespace Ked.Samples.UI.Editor
 
                 AssetDatabase.SaveAssets();
 
-                // 저장한 결과를 검사한다 — 메뉴 Validate Sample UI와 같은 검사.
+                // 일반 검사에 더해 템플릿이 채택한 필수 화면의 누락도 확인한다.
                 EditorUtility.DisplayProgressBar("Ked UI", "검사", 0.95f);
-                built.Add($"(검사: {KedUIValidate.Run(problems)})");
+                built.Add($"(검사: {KedUIValidate.Run(problems, KedUIAssets.ViewTypes)})");
             }
             catch (Exception error)
             {

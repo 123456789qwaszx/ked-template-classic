@@ -4,7 +4,7 @@ namespace Ked.Samples.UI
 {
     // 07 · 11 · 12 · 13 설정 — 화면 연결, 값을 엔진 · 본체에 적용, 저장. 바꾸는 즉시 적용하고 저장한다.
     // 기본값 · 값 범위 · 배속 보기 · 탭 · 되돌리기는 SettingsState가, 글자는 각 Page가 정한다. 값은 상태의 Set*으로만 바꾼다.
-    // 탭은 UIPF Page — SettingsPanel(Page Owner)의 PageRoot 아래 Page 넷을 SwitchPage로 바꿔 낀다. Page 이벤트도 그 Page를 열 때 묶는다.
+    // 탭은 UIPF Page — SettingsPanel(Page Owner)의 PageRoot 아래 선택한 Page를 SwitchPage로 바꿔 낀다. Page 이벤트도 그 Page를 열 때 묶는다.
     // Esc는 저장하고 닫는다(HandleCancel → CloseSettings).
     public sealed partial class KedUIFlow
     {
@@ -36,7 +36,20 @@ namespace Ked.Samples.UI
             _ui.PushPanel<SettingsPanel>(Presentation<SettingsPanel>(), panel =>
             {
                 BindView(panel, ApplyBindings);
-                SelectTab(_settings.Tab);
+                if (panel.IsTabVisible(_settings.Tab))
+                {
+                    SelectTab(_settings.Tab);
+                    return;
+                }
+
+                // 음량 탭을 쓰지 않는 템플릿에서도 첫 화면을 바로 연다.
+                foreach (SettingsPanel.Tab tab in System.Enum.GetValues(typeof(SettingsPanel.Tab)))
+                {
+                    if (!panel.IsTabVisible(tab))
+                        continue;
+                    SelectTab(tab);
+                    return;
+                }
             });
         }
 

@@ -4,6 +4,8 @@
   "references": [
     "Ked.NovelUI.Playback",
     "Ked.Samples.UI",
+    "Ked.Samples.UI.Editor",
+    "UIPresentationFlow.Editor",
     "UIPresentationFlow.Runtime",
     "Ked.Presentation.Playback",
     "Ked.Progression",
