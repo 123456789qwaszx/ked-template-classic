@@ -35,11 +35,6 @@ public partial class SampleBootstrap
             AutoAdvance = autoAdvanceScheduler,
             Input = vnAdvanceInputPoller,
 
-            View = _kedUI.Flow,
-            DialogueBox = _kedUI.DialogueBox,
-            Stack = _kedUI.Stack,
-            Messenger = _kedUI.Messenger,
-            Layouts = _kedUI.SurfaceLayoutDb,
             Speakers = speakerPolicyDb,
 
             Scripts = _scripts,
@@ -63,6 +58,8 @@ public partial class SampleBootstrap
             Vignette = screenVignettePresetDb,
             Cover = screenCoverPresetDb,
         };
+
+        _kedUI.Adapters.Bind(bindings, _kedUI.Flow, _kedUI.SurfaceLayoutDb);
 
         if (screenFocusGridOverlay != null)
             bindings.StageReady = screenFocusGridOverlay.Initialize;

@@ -11,6 +11,8 @@
       "depth": 0,
       "source": "local",
       "dependencies": {
+        "com.ked.presentation": "0.1.0",
+        "com.ked.progression": "0.1.0",
         "com.ked.ui-presentation-flow": "0.1.0",
         "com.unity.ugui": "2.0.0",
         "com.unity.modules.ui": "1.0.0",

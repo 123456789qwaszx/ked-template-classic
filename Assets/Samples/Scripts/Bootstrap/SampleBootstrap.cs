@@ -46,7 +46,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     private KedUI.KedUIHost _kedUI;
 
     // 진행·저장
-    private IChapterOptionsView _progressionOptions;
     private ProgressionDriver _progressionDriver;
     private ProgressionLauncher _progressionLauncher;
     private ActiveResumeSaveFlow _activeResumeSaveFlow;
@@ -422,10 +421,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
     private IPlaybackHost InstallProgression()
     {
-        _progressionOptions = new ChapterOptionsView(
-            _kedUI.OptionsBox,
-            _kedUI.OptionItemPrefab);
-
         CreateSaveServices();
 
         // 진행 런타임은 아래 계약만 안다. 연출 쪽에서 쓰는 것은 재생 단위(Unit)와 연출 기억(Memory) 둘이다.
@@ -439,7 +434,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         SceneRunner sceneRunner = new SceneRunner(
             _runtime.Unit,
-            _progressionOptions,
+            _kedUI.Adapters.Options,
             savePersistence,
             ((IChapterEndView)_kedUI.Flow).Show);
 

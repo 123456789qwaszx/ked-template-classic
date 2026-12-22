@@ -20,6 +20,10 @@ Classic과 네 저장소(ked-command-executor, ked-progression-runtime, UIPresen
 - `Assets/Samples/UI/App`은 캔버스, 게임 동작, 텍스트와 빌드를 관리합니다. `Tools/Ked UI/Validate Sample UI`로 검사합니다.
 - `Tools/Ked UI/Build Sample UI`는 게임 쪽 화면 프리팹을 다시 만듭니다. 수동 편집한 프리팹은 덮어쓰므로 먼저 변경 사항을 확인합니다. 기존 Presentation과 대사창 배치 DB를 유지하며 패키지의 그림과 원본 글꼴은 수정하지 않습니다.
 
+## 재생 화면 검사
+
+Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다. 실제 캔버스에 연결한 프리팹으로 대사창과 누적형 텍스트, 메신저와 이미지 조회 함수, 선택지의 잠금과 중복 제출을 확인합니다. 게임 진행, 저장, 퀵메뉴와 화면 전환은 Classic이 맡습니다.
+
 ## 실행
 
 Unity Hub에 이 저장소를 등록하고 `Assets/Samples/Scenes/PresentationSample.unity`를 엽니다. 기본 프로젝트는 [모래 시장](sample-project/README.md)입니다. 공통 재생은 Presentation 패키지에서, 게임 진입과 종료, UI, 저장, Studio 연결, Windows 패키징은 이 저장소에서 관리합니다.

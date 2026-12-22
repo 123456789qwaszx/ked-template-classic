@@ -199,7 +199,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1419899fd4dc9ee45b6800bdbaa1818b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CustomOptionItem
+  m_EditorClassIdentifier: Ked.Samples.UI::CustomOptionItem
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0

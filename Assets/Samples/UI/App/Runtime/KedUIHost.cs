@@ -45,13 +45,13 @@ namespace Ked.Samples.UI
 
         public KedUIFlow Flow { get; private set; }
 
-        // 재생 쪽 대사창 · 선택지 상자 계약의 구현. 화면 묶음은 재생 런타임을 모르므로 앱 쪽 어댑터로 잇는다.
-        public IPresentationDialogueBoxView DialogueBox { get; private set; }
-        public IChapterOptionsBoxView OptionsBox { get; private set; }
+        public PlayScreenAdapters Adapters { get; private set; }
 
-        // 쌓이는 글 · 메신저의 화면. 재생 화면 프리팹에 그 칸이 없으면 null — 본체는 그 줄도 대사창으로 보인다.
-        public IPresentationStackView Stack { get; private set; }
-        public IPresentationMessengerView Messenger { get; private set; }
+        // 기존 UI를 참조하는 도구도 재생과 같은 어댑터를 쓴다.
+        public IPresentationDialogueBoxView DialogueBox => Adapters?.DialogueBox;
+        public IChapterOptionsBoxView OptionsBox => Adapters?.OptionsBox;
+        public IPresentationStackView Stack => Adapters?.Stack;
+        public IPresentationMessengerView Messenger => Adapters?.Messenger;
 
         public CustomOptionItem OptionItemPrefab => optionItemPrefab;
         public DialogueSurfaceLayoutPresetDBSO SurfaceLayoutDb => surfaceLayoutDb;
@@ -86,18 +86,7 @@ namespace Ked.Samples.UI
             if (play == null)
                 throw new InvalidOperationException("[Ked UI] 재생 화면(PlayScreen)이 등록되지 않았다. 빌더(Tools/Ked UI/Build Sample UI)를 다시 실행한다.");
 
-            DialogueBox = new KedDialogueBoxView(play.Dialogue);
-            OptionsBox = new KedOptionsBoxView(play.Options);
-            Stack = play.Stack != null ? new KedStackView(play.Stack) : null;
-            Messenger = play.Messenger != null ? new KedMessengerView(play.Messenger) : null;
-
-            // 메신저의 그림 — 초상은 Resources/Messenger/Avatars/<화자 이름>, 이모티콘 · 사진은 Resources/Messenger/Images/<그림 키>.
-            // 예제에는 그림이 없다 — 없으면 패널이 이름의 첫 글자와 글 말풍선을 세운다.
-            if (play.Messenger != null)
-            {
-                play.Messenger.AvatarResolver = key => Resources.Load<Sprite>("Messenger/Avatars/" + key);
-                play.Messenger.PictureResolver = key => Resources.Load<Sprite>("Messenger/Images/" + key);
-            }
+            Adapters = new PlayScreenAdapters(play, optionItemPrefab);
 
             _localizer = new Localizer(texts != null ? texts.text : string.Empty, localeId);
             _viewTexts = new ViewTexts(views, _localizer);

@@ -63,7 +63,7 @@ namespace Ked.Samples.UI.Editor
         public static string CanvasDir => AppDir + "/Resources/KedUI";
         public static string CanvasPath => CanvasDir + "/KedUICanvas.prefab";
 
-        // 선택지 항목은 진행 예제의 CustomOptionItem을 감싼 그림이라 앱 쪽에 둔다(ChapterOptionsView가 이 프리팹으로 항목을 만든다).
+        // 공통 OptionItemSpec이 만든 선택지 프리팹은 게임별 캔버스와 함께 저장한다.
         public static string OptionItemPath => AppDir + "/Prefabs/KedOptionItem.prefab";
 
         [MenuItem("Tools/Ked UI/Build Sample UI")]
