@@ -123,6 +123,10 @@ namespace Ked.Samples.UI
                 if (view is not (IUIRoot or IUIPanel or IUIPage or IUIOverlay))
                     continue;
 
+                // 편집할 때 펼쳐 둔 화면만 부모의 앵커 기준점으로 되돌린다.
+                if (view.transform is RectTransform rect)
+                    rect.anchoredPosition = Vector2.zero;
+
                 _ui.Register(view);
                 views.Add(view);
 
