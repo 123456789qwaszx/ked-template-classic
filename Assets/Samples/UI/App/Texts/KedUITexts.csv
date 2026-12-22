@@ -147,6 +147,9 @@ notice.saveFailed.body,"지금은 저장할 수 있는 위치가 아닙니다.
 Try again once a line is shown."
 notice.loadFailed.title,불러오지 못함,Could not load
 notice.loadFailed.body,이 기록을 읽지 못했습니다. 자세한 이유는 콘솔 기록에 있습니다.,This record could not be read. See the console for details.
+confirm.new.title,처음부터 시작할까요?,Start over?
+confirm.new.body,이어하기 기록이 바뀝니다. 수동 저장한 기록은 그대로 남습니다.,This will replace your current progress. Manual saves will be kept.
+confirm.new.accept,처음부터,Start over
 confirm.fork.title,지난 장면으로 돌아가기,Go back to a past scene
 confirm.fork.body,"이미 지난 장면입니다. 이 대사부터 새 회차로 이어갈까요?
 이어하기 지점이 새 회차로 바뀝니다.","This scene is already finished. Start a new playthrough from this line?

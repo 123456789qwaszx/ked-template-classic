@@ -53,10 +53,15 @@ namespace Ked.Samples.UI
             if (_launcher == null || _story == null || index < 0 || index >= _story.Chapters.Count)
                 return;
 
-            StopFastForward();
-            CloseAllPanels();
-
-            _launcher.StartChapter(_story.Chapters[index].ChapterId);
+            string chapter = _story.Chapters[index].ChapterId;
+            void Begin()
+            {
+                StopFastForward();
+                CloseAllPanels();
+                _launcher.StartChapter(chapter);
+            }
+            if (HasResumePoint()) _modals.Confirm(ConfirmPanel.Question.NewGame, Begin);
+            else Begin();
         }
 
         // 스토리 예제의 챕터 끝 — 다음에 고를 것은 다른 챕터다.

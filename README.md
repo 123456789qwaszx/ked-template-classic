@@ -1,5 +1,10 @@
 # KED Classic
 
+## VS 작업판
+
+인계된 소스는 로컬 `work/vs00-vs05`의 파일과 형제 패키지를 함께 사용합니다. 아래 dev 복제 절차는 공개된 기준판용입니다. `python scripts/build-windows.py --check`로 작업판을 검증하고 Windows에서는 `--check`를 `--unity "Unity.exe의 절대 경로"`로 바꾸면 L03 패키지를 만듭니다. 기존 메뉴 패키징과 직접 실행 인수는 유지합니다. /2로 고정된 작품은 Studio 또는 KedStart로 여세요.
+
+
 Unity 6000.3.16f1 · .NET 8. Git Bash에서 아래 명령으로 개발용 작업 폴더를 준비합니다.
 
 ```bash

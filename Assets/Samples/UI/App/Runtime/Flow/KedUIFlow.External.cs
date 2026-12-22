@@ -14,6 +14,7 @@ namespace Ked.Samples.UI
         public void SyncPlaybackState() => RefreshPlaybackState();
 
         // 시작 · 타이틀 복귀. 재생은 이미 끝나 있어야 한다.
+        public bool HomeVisible => _ui.CurrentRoot is TitleScreen && !_ui.HasPanel;
         public void GoToTitle() => HandleGoToTitle();
 
         // 재생을 끝내고 타이틀로 — 메뉴의 [타이틀로]와 같은 길이다.

@@ -191,8 +191,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 #if KED_PREVIEW_CHECK
         // 임시 빌드를 저작 도구의 기본 Player로 등록하지 않는다.
         PreparePreviewCheck();
-#else
-        WritePlayerLocation();
 #endif
 
         // 어디서 읽을지를 먼저 정한다 — 프로젝트 폴더인가, 유니티 에셋(에디터의 재생만)인가(SampleBootstrap.Project.cs).
@@ -204,6 +202,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         }
 
         // 진행 데이터를 먼저 확인한다 — 없으면 아무것도 세우지 않는다.
+#if !KED_PREVIEW_CHECK
+        if (_launch == null && !File.Exists(Path.Combine(Application.dataPath, "..", "..", "ked-template.json")))
+            WritePlayerLocation();
+#endif
         if (!TryBootstrapProgressionData())
         {
             StopWithoutAssembly();
@@ -245,6 +247,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _presentation?.Dispose();
 
         // 프로젝트 폴더의 잠금을 놓는다 — 이 뒤로 툴은 꺼진 것으로 본다(SampleBootstrap.Project.cs).
+        if (_linePresentationFlow != null) _linePresentationFlow.TimePreviewApplied -= AppliedSeek;
         _studio?.Dispose();
         StopLivePreview();
         ReleaseProjectLock();
@@ -528,11 +531,22 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             return;
 
         _kedUI.Flow.GoToTitle();
+        PlayerStartupLog.Watch(_runtime);
 
         // 명령줄의 --line · --story가 있으면 타이틀에 머물지 않고 그리로 간다(SampleBootstrap.Request.cs).
-        StartLivePreview();
+        if (_launch == null) StartLivePreview();
         if (ReadsProjectFolder && _projectLock != null)
-            _studio = StudioConnection.Open(Path.GetDirectoryName(_gameFolder));
+            _studio = StudioConnection.Open(Path.GetDirectoryName(_gameFolder), _launch);
+        if (_launch != null)
+        {
+            if (!_launch.AcceptStart(Environment.GetCommandLineArgs()) || (!_launch.Distribution && _studio == null))
+            {
+                RejectLaunch();
+                return;
+            }
+            _linePresentationFlow.TimePreviewApplied += AppliedSeek;
+            if (_launch.Home) return;
+        }
         FollowStartRequest();
     }
 
@@ -557,12 +571,12 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
     private void Update()
     {
-        _saveMaintenance?.Tick(Time.realtimeSinceStartupAsDouble);
+        if (!_progressionLauncher.IsPreview) _saveMaintenance?.Tick(Time.realtimeSinceStartupAsDouble);
 
         _presentation?.Tick(Time.unscaledDeltaTime, Time.maximumDeltaTime);
 
         // 저작 툴이 저장한 모션 · 이모지 · 대본을 재생 중에 다시 읽는다(SampleBootstrap.Presentation.cs "작가 자산 다시 읽기").
-        WatchAuthorAssets();
+        if (_launch?.Distribution != true) WatchAuthorAssets();
         PumpLivePreview();
         if (_studio != null) UpdateStudioDisplay();
     }

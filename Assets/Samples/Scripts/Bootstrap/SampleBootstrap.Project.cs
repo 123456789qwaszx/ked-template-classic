@@ -104,6 +104,12 @@ public partial class SampleBootstrap
     private bool TryResolveProjectFolder()
     {
         string given = ReadCommandLineArgument(ProjectArgument);
+        string[] args = Environment.GetCommandLineArgs();
+        if (string.IsNullOrEmpty(given) && TemplateLaunch.HasBindingArgs(args))
+        {
+            Debug.LogError("[KED] 절대 작품 경로가 필요합니다.");
+            return false;
+        }
 
         if (string.IsNullOrEmpty(given))
         {
@@ -119,6 +125,20 @@ public partial class SampleBootstrap
                 // 상대 경로의 규칙 그대로다 — 실행 파일이 있는 폴더에서 잰다(ToAbsolutePath).
                 given = BundledSampleFolderName;
 
+                string player = Path.GetDirectoryName(Application.dataPath);
+                if (File.Exists(Path.Combine(player, "..", "ked-template.json")))
+                {
+                    try
+                    {
+                        given = TemplateLaunch.SampleCopy(player, Application.persistentDataPath,
+                            "ked-template-classic", Application.version);
+                    }
+                    catch (Exception error)
+                    {
+                        Debug.LogError($"[KED] 견본을 복사할 수 없습니다. {error.Message}");
+                        return false;
+                    }
+                }
                 if (!Directory.Exists(Path.Combine(ToAbsolutePath(given), GameFolderName)))
                 {
                     Debug.LogError(
@@ -142,6 +162,15 @@ public partial class SampleBootstrap
             return false;
         }
 
+        try
+        {
+            _launch = TemplateLaunch.Resolve(args, project, "ked-template-classic", Application.version);
+        }
+        catch (Exception e)
+        {
+            Debug.LogError($"[KED] {e.Message}");
+            return false;
+        }
         string game = Path.Combine(project, GameFolderName);
 
         if (!Directory.Exists(game))
@@ -156,7 +185,7 @@ public partial class SampleBootstrap
 
         // 프로젝트마다 하나다 — 잠금을 쥐지 못하면 세우지 않는다.
         // 기록 파일을 새로 쓰기 전에 쥔다(먼저 켜진 쪽의 기록을 지우지 않는다).
-        if (!TryHoldProjectLock(project))
+        if (_launch?.Distribution != true && !TryHoldProjectLock(project))
             return false;
 
         _gameFolder = game;
@@ -168,6 +197,7 @@ public partial class SampleBootstrap
         ProjectSounds.UseFolder(Path.Combine(project, ProjectPictures.AssetsFolderName));
 
         // 기록 파일은 프로젝트 폴더 바로 아래에 둔다 — 이 뒤의 로그가 모두 거기에도 적힌다(PlayerNotices).
+        if (_launch?.Distribution == true) return true;
         _notices.RecordTo(Path.Combine(project, PlayerNotices.RecordFileName));
 
         // 켤 때 이미 있던 요청 파일은 따르지 않는다(SampleBootstrap.Request.cs).
@@ -246,6 +276,7 @@ public partial class SampleBootstrap
     // 폴더를 옮기거나 이름을 바꾸면 다른 프로젝트로 본다 — 저장이 따라오지 않는다.
     private string ProjectSaveRoot()
     {
+        if (_launch != null) return _launch.SaveRoot(Application.persistentDataPath);
         string project = Path.GetDirectoryName(_gameFolder);
         string name = Path.GetFileName(project);
 
@@ -778,7 +809,9 @@ public partial class SampleBootstrap
     {
         List<string> paths = new();
 
-        foreach (string path in Directory.GetFiles(_gameFolder, "*" + suffix, SearchOption.AllDirectories))
+        string folder = _launch == null || suffix == MoreMotionsFileSuffix
+            ? _gameFolder : Path.Combine(_gameFolder,"story",_launch.Story);
+        foreach (string path in Directory.GetFiles(folder, "*" + suffix, SearchOption.AllDirectories))
         {
             // 운영체제의 패턴은 느슨하게 잡을 때가 있다(끝에 글자가 더 붙은 이름) — 끝을 한 번 더 본다.
             if (path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))

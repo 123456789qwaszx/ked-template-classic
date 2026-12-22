@@ -38,11 +38,12 @@
     <Compile Include="$(Presentation)/Stage/PlaybackClock.cs" />
     <Compile Include="$(Executor)/Runtime/**/*.cs" />
     <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerRegistration.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewServer.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewPump.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/StudioDisplay.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/StudioConnection.cs" />
+    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/PlayerTraceFile.cs" />
+    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/LivePreviewServer.cs" />
+    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/LivePreviewPump.cs" />
+    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/StudioDisplay.cs" />
+    <Compile Include="$(Presentation)/Playback/Studio/TemplateLaunch.cs" />
+    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/StudioConnection.cs" />
     <Compile Include="$(Presentation)/Playback/CommandBridge/CommandPlaybackDriver.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/*.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LinePlaybackTrace.cs" />

@@ -92,12 +92,13 @@ public partial class SampleBootstrap
             if (!string.IsNullOrEmpty(line) || !string.IsNullOrEmpty(story))
                 Debug.LogWarning($"{RequestTag} 명령줄 — {StandArgument}가 있어 {LineArgument} · {StoryArgument}는 보지 않는다.");
 
-            FollowStand(stand, "명령줄");
+            if (!FollowStand(stand, "명령줄")) _studio?.Display.Reject();
             return;
         }
 
         if (problem != null)
         {
+            _studio?.Display.Reject();
             Debug.LogError($"{RequestTag} 세워 보기 — 명령줄: {problem}");
             return;
         }
@@ -114,7 +115,16 @@ public partial class SampleBootstrap
         string path = RequestFilePath();
 
         if (File.Exists(path))
+        {
             _gameFileWriteTimes[path] = File.GetLastWriteTimeUtc(path);
+            if (_launch == null) return;
+            try
+            {
+                if (PlayerRequestFile.TryRead(File.ReadAllText(path), out var old, out _))
+                    _launch.First(old.StudioRequest);
+            }
+            catch (IOException e) { Debug.LogWarning(e.Message); }
+        }
     }
 
     // 요청 파일이 새로 쓰였으면 따른다. 그리로 가기 시작했으면 true.
@@ -142,13 +152,40 @@ public partial class SampleBootstrap
 
         if (!PlayerRequestFile.TryRead(text, out PlayerRequestFile request, out string problem))
         {
+            if (_launch != null && _studio != null)
+            {
+                try
+                {
+                    var id = (string)JObject.Parse(text)["studioRequest"];
+                    if (_launch.First(id))
+                    {
+                        _studio.Display.Begin(id);
+                        _studio.Display.Reject();
+                    }
+                }
+                catch (Newtonsoft.Json.JsonException) { }
+            }
             Debug.LogError($"{RequestTag} {RequestFileName}을 읽지 못했다 — {problem}");
             return false;
         }
 
         // 독립 도구의 요청은 Studio가 보낸 요청의 결과가 될 수 없다.
-        if (_studio != null)
+        if (_launch != null)
+        {
+            if (_studio == null || _studio.Closed || !_launch.First(request.StudioRequest)) return false;
             _studio.Display.Begin(request.StudioRequest);
+            _seekDisplay = null;
+            if (!_launch.Accept(request))
+            {
+                RejectLaunch();
+                return false;
+            }
+        }
+        else
+        {
+            if (request.KedLaunch != null) return false;
+            _studio?.Display.Begin(request.StudioRequest);
+        }
         _liveServer?.Disconnect();
         _livePreview?.Release();
         bool accepted = request.PreviewLine != null
