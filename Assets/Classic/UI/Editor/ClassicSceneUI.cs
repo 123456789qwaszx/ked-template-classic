@@ -43,6 +43,27 @@ public static class ClassicSceneUI
             using var game = new SerializedObject(games[0]);
             if (game.FindProperty("_kedUI").objectReferenceValue != host)
                 problems.Add("ClassicBootstrap의 UI 참조가 KedUIHost와 일치하지 않습니다.");
+            using var hostData = new SerializedObject(host);
+            var property = hostData.FindProperty("controls");
+            var end = property.GetEndProperty();
+            var assigned = new HashSet<Object>();
+            while (property.NextVisible(true) && !SerializedProperty.EqualContents(property, end))
+            {
+                if (property.isArray && property.arraySize == 0)
+                    problems.Add($"빈 목록 {property.propertyPath}");
+                if (property.propertyType != SerializedPropertyType.ObjectReference) continue;
+                var target = property.objectReferenceValue;
+                var node = target is Component component ? component.gameObject : target as GameObject;
+                if (node == null || !node.transform.IsChildOf(host.transform))
+                    problems.Add($"보조 UI 연결 누락 {property.propertyPath}");
+                else if (!assigned.Add(target))
+                    problems.Add($"보조 UI 연결 중복 {property.propertyPath}");
+                else if (target is UnityEngine.UI.Button && node.GetComponentInChildren<TMPro.TMP_Text>(true) == null)
+                    problems.Add($"버튼 문구 누락 {property.propertyPath}");
+                else if (target is TMPro.TMP_InputField input && (input.textViewport == null || input.textComponent == null))
+                    problems.Add($"입력란 연결 누락 {property.propertyPath}");
+            }
+
             var screens = host.CheckScreens(problems);
             foreach (var spec in host.Presentations)
                 if (spec != null)

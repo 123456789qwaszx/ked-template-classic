@@ -46,3 +46,17 @@ if len(registered) != len(keys):
 if 'Ked.PlayScreen' not in keys:
     raise ValueError('PlayScreen is missing')
 print(f'Checked {len(keys)} local screen bindings')
+
+# Auxiliary controls are local scene references, not asset GUIDs.
+controls = re.findall(r'^  controls:\n((?:    .+\n)+)', scene, re.M)
+if len(controls) != 1:
+    raise ValueError('Expected one Classic controls block')
+targets = re.findall(r'\{fileID: (-?\d+)\}', controls[0])
+ids = set(re.findall(r'^--- !u!\d+ &(-?\d+)', scene, re.M))
+if not targets or len(set(targets)) != len(targets) or not set(targets).issubset(ids):
+    raise ValueError('Missing or duplicate Classic control reference')
+for group in ('question', 'retry', 'resolution', 'picture', 'epilogue', 'saves', 'rename',
+              'voices', 'album', 'endings', 'warning'):
+    if not re.search(r'^    ' + group + r':\n      root: \{fileID: -?\d+\}', controls[0], re.M):
+        raise ValueError(f'Missing Classic control group: {group}')
+print(f'Checked {len(targets)} auxiliary control references')

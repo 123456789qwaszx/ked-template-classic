@@ -29,6 +29,16 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 - `Assets/Classic/UI/Screens/<화면>/Presentation`에 화면별 Presentation과 울트라와이드 패치가 있습니다. 실행 중 레이아웃이 다시 적용되는 항목은 해당 Spec도 확인하세요. 글꼴과 문구는 `UI/Fonts`, `UI/Texts`에 있습니다.
 - 화면 수정 후 `Tools/Classic/Validate Scene UI`를 실행합니다. [화면 구성](Assets/Classic/README.md)을 참고하세요.
 
+### 작품별 화면 설정과 템플릿 기본값
+
+작품 제작자는 KED Launcher에서 지원하는 화면 설정을 편집합니다. 현재 대화창은 작품의 설정을 읽어 기본 배치에 적용합니다. 보조창 편집은 아직 런처에서 지원하지 않습니다.
+
+템플릿 개발자는 Classic 씬의 KedUICanvas에서 기본값을 관리합니다. OverlayLayer에는 확인, 저장 재시도, 해상도, 저장 관리, 이름 변경, 인물별 음성, 그림 확대, 후일담 창과 자동 저장 알림이 있습니다. 갤러리와 각 페이지의 추가 버튼은 해당 페이지 아래에 있습니다. KedUIHost의 Controls가 이 요소를 직접 참조합니다.
+
+- 보조창을 편집용으로 펼쳐 두어도 실행 시 닫히며 창 루트의 위치만 초기화됩니다. 카드와 버튼 배치는 유지됩니다.
+- 저장과 음성은 Rows, 갤러리는 Tiles의 순서와 개수로 페이지를 구성합니다. 행을 추가할 때는 원본을 복제한 뒤 참조도 새 항목으로 연결합니다.
+- 데이터와 상태에 따른 문구, 활성 여부, 이미지 교체, 입력 동작은 각 Flow가 담당합니다. 화면 배치나 스타일을 코드로 다시 생성하지 않습니다.
+
 ## 템플릿별 환경설정
 
 Classic의 설정 코드는 `Assets/Classic/UI`에 있습니다. 설정 페이지는 씬의 `KedUICanvas/PanelLayer/SettingsPanel`에서 편집합니다. 페이지 구성을 바꾸면 호스트의 Presentations 목록과 설정 탭 연결도 함께 맞춥니다.

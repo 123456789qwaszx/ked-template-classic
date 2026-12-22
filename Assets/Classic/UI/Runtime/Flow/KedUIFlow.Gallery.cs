@@ -41,11 +41,10 @@ namespace Ked.Samples.UI
 
         private void OpenPicture(string key)
         {
-            var frame = Dialog(PlaceName(key), 1336, 858, CloseDialog);
-            var picture = Box(frame, "Artwork", new Rect(28, 82, 1280, 720)).gameObject.AddComponent<Image>();
-            picture.sprite = ProjectPictures.Resolve(ProjectPictures.BackgroundsFolder, key);
-            picture.preserveAspect = true;
-            ActionButton(frame, new Rect(1128, 20, 180, 50), T("닫기", "Close"), CloseDialog).Select();
+            var view = Controls.picture;
+            Dialog(view, PlaceName(key), CloseDialog);
+            view.art.sprite = ProjectPictures.Resolve(ProjectPictures.BackgroundsFolder, key);
+            Bind(view.close, T("닫기", "Close"), CloseDialog).Select();
         }
 
         private void Gallery(Component page, bool endings, int first = 0)
@@ -53,38 +52,36 @@ namespace Ked.Samples.UI
             if (Library == null) return;
             var info = KedUIUtil.FindChild<Transform>(page, endings ? "CGInfo" : "AlbumInfo");
             if (info != null) info.gameObject.SetActive(false);
-            Clear(page.transform, "ClassicGallery");
-            var grid = Box(page.transform, "ClassicGallery", new Rect(36, 94, 1400, 590));
+            var grid = endings ? Controls.endings : Controls.album;
+            grid.root.SetActive(true);
             var keys = endings ? _story.Chapters.Select(c => c.ChapterId).ToList() : Album();
             bool IsOpen(string key) => endings ? Library.Ended(key) : Library.Seen(key);
-            Label(grid, new Rect(0, 0, 710, 40), T("열람 가능", "Unlocked") + $"     {keys.Count(IsOpen)} / {keys.Count}", 19, Ink);
-            for (int i = first; i < Math.Min(first + 6, keys.Count); i++)
+            grid.count.text = T("열람 가능", "Unlocked") + $"     {keys.Count(IsOpen)} / {keys.Count}";
+            for (int n = 0; n < grid.tiles.Length; n++)
             {
-                int n = i - first;
+                var tile = grid.tiles[n];
+                int i = first + n;
+                tile.root.SetActive(i < keys.Count);
+                tile.preview.sprite = null;
+                if (i >= keys.Count) continue;
+
                 string key = keys[i];
                 bool open = IsOpen(key);
                 string title = endings ? ChapterName(_story.Chapters[i]) : PlaceName(key);
-                var tile = Box(grid, "Tile", new Rect(474 * (n % 3), 54 + 254 * (n / 3), 448, 236));
-                var image = tile.gameObject.AddComponent<Image>();
-                image.color = open ? Teal : Ink;
+                tile.unlocked.SetActive(open);
                 if (open && !endings)
-                {
-                    var art = Box(tile, "Preview", new Rect(0, 0, 448, 184)).gameObject.AddComponent<Image>();
-                    art.sprite = ProjectPictures.Resolve(ProjectPictures.BackgroundsFolder, key);
-                    art.gameObject.AddComponent<AspectRatioFitter>().aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                    if (art.sprite != null) art.GetComponent<AspectRatioFitter>().aspectRatio = art.sprite.rect.width / art.sprite.rect.height;
-                    tile.gameObject.AddComponent<RectMask2D>();
-                    art.raycastTarget = false;
-                }
-                else Label(tile, new Rect(24, 36, 400, 116),
-                    open ? title : T("아직 열리지 않았습니다", "Locked"), 25, Paper, TextAlignmentOptions.Center);
+                    tile.preview.sprite = ProjectPictures.Resolve(ProjectPictures.BackgroundsFolder, key);
+                tile.preview.gameObject.SetActive(tile.preview.sprite != null);
+                tile.title.gameObject.SetActive(tile.preview.sprite == null);
+                tile.title.text = open ? title : T("아직 열리지 않았습니다", "Locked");
+                tile.number.gameObject.SetActive(!open);
+                tile.number.text = $"{i + 1:00}";
+                tile.open.gameObject.SetActive(open);
                 if (open)
-                    ActionButton(tile, new Rect(0, 182, 448, 54), endings ? T("후일담 보기", "Read epilogue") : title,
+                    Bind(tile.open, endings ? T("후일담 보기", "Read epilogue") : title,
                         () => { if (endings) Epilogue(key, title); else OpenPicture(key); });
-                else Label(tile, new Rect(24, 182, 400, 50), $"{i+1:00}", 18, Paper, TextAlignmentOptions.Center);
             }
-            if (first > 0) ActionButton(grid, new Rect(980, 0, 194, 42), T("이전", "Previous"), () => Gallery(page, endings, first - 6));
-            if (first + 6 < keys.Count) ActionButton(grid, new Rect(1190, 0, 208, 42), T("다음", "Next"), () => Gallery(page, endings, first + 6));
+            PageButtons(grid.prev, grid.next, first, grid.tiles.Length, keys.Count, start => Gallery(page, endings, start));
         }
 
         private string Afterword(bool trusted) => trusted
@@ -95,7 +92,8 @@ namespace Ked.Samples.UI
 
         private void Epilogue(string key, string title)
         {
-            var card = Dialog(title, 810, 484, CloseDialog);
+            var view = Controls.epilogue;
+            Dialog(view, title, CloseDialog);
             string text = T("이 장을 끝까지 읽었습니다.", "Chapter completed.");
             if (Library.Bazaar && key == "dune_bazaar_01")
             {
@@ -104,9 +102,9 @@ namespace Ked.Samples.UI
                 if (Library.Ended(key + "/alone")) versions.Add(Afterword(false));
                 if (versions.Count > 0) text = string.Join("\n\n", versions);
             }
-            Label(card, new Rect(40, 90, 730, 240), text, 24, Ink, TextAlignmentOptions.Center);
-            Label(card, new Rect(40, 356, 730, 66), Library.Title + "\nKED Classic    ·    Noto Sans KR", 17, Teal);
-            ActionButton(card, new Rect(574, 378, 192, 56), T("닫기", "Close"), CloseDialog).Select();
+            view.body.text = text;
+            view.credit.text = Library.Title + "\nKED Classic    ·    Noto Sans KR";
+            Bind(view.close, T("닫기", "Close"), CloseDialog).Select();
         }
     }
 }

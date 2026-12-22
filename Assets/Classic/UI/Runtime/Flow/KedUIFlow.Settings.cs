@@ -343,14 +343,14 @@ namespace Ked.Samples.UI
         private void RefreshTextPage(TextSettingsPage page)
         {
             page.Present(_settings.TextModel());
-            ToggleOption(page, new Rect(626, 405, 360, 48), T("대사 즉시 표시", "Instant text"),
+            ToggleOption(Controls.instant, T("대사 즉시 표시", "Instant text"),
                 SettingsValues.InstantText, on => { SettingsValues.InstantText = on; ApplyTypeSpeed(); });
         }
 
         private void RefreshPlaybackPage(PlaybackSettingsPage page)
         {
             page.Present(_settings.PlaybackModel());
-            ToggleOption(page, new Rect(326, 332, 460, 54), T("Ctrl · 읽은 대사만 넘기기", "Ctrl · Skip read lines only"),
+            ToggleOption(Controls.skipRead, T("Ctrl · 읽은 대사만 넘기기", "Ctrl · Skip read lines only"),
                 SettingsValues.ReadOnlySkip, on => SettingsValues.ReadOnlySkip = on);
         }
 

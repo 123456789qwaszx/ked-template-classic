@@ -47,32 +47,34 @@ namespace Ked.Samples.UI
 
         private void VoiceOptions(AudioSettingsPage page)
         {
+            Controls.audio.gameObject.SetActive(false);
             if (Library == null || page.CharacterIds.Count > 0) return;
-            Clear(page.transform, "VoiceOptions");
             bool available = Voices().Count > 0;
             foreach (string name in new[] { "AudioLabel_3", "AudioSlider_3", "AudioValue_3" })
                 KedUIUtil.FindChild<Transform>(page, name)?.gameObject.SetActive(available);
             if (!available) return;
-            var b = ActionButton(page.transform, new Rect(18, 458, 400, 54),
+            Bind(Controls.audio,
                 T("인물별 음성 설정", "Voice by character"), () => OpenVoices(0));
-            b.name = "VoiceOptions";
         }
 
         private void OpenVoices(int first)
         {
             void Back() { _audio.Voice.Stop(); CloseDialog(); }
-            var card = Dialog(T("인물별 음성", "Character voices"), 1050, 630, Back);
+            var view = Controls.voices;
+            Dialog(view, T("인물별 음성", "Character voices"), Back);
+            foreach (var line in view.rows) line.root.SetActive(false);
             var rows = Voices();
-            for (int i = first; i < Math.Min(rows.Count, first + 5); i++)
+            for (int i = first; i < Math.Min(rows.Count, first + view.rows.Length); i++)
             {
                 var speaker = rows[i];
-                int y = 90 + (i - first) * 86;
-                Label(card, new Rect(40, y, 215, 56), speaker.Name, 23, Ink);
+                var line = view.rows[i - first];
+                line.root.SetActive(true);
+                line.speaker.text = speaker.Name;
                 if (!SettingsValues.CharacterVoices.TryGetValue(speaker.Id, out var row))
                     SettingsValues.CharacterVoices[speaker.Id] = row = new KedSettings.CharacterVoice();
                 string Caption() => row.On ? T("소리 켜짐", "On") : T("음소거", "Muted");
-                TMP_Text amount = Label(card, new Rect(372, y, 102, 56), "", 22, Ink, TextAlignmentOptions.Center);
-                Button toggle = null;
+                var amount = line.volume;
+                var toggle = line.toggle;
                 void Refresh()
                 {
                     amount.text = Mathf.RoundToInt(row.Volume * 100) + "%";
@@ -85,15 +87,15 @@ namespace Ked.Samples.UI
                     SettingsValues.Store();
                     Refresh();
                 }
-                ActionButton(card, new Rect(280, y, 84, 56), "−", () => Step(-.1f));
-                ActionButton(card, new Rect(482, y, 84, 56), "+", () => Step(.1f));
-                toggle = ActionButton(card, new Rect(592, y, 176, 56), Caption(), () =>
+                Bind(line.minus, "−", () => Step(-.1f));
+                Bind(line.plus, "+", () => Step(.1f));
+                Bind(line.toggle, Caption(), () =>
                 {
                     _settings.SetCharacterVoiceOn(speaker.Id, !row.On);
                     SettingsValues.Store();
                     Refresh();
                 });
-                ActionButton(card, new Rect(784, y, 220, 56), T("미리 듣기", "Listen"), () =>
+                Bind(line.listen, T("미리 듣기", "Listen"), () =>
                 {
                     var clip = ProjectSounds.Resolve(speaker.Sample);
                     if (clip == null) return;
@@ -102,10 +104,12 @@ namespace Ked.Samples.UI
                 });
                 Refresh();
             }
-            void Turn(int offset) { Back(); OpenVoices(first + offset); }
-            if (first > 0) ActionButton(card, new Rect(36, 540, 166, 54), T("이전", "Previous"), () => Turn(-5));
-            if (first + 5 < rows.Count) ActionButton(card, new Rect(220, 540, 166, 54), T("다음", "Next"), () => Turn(5));
-            ActionButton(card, new Rect(802, 540, 206, 54), T("닫기", "Close"), Back).Select();
+            PageButtons(view.prev, view.next, first, view.rows.Length, rows.Count, start =>
+            {
+                Back();
+                OpenVoices(start);
+            });
+            Bind(view.close, T("닫기", "Close"), Back).Select();
         }
     }
 }

@@ -165,11 +165,9 @@ namespace Ked.Samples.UI
                 if (image.sprite != null) image.color = Color.white;
             }
 
-            var frame = KedUIUtil.FindChild<RectTransform>(root, "Frame");
-            if (frame == null) return;
-            Clear(frame, "Recovery");
+            Controls.recover.gameObject.SetActive(false);
             if (!missing && string.IsNullOrEmpty(previous)) return;
-            var button = ActionButton(frame, new Rect(700, 682, 330, 48),
+            Bind(Controls.recover,
                 missing ? T("목록 복구", "Recover index") : T("직전 회차 복원", "Restore previous run"),
                 () => Ask(T("기록 복구", "Recovery"), T("이어하기 기록을 전환할까요? 수동 저장은 유지됩니다.",
                     "Switch the current run? Manual saves will be kept."), T("복원", "Restore"), () =>
@@ -192,7 +190,6 @@ namespace Ked.Samples.UI
                     }
                     catch (Exception) { _modals.Notice(NoticePanel.Message.LoadFailed); }
                 }));
-            button.name = "Recovery";
         }
 
         private bool HasResumePoint()
