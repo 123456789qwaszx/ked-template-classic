@@ -10,7 +10,7 @@
 | `KedUICanvas/PanelLayer` | 메뉴와 패널, 각 패널의 하위 페이지 |
 | `KedUICanvas/OverlayLayer` | 실행 중 표시하는 오버레이 |
 | `KedUICanvas/KedOptionItem` | 선택지 개수에 맞춰 복제하는 비활성 원본 |
-| `UI/Specs` | 화면별 Presentation과 울트라와이드 레이아웃 패치 |
+| `UI/Screens/<화면>/Presentation` | 화면별 Presentation과 울트라와이드 레이아웃 패치 |
 | `UI/Fonts`, `UI/Texts` | 글꼴 묶음과 언어별 UI 문구 |
 | `UI/Runtime` | 화면 등록과 동작, 입력 및 게임 흐름 |
 | `Scripts` | 초기화, 스토리 진행, 무대와 패키징 |

@@ -18,20 +18,20 @@
           CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
     <None Update="GE03/**/*" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Screens/Play/Sprites/choice_normal.png"
+    <None Include="../../Assets/Classic/UI/Screens/Play/Sprites/choice_normal.png"
           Link="dialogue-qa.png" CopyToOutputDirectory="PreserveNewest" />
-    <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/DialogueDesign.cs" />
-    <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/ProjectDialogueView.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialogueDesign.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/ProjectDialogueView.cs" />
     <Compile Include="../../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Design.cs" />
-    <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/DialoguePng.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialoguePng.cs" />
     <Compile Include="../../Assets/Classic/UI/Runtime/Flow/ClassicLibrary.cs" />
     <Compile Include="$(Progression)/Runtime/Save/Persistence/AtomicFile.cs" />
     <Compile Include="$(Presentation)/Stage/Audio/VoicePlayer.cs" />
-    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/PlayScreenControls.cs" />
-    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Screens/Modal/Scripts/ModalControls.cs" />
-    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/BacklogControls.cs" />
-    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/SaveSlotsState.cs" />
-    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/SaveSlotControls.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/PlayScreenControls.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Modal/Scripts/ModalControls.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Backlog/Playback/BacklogControls.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Record/Playback/SaveSlotsState.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Record/Playback/SaveSlotControls.cs" />
     <Compile Include="$(Presentation)/ProgressionHost/ISaveSlots.cs" />
     <Compile Include="$(Progression)/Runtime/Core/**/*.cs" Exclude="$(Progression)/Runtime/Core/ProgressionDriver.cs" />
     <Compile Include="$(Presentation)/ProgressionHost/StudioConditions.cs" />

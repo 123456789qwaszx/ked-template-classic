@@ -108,10 +108,7 @@ public static class PlayerPackager
         // 검수 빌드에서만 기본 대화창과 구별되는 실제 PNG를 별도 파일로 제공한다.
         if (capture)
         {
-            var kit = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(
-                "Packages/com.ked.novel-ui/Screens/Play/Sprites/choice_normal.png");
-            if (kit == null) throw new InvalidDataException("Missing Ked.NovelUI");
-            File.Copy(Path.Combine(kit.resolvedPath, "Screens/Play/Sprites/choice_normal.png"),
+            File.Copy(Path.Combine(Application.dataPath, "Classic/UI", "Screens/Play/Sprites/choice_normal.png"),
                 Path.Combine(target, "dialogue-qa.png"));
         }
         Debug.Log($"KED_BUILD_OK {PlayerSettings.bundleVersion} {string.Join(",", scenes)}");

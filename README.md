@@ -19,12 +19,12 @@ Classic과 네 저장소(ked-command-executor, ked-progression-runtime, UIPresen
 
 ## UI 원본과 게임 에셋
 
-공통 패키지 두 개를 설치 스크립트가 함께 준비합니다. 기존 작업 폴더를 사용한다면 Unity를 닫고 스크립트가 지정한 커밋과 일치하는지 확인합니다. `UIPresentationFlow`는 독립 저장소로, `Ked.NovelUI`는 Presentation과 같은 저장소로 연결됩니다.
+화면 코드는 이 프로젝트의 `Assets/Classic/UI/Screens/<화면>/Scripts`, 재생 연결은 해당 화면의 `Playback`에서 관리합니다. `Ked.Samples.UI` 이름은 기존 씬 참조를 보존하기 위해 유지합니다.
 
 - [Classic 씬](Assets/Classic/Scenes/Classic.unity)의 Hierarchy에서 `KedUICanvas`를 펼칩니다. 화면별 위치와 이미지, 선택지 원본을 직접 수정하고 씬을 저장합니다.
 - 예를 들어 `RootLayer/PlayScreen/SafeAreaRoot/HudRoot/DialogueFrame`에서 대화창을 편집합니다. 편집하려는 화면과 상위 오브젝트를 켜면 됩니다. Play Mode에 들어가면 화면이 초기화됩니다.
-- `Assets/Classic/UI/Specs`에 화면별 Presentation과 울트라와이드 패치가 있습니다. 실행 중 레이아웃이 다시 적용되는 항목은 해당 Spec도 확인하세요. 글꼴과 문구는 `UI/Fonts`, `UI/Texts`에 있습니다.
-- [화면 구성](Assets/Classic/README.md)을 수정한 뒤 `Tools/Classic/Validate Scene UI`를 실행합니다. 같은 검사를 Windows 템플릿 빌드에도 적용합니다. 패키지의 Validate Sample UI는 별도 프리팹 구조용입니다.
+- `Assets/Classic/UI/Screens/<화면>/Presentation`에 화면별 Presentation과 울트라와이드 패치가 있습니다. 실행 중 레이아웃이 다시 적용되는 항목은 해당 Spec도 확인하세요. 글꼴과 문구는 `UI/Fonts`, `UI/Texts`에 있습니다.
+- 화면 수정 후 `Tools/Classic/Validate Scene UI`를 실행합니다. [화면 구성](Assets/Classic/README.md)을 참고하세요.
 
 ## 템플릿별 환경설정
 
@@ -35,7 +35,7 @@ Classic의 설정 코드는 `Assets/Classic/UI`에 있습니다. 설정 페이�
 | 설정 키와 직렬화 | `Runtime/Flow/KedSettings.cs` |
 | 기본값, 값 범위, 배속 후보, 탭별 초기화 | `Runtime/Flow/SettingsState.cs` |
 | 탭 선택, 입력 연결, 런타임 적용 | `Runtime/Flow/KedUIFlow.Settings.cs` |
-| 페이지와 인물 목록, 자체 패널 제작 | 씬의 `SettingsPanel`과 `UI/Specs` |
+| 페이지와 인물 목록, 자체 패널 제작 | 씬의 `SettingsPanel`과 `UI/Screens/<화면>/Presentation` |
 | 퀵메뉴 배속과 기록 탭 음성 연동 | `Runtime/Flow/KedUIFlow.Play.cs`, `Runtime/Flow/KedUIFlow.Record.cs` |
 
 현재 Classic은 네 탭을 모두 사용합니다. 탭을 숨겨도 설정을 읽고 적용하는 코드와 재생 단축키는 유지됩니다. 특정 설정 자체를 빼려면 `ApplySettings`와 해당 입력 연결도 함께 조정합니다. 기본 화면의 슬라이더는 `KedSettingRanges`를 사용하며 배속 버튼과 개별 음성 행은 각각 최대 3개입니다. 추가 탭이나 다른 범위가 필요하면 템플릿에서 자체 화면과 동작을 작성합니다.

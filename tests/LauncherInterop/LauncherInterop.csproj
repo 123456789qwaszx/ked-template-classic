@@ -16,11 +16,11 @@
     <Compile Include="$(Presentation)/Playback/Studio/TemplateLaunch.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/PlayerRequestFile.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/StandRequest.cs" />
-    <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/DialogueDesign.cs" />
-    <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/DialoguePng.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialogueDesign.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialoguePng.cs" />
     <None Include="../PlayerRuntime/GE03/**/*" Link="GE03/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Editor/dialogue.json" Link="Editor/dialogue.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="$(Presentation)/../Ked.NovelUI/Screens/Play/Sprites/dialogue_box.png;$(Presentation)/../Ked.NovelUI/Screens/Play/Sprites/speaker_nameplate.png"
+    <None Include="../../Assets/Classic/UI/Screens/Play/Sprites/dialogue_box.png;../../Assets/Classic/UI/Screens/Play/Sprites/speaker_nameplate.png"
           Link="Editor/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
