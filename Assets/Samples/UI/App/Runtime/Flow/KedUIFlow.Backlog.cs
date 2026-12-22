@@ -13,7 +13,7 @@ namespace Ked.Samples.UI
 
         private void OpenBacklog()
         {
-            _ui.PushPanel<BacklogPanel>(Presentation<BacklogPanel>(), panel =>
+            PushPanel<BacklogPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
                 RefreshBacklog(panel);
@@ -72,7 +72,7 @@ namespace Ked.Samples.UI
                 if (!_saves.CanForkFrom(entry))
                     return;
 
-                OpenConfirm(ConfirmPanel.Question.Fork, () => ForkFromBacklog(entry));
+                _modals.Confirm(ConfirmPanel.Question.Fork, () => ForkFromBacklog(entry));
             }
             catch (Exception error)
             {
@@ -119,7 +119,7 @@ namespace Ked.Samples.UI
             catch (Exception error)
             {
                 Debug.LogException(error);
-                OpenNotice(NoticePanel.Message.ForkFailed);
+                _modals.Notice(NoticePanel.Message.ForkFailed);
             }
         }
 

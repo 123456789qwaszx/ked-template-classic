@@ -9,7 +9,7 @@ public sealed class PlaybackSettings
 
 namespace Ked.Samples.UI
 {
-    public sealed class UIManager
+    public sealed partial class UIManager
     {
         public readonly PlayScreen Screen = new();
         public object CurrentRoot;

@@ -18,6 +18,7 @@
           CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/PlayScreenControls.cs" />
+    <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Screens/Modal/Scripts/ModalControls.cs" />
     <Compile Include="$(Presentation)/Playback/Host/IPlaybackHost.cs" />
     <Compile Include="$(Presentation)/Playback/FeatureController/PlaybackRuntimeState.cs" />
     <Compile Include="$(Presentation)/Stage/PlaybackClock.cs" />

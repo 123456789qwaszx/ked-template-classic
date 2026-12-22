@@ -28,7 +28,7 @@ namespace Ked.Samples.UI
                 return;
             }
 
-            _ui.PushPanel<StoryPanel>(Presentation<StoryPanel>(), panel =>
+            PushPanel<StoryPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
                 RefreshStory(panel);

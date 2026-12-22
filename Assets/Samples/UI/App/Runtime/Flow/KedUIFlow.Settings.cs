@@ -33,7 +33,7 @@ namespace Ked.Samples.UI
 
         private void OpenSettings()
         {
-            _ui.PushPanel<SettingsPanel>(Presentation<SettingsPanel>(), panel =>
+            PushPanel<SettingsPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
                 if (panel.IsTabVisible(_settings.Tab))

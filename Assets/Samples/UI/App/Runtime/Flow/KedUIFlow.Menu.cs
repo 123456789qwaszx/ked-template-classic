@@ -4,7 +4,7 @@ namespace Ked.Samples.UI
     {
         private void OpenMenu()
         {
-            _ui.PushPanel<SystemMenuPanel>(Presentation<SystemMenuPanel>(), panel =>
+            PushPanel<SystemMenuPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
                 RefreshMenu(panel);
@@ -42,20 +42,20 @@ namespace Ked.Samples.UI
 
         private void HandleSkipEpisodeClicked()
         {
-            OpenConfirm(ConfirmPanel.Question.SkipEpisode, () =>
+            _modals.Confirm(ConfirmPanel.Question.SkipEpisode, () =>
             {
                 CloseAllPanels();
 
                 if (Features.RequestSkipCurrentEpisode())
                     return;
 
-                OpenNotice(NoticePanel.Message.SkipUnavailable);
+                _modals.Notice(NoticePanel.Message.SkipUnavailable);
             });
         }
 
         private void HandleTitleClicked()
         {
-            OpenConfirm(ConfirmPanel.Question.ReturnToTitle, ReturnToTitle);
+            _modals.Confirm(ConfirmPanel.Question.ReturnToTitle, ReturnToTitle);
         }
 
         #endregion
@@ -66,7 +66,12 @@ namespace Ked.Samples.UI
         {
             panel.Present(new SystemMenuPanel.Model
             {
-                HasSaveSlots = _saves != null,
+                ShowContinue = true,
+                ShowSave = _saves != null,
+                ShowLoad = _saves != null,
+                ShowSettings = true,
+                ShowSkipEpisode = true,
+                ShowTitle = true,
                 CanSave = _saves != null && _saves.CanSave,
                 CanSkipEpisode = IsRunning,
             });

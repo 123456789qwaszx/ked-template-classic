@@ -7,7 +7,7 @@ namespace Ked.Samples.UI
 
         private void OpenExtra()
         {
-            _ui.PushPanel<ExtraPanel>(Presentation<ExtraPanel>(), panel =>
+            PushPanel<ExtraPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
                 SelectExtraTab(_extraTab);

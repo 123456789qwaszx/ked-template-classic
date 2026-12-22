@@ -11,6 +11,7 @@ namespace Ked.Samples.UI
         private readonly UIManager _ui;
         private readonly Func<Type, UIPresentationSpec> _presentationOf;
         private readonly Localizer _texts;
+        private readonly ModalControls _modals;
 
         // 재생 쪽 — 조립 결과 · 재생 모드 · 씬 부품(타자기 · 오디오 · 무대) · 구운 대본의 줄 찾기(백로그의 화자).
         private PresentationRuntime _runtime;
@@ -39,6 +40,7 @@ namespace Ked.Samples.UI
             _texts = texts;
             _presentationOf = presentationOf;
             _playScreen = ui.GetUI<PlayScreen>();
+            _modals = new ModalControls(ui, presentationOf, Unbind);
         }
 
         public void Configure(
@@ -155,22 +157,26 @@ namespace Ked.Samples.UI
 
         private UIPresentationSpec Presentation<T>() => _presentationOf(typeof(T));
 
-        private void ClosePanel() => _ui.PopPanel(Unbind);
+        // 기존 패널로 되돌아가며 사라지는 창도 일반 닫기와 같은 경로로 정리한다.
+        private void PushPanel<T>(Action<T> presented) where T : UIBase, IUIPanel =>
+            _ui.PushPanel<T>(Presentation<T>(), presented, afterClosed: _modals.OnPanelClosed);
 
-        private void CloseAllPanels() => _ui.PopAllPanels(Unbind);
+        private void ClosePanel() => _ui.PopPanel(_modals.OnPanelClosed);
+
+        private void CloseAllPanels() => _ui.PopAllPanels(_modals.OnPanelClosed);
 
         // Esc 한 번에 맨 위 한 층만 — 안내 → 확인, 끝 카드 → 닫지 않음(닫으면 끝난 재생 화면에 남는다),
-        // 설정 → 저장하고 닫기, 그 밖(확인창의 취소 포함) → 한 층 닫기. Panel이 없고 UI를 숨겼으면 다시 보인다.
+        // 설정 → 저장하고 닫기, 그 밖 → 한 층 닫기. Panel이 없고 UI를 숨겼으면 다시 보인다.
         private void HandleCancel()
         {
+            if (_modals.TryCancel())
+                return;
+
             switch (_ui.TopPanel)
             {
                 case null:
                     if (IsPlayRoot && _playScreen.IsHudHidden)
                         _controls.RestoreHud();
-                    break;
-                case NoticePanel:
-                    HandleNoticeResolved();
                     break;
                 case EpisodeEndPanel:
                     break;
@@ -239,6 +245,7 @@ namespace Ked.Samples.UI
     
         public void Dispose()
         {
+            _modals.Dispose();
             UnbindAll();
             _controls?.Dispose();
         }

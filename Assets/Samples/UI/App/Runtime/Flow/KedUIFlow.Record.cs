@@ -26,7 +26,7 @@ namespace Ked.Samples.UI
 
         private void OpenRecord(RecordPanel.Tab tab)
         {
-            _ui.PushPanel<RecordPanel>(Presentation<RecordPanel>(), panel =>
+            PushPanel<RecordPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
 
@@ -189,12 +189,12 @@ namespace Ked.Samples.UI
                 // 저장할 수 없는 순간(대사가 아직 표시되지 않음 등) — 묻지 않고 이유를 알린다.
                 if (!_saves.CanSave)
                 {
-                    OpenNotice(NoticePanel.Message.SaveFailed);
+                    _modals.Notice(NoticePanel.Message.SaveFailed);
                     return;
                 }
 
                 string overwriteId = _saveSlots.SelectedIsNewSlot ? null : _saveSlots.SelectedEntry.Id;
-                OpenConfirm(
+                _modals.Confirm(
                     overwriteId == null ? ConfirmPanel.Question.Save : ConfirmPanel.Question.Overwrite,
                     () => SaveIntoSlot(overwriteId),
                     _saveSlots.SelectedNumber);
@@ -202,7 +202,7 @@ namespace Ked.Samples.UI
             }
 
             string loadId = _saveSlots.SelectedEntry.Id;
-            OpenConfirm(
+            _modals.Confirm(
                 ConfirmPanel.Question.Load,
                 () => LoadFromSlot(loadId),
                 _saveSlots.SelectedNumber);
@@ -234,14 +234,14 @@ namespace Ked.Samples.UI
                 RefreshSlots(focus: true);
 
                 // 방금 저장한 기록은 언제나 01이다.
-                OpenNotice(NoticePanel.Message.Saved, slotNumber: 1);
+                _modals.Notice(NoticePanel.Message.Saved, slotNumber: 1);
                 return;
             }
 
             _saveSlots.ClampSelection();
             RefreshSlots(focus: true);
 
-            OpenNotice(NoticePanel.Message.SaveFailed);
+            _modals.Notice(NoticePanel.Message.SaveFailed);
         }
 
         private async void LoadFromSlot(string slotId)
@@ -280,7 +280,7 @@ namespace Ked.Samples.UI
                 _saveSlots.ForgetLoadable(slotId);
                 RefreshSlots(focus: true);
 
-                OpenNotice(NoticePanel.Message.LoadFailed);
+                _modals.Notice(NoticePanel.Message.LoadFailed);
             }
         }
 

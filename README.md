@@ -44,6 +44,12 @@ Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다
 
 공통 `PlayScreenControls`가 진행, 자동, 배속, 한 줄 롤백, HUD, 입력 차단을 처리합니다. Classic은 배속 설정을 저장하고 챕터 이름과 타이틀 전환 상태를 제공하며 메뉴와 백로그를 엽니다. `dotnet test tests/PlayerRuntime -c Release`는 화면과 호스트 대역으로 조작 및 입력 시점을 검사합니다.
 
+## 시스템 메뉴와 모달
+
+`KedUIFlow.Menu.cs`에서 메뉴 항목별 표시·활성 조건과 버튼 동작을 결정합니다. Classic은 저장 서비스가 있으면 저장과 불러오기를 함께 표시하고, 저장 가능한 시점과 에피소드 건너뛰기 가능 여부를 따로 판단합니다. 파생 템플릿에서는 `ShowSave`와 `ShowLoad` 등을 독립적으로 바꿀 수 있습니다. 단축키와 편집기 기능은 별도로 관리합니다.
+
+확인·안내창은 공통 `ModalControls`를 사용합니다. 새 패널은 `KedUIFlow.PushPanel<T>`로 열어 기존 화면으로 복귀할 때도 구독이 정리되도록 합니다. 저장·로드, 과거 분기, 타이틀 전환 등 수락 이후의 동작은 Classic이 맡습니다. Unity EditMode의 `MenuModalTests`로 버튼 표시와 창이 겹치는 경우를 검사합니다.
+
 ## 실행
 
 Unity Hub에 이 저장소를 등록하고 `Assets/Samples/Scenes/PresentationSample.unity`를 엽니다. 기본 프로젝트는 [모래 시장](sample-project/README.md)입니다. 공통 재생은 Presentation 패키지에서, 게임 진입과 종료, UI, 저장, Studio 연결, Windows 패키징은 이 저장소에서 관리합니다.

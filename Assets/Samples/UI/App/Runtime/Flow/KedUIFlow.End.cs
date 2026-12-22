@@ -15,7 +15,7 @@ namespace Ked.Samples.UI
             if (_playScreen.IsHudHidden)
                 _controls.RestoreHud();
 
-            _ui.PushPanel<EpisodeEndPanel>(Presentation<EpisodeEndPanel>(), panel =>
+            PushPanel<EpisodeEndPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
                 RefreshEnd(panel, chapter, lastEpisode, state);
