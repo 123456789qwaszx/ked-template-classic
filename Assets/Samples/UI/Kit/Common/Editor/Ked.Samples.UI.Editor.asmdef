@@ -1,0 +1,22 @@
+{
+    "name": "Ked.Samples.UI.Editor",
+    "rootNamespace": "Ked.Samples.UI.Editor",
+    "references": [
+        "Ked.Samples.UI",
+        "UIPresentationFlow.Runtime",
+        "UIPresentationFlow.Editor",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

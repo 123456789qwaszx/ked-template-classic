@@ -1,0 +1,35 @@
+{
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "CharacterDepthTuning",
+        "m_EditorClassIdentifier": "Assembly-CSharp::CharacterDepthTuningSO",
+        "anchors": [
+            {
+                "depth": 0.0,
+                "scale": 0.50351,
+                "y": 784.0
+            },
+            {
+                "depth": 10.0,
+                "scale": 0.80796,
+                "y": 224.0
+            },
+            {
+                "depth": 14.0,
+                "scale": 1.0,
+                "y": 0.0
+            },
+            {
+                "depth": 16.0,
+                "scale": 1.09602,
+                "y": -112.0
+            },
+            {
+                "depth": 20.0,
+                "scale": 1.28806,
+                "y": -336.0
+            }
+        ]
+    }
+}

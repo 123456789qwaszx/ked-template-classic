@@ -1,0 +1,178 @@
+{
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "RoleAnchorTuningDB",
+        "m_EditorClassIdentifier": "Assembly-CSharp::RoleAnchorTuningDBSO",
+        "entries": [
+            {
+                "key": "Albedo",
+                "offset": {
+                    "x": 0.0,
+                    "y": 248.10809326171876
+                },
+                "visualScale": 0.5405409932136536
+            },
+            {
+                "key": "Laru",
+                "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "visualScale": 1.0
+            },
+            {
+                "key": "Bastelina",
+                "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "visualScale": 1.0
+            },
+            {
+                "key": "Mercurio",
+                "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "visualScale": 1.0
+            },
+            {
+                "key": "jeoseungsaja",
+                "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "visualScale": 1.0
+            },
+            {
+                "key": "soyeong",
+                "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "visualScale": 1.0
+            },
+            {
+                "key": "jangsanbeom",
+                "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "visualScale": 1.0
+            },
+            {
+                "key": "Willow",
+                "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "visualScale": 1.0
+            },
+            {
+                "key": "Leafia",
+                "offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "visualScale": 1.0
+            },
+            {
+                "key": "tyrant",
+                "offset": {
+                    "x": -30.0,
+                    "y": -800.0
+                },
+                "visualScale": 5.0
+            },
+            {
+                "key": "Amber",
+                "offset": {
+                    "x": 330.0,
+                    "y": 0.0
+                },
+                "visualScale": 10.0
+            },
+            {
+                "key": "benito",
+                "offset": {
+                    "x": 0.0,
+                    "y": 223.90240478515626
+                },
+                "visualScale": 0.5853660106658936
+            },
+            {
+                "key": "chaton",
+                "offset": {
+                    "x": 0.0,
+                    "y": 223.90240478515626
+                },
+                "visualScale": 0.5853660106658936
+            },
+            {
+                "key": "desert_scorpion_female_grunt",
+                "offset": {
+                    "x": 0.0,
+                    "y": 223.90240478515626
+                },
+                "visualScale": 0.5853660106658936
+            },
+            {
+                "key": "desert_scorpion_male_grunt",
+                "offset": {
+                    "x": 0.0,
+                    "y": 223.90240478515626
+                },
+                "visualScale": 0.5853660106658936
+            },
+            {
+                "key": "harin",
+                "offset": {
+                    "x": 0.0,
+                    "y": 271.24420166015627
+                },
+                "visualScale": 0.49769601225852969
+            },
+            {
+                "key": "kasimira",
+                "offset": {
+                    "x": 0.0,
+                    "y": 251.57269287109376
+                },
+                "visualScale": 0.5341249704360962
+            },
+            {
+                "key": "kasmi",
+                "offset": {
+                    "x": 0.0,
+                    "y": 271.24420166015627
+                },
+                "visualScale": 0.49769601225852969
+            },
+            {
+                "key": "mirage_resident_m",
+                "offset": {
+                    "x": 0.0,
+                    "y": 223.90240478515626
+                },
+                "visualScale": 0.5853660106658936
+            },
+            {
+                "key": "sigure",
+                "offset": {
+                    "x": 0.0,
+                    "y": 271.24420166015627
+                },
+                "visualScale": 0.49769601225852969
+            },
+            {
+                "key": "white_cat_mercenary",
+                "offset": {
+                    "x": 0.0,
+                    "y": 223.90240478515626
+                },
+                "visualScale": 0.5853660106658936
+            }
+        ]
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "MonoBehaviour": {
+        "m_Enabled": true,
+        "m_EditorHideFlags": 0,
+        "m_Name": "EmojiLocatorTuningDB",
+        "m_EditorClassIdentifier": "Ked.Presentation.Stage::EmojiLocatorTuningDBSO",
+        "entries": [
+            {
+                "character": "harin",
+                "variant": "a",
+                "position": {
+                    "x": 200.0,
+                    "y": 434.0
+                }
+            }
+        ]
+    }
+}

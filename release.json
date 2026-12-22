@@ -1,0 +1,13 @@
+{
+  "format": "ked-release/1",
+  "tool": "ked-presentation-runtime",
+  "name": "Player",
+  "summary": "만든 것을 유니티 없이 튼다 — 프로젝트 폴더를 읽는 플레이어",
+  "version": "0.0.0",
+  "packages": {
+    "win-x64": {
+      "asset": "ked-player-v{version}-win-x64.zip",
+      "run": "KedPlayer.exe"
+    }
+  }
+}

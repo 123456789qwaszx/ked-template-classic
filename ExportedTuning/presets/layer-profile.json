@@ -1,0 +1,55 @@
+{
+    "samples": [
+        {
+            "depth": 0.0,
+            "focusSpreadPerZoom": {
+                "x": -8.0,
+                "y": 0.0
+            },
+            "panResponse": {
+                "x": -0.03999999910593033,
+                "y": 0.0
+            },
+            "zoomScaleResponse": -0.15000000596046449,
+            "trackResponse": {
+                "x": -0.5,
+                "y": -0.5
+            },
+            "dollyScaleResponse": -0.6000000238418579
+        },
+        {
+            "depth": 10.0,
+            "focusSpreadPerZoom": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "panResponse": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "zoomScaleResponse": 0.0,
+            "trackResponse": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "dollyScaleResponse": 0.0
+        },
+        {
+            "depth": 20.0,
+            "focusSpreadPerZoom": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "panResponse": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "zoomScaleResponse": 0.0,
+            "trackResponse": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "dollyScaleResponse": 0.0
+        }
+    ]
+}
