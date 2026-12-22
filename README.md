@@ -21,20 +21,21 @@ Classic과 네 저장소(ked-command-executor, ked-progression-runtime, UIPresen
 
 공통 패키지 두 개를 설치 스크립트가 함께 준비합니다. 기존 작업 폴더를 사용한다면 Unity를 닫고 스크립트가 지정한 커밋과 일치하는지 확인합니다. `UIPresentationFlow`는 독립 저장소로, `Ked.NovelUI`는 Presentation과 같은 저장소로 연결됩니다.
 
-- `Assets/KedUI/Screens`와 `Assets/KedUI/Common/Fonts`에 Classic용 화면 프리팹, 화면별 Presentation, 글꼴 묶음 및 SDF가 들어 있습니다. 기존 GUID를 유지했으므로 처음 열 때 다시 생성할 필요가 없습니다.
-- `Assets/Samples/UI/App`은 캔버스, 게임 동작, 텍스트와 빌드를 관리합니다. `Tools/Ked UI/Validate Sample UI`로 검사합니다.
-- `Tools/Ked UI/Build Sample UI`는 게임 쪽 화면 프리팹을 다시 만듭니다. 수동 편집한 프리팹은 덮어쓰므로 먼저 변경 사항을 확인합니다. 기존 Presentation과 대사창 배치 DB를 유지하며 패키지의 그림과 원본 글꼴은 수정하지 않습니다.
+- [Classic 씬](Assets/Classic/Scenes/Classic.unity)의 Hierarchy에서 `KedUICanvas`를 펼칩니다. 화면별 위치와 이미지, 선택지 원본을 직접 수정하고 씬을 저장합니다.
+- 예를 들어 `RootLayer/PlayScreen/SafeAreaRoot/HudRoot/DialogueFrame`에서 대화창을 편집합니다. 편집하려는 화면과 상위 오브젝트를 켜면 됩니다. Play Mode에 들어가면 화면이 초기화됩니다.
+- `Assets/Classic/UI/Specs`에 화면별 Presentation과 울트라와이드 패치가 있습니다. 실행 중 레이아웃이 다시 적용되는 항목은 해당 Spec도 확인하세요. 글꼴과 문구는 `UI/Fonts`, `UI/Texts`에 있습니다.
+- [화면 구성](Assets/Classic/README.md)을 수정한 뒤 `Tools/Classic/Validate Scene UI`를 실행합니다. 같은 검사를 Windows 템플릿 빌드에도 적용합니다. 패키지의 Validate Sample UI는 별도 프리팹 구조용입니다.
 
 ## 템플릿별 환경설정
 
-Classic의 설정은 `Assets/Samples/UI/App`에서 수정합니다. 공통 UI Kit의 기본 패널을 사용하는 경우 `Editor/KedUIAssets.cs`의 `ViewTypes`에서 원하는 설정 페이지만 남기고 UI를 다시 빌드합니다. 예를 들어 음량과 대사만 쓰는 파생 템플릿은 `PlaybackSettingsPage`, `DisplaySettingsPage`를 목록에서 제외합니다. 기본 패널과 페이지 한 개 이상은 유지합니다. 빌더는 사용자가 편집한 기존 에셋을 자동 삭제하지 않습니다.
+Classic의 설정 코드는 `Assets/Classic/UI`에 있습니다. 설정 페이지는 씬의 `KedUICanvas/PanelLayer/SettingsPanel`에서 편집합니다. 페이지 구성을 바꾸면 호스트의 Presentations 목록과 설정 탭 연결도 함께 맞춥니다.
 
 | 변경할 내용 | Classic에서 수정할 파일 |
 |---|---|
 | 설정 키와 직렬화 | `Runtime/Flow/KedSettings.cs` |
 | 기본값, 값 범위, 배속 후보, 탭별 초기화 | `Runtime/Flow/SettingsState.cs` |
 | 탭 선택, 입력 연결, 런타임 적용 | `Runtime/Flow/KedUIFlow.Settings.cs` |
-| 페이지와 인물 목록, 자체 패널 제작 | `Editor/KedUIBuild.cs`, `Editor/KedUIAssets.cs` |
+| 페이지와 인물 목록, 자체 패널 제작 | 씬의 `SettingsPanel`과 `UI/Specs` |
 | 퀵메뉴 배속과 기록 탭 음성 연동 | `Runtime/Flow/KedUIFlow.Play.cs`, `Runtime/Flow/KedUIFlow.Record.cs` |
 
 현재 Classic은 네 탭을 모두 사용합니다. 탭을 숨겨도 설정을 읽고 적용하는 코드와 재생 단축키는 유지됩니다. 특정 설정 자체를 빼려면 `ApplySettings`와 해당 입력 연결도 함께 조정합니다. 기본 화면의 슬라이더는 `KedSettingRanges`를 사용하며 배속 버튼과 개별 음성 행은 각각 최대 3개입니다. 추가 탭이나 다른 범위가 필요하면 템플릿에서 자체 화면과 동작을 작성합니다.
@@ -45,7 +46,7 @@ Unity EditMode의 `SettingsTemplateTests`는 설정 탭을 일부만 사용하�
 
 ## 재생 화면 검사
 
-Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다. 실제 캔버스에 연결한 프리팹으로 대사창과 누적형 텍스트, 메신저와 이미지 조회 함수, 선택지의 잠금과 중복 제출을 확인합니다. 같은 테스트에서 퀵메뉴 접기와 HUD 숨기기·복원, 재진입 후 중복 구독 및 해제도 검사합니다.
+Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다. 화면 구성 요소로 대사창과 누적형 텍스트, 메신저와 이미지 조회 함수, 선택지의 잠금과 중복 제출을 확인합니다. 같은 테스트에서 퀵메뉴 접기와 HUD 숨기기·복원, 재진입 후 중복 구독 및 해제도 검사합니다.
 
 공통 `PlayScreenControls`가 진행, 자동, 배속, 한 줄 롤백, HUD, 입력 차단을 처리합니다. Classic은 배속 설정을 저장하고 챕터 이름과 타이틀 전환 상태를 제공하며 메뉴와 백로그를 엽니다. `dotnet test tests/PlayerRuntime -c Release`는 화면과 호스트 대역으로 조작 및 입력 시점을 검사합니다.
 
@@ -57,7 +58,7 @@ Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다
 
 ## 백로그 이동 범위
 
-`Assets/Samples/UI/App/Runtime/Flow/KedUIFlow.Backlog.cs`의 `PlayerBacklogJumps`에서 플레이어에게 보일 이동 버튼을 정합니다. 세 경우 모두 기록 열람과 음성 다시 듣기를 유지합니다.
+`Assets/Classic/UI/Runtime/Flow/KedUIFlow.Backlog.cs`의 `PlayerBacklogJumps`에서 플레이어에게 보일 이동 버튼을 정합니다. 세 경우 모두 기록 열람과 음성 다시 듣기를 유지합니다.
 
 | 값 | 플레이어 이동 |
 |---|---|
@@ -71,7 +72,7 @@ Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다
 
 ## 저장·불러오기
 
-`KedUIFlow.Record.cs`는 탭과 전환 시 닫을 화면을 정합니다. 슬롯 조작은 공통 `SaveSlotControls`에 연결합니다. `SampleBootstrap`이 구성한 저장 브리지 한 개를 장면 경계, 이어하기와 수동 슬롯이 함께 사용합니다. 기록 화면이 없어도 저장 기능은 동작합니다.
+`KedUIFlow.Record.cs`는 탭과 전환 시 닫을 화면을 정합니다. 슬롯 조작은 공통 `SaveSlotControls`에 연결합니다. `ClassicBootstrap`이 구성한 저장 브리지 한 개를 장면 경계, 이어하기와 수동 슬롯이 함께 사용합니다. 기록 화면이 없어도 저장 기능은 동작합니다.
 
 - 이어하기는 활성 회차를 다시 엽니다. 슬롯 불러오기와 과거 장면 분기는 원본을 남겨 두고 새 회차를 만듭니다.
 - Classic은 추가 게임 상태를 사용하지 않습니다. 기존 저장 폴더, 콘텐츠 버전 및 연출 기억 문자열을 유지합니다.
@@ -80,7 +81,7 @@ Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다
 
 ## 실행
 
-Unity Hub에 이 저장소를 등록하고 `Assets/Samples/Scenes/PresentationSample.unity`를 엽니다. 기본 프로젝트는 [모래 시장](sample-project/README.md)입니다. 공통 재생은 Presentation 패키지에서, 게임 진입과 종료, UI, 저장, Studio 연결, Windows 패키징은 이 저장소에서 관리합니다.
+Unity Hub에 이 저장소를 등록하고 `Assets/Classic/Scenes/Classic.unity`를 엽니다. 기본 프로젝트는 [모래 시장](sample-project/README.md)입니다. 공통 재생은 Presentation 패키지에서, 게임 진입과 종료, UI, 저장, Studio 연결, Windows 패키징은 이 저장소에서 관리합니다.
 
 ```bash
 dotnet test tests/PlayerRuntime -c Release

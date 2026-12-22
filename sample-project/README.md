@@ -125,6 +125,6 @@ sample-project/
 
 | | |
 |---|---|
-| 유니티 에디터 | 씬 `PresentationSample`의 `[VNAppBootstrap]` → **Project Folder** 칸에 `sample-project`를 적고 재생한다. 칸을 비우면 전과 같다(`Assets/Dialogue`) |
+| 유니티 에디터 | 씬 `Classic`의 `[ClassicBootstrap]` → **Project Folder** 칸에 `sample-project`를 적고 재생한다. |
 | 빌드한 플레이어 | `KedPlayer.exe --project <이 폴더의 절대 경로>` — PowerShell에서는 `.\KedPlayer.exe --project "<절대 경로>"` |
 | 릴리스의 플레이어 | 묶음에 이 폴더가 실행 파일 곁에 함께 든다(`art-src/`와 PC마다의 파일은 빼고) — `KedPlayer.exe`를 인자 없이 켜면 곁의 것을 튼다. 고쳐 볼 사본은 런처의 「견본 받기」로 다른 자리에 만든다(깐 폴더 안의 것은 판을 갈 때 잃는다) |

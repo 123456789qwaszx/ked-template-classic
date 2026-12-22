@@ -22,9 +22,9 @@
           Link="dialogue-qa.png" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/DialogueDesign.cs" />
     <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/ProjectDialogueView.cs" />
-    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/KedUIFlow.Design.cs" />
+    <Compile Include="../../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Design.cs" />
     <Compile Include="$(Presentation)/../Ked.NovelUI/Playback/DialoguePng.cs" />
-    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/ClassicLibrary.cs" />
+    <Compile Include="../../Assets/Classic/UI/Runtime/Flow/ClassicLibrary.cs" />
     <Compile Include="$(Progression)/Runtime/Save/Persistence/AtomicFile.cs" />
     <Compile Include="$(Presentation)/Stage/Audio/VoicePlayer.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Playback/PlayScreenControls.cs" />
@@ -48,7 +48,7 @@
     <Compile Include="$(Presentation)/Playback/FeatureController/PlaybackRuntimeState.cs" />
     <Compile Include="$(Presentation)/Stage/PlaybackClock.cs" />
     <Compile Include="$(Executor)/Runtime/**/*.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerRegistration.cs" />
+    <Compile Include="../../Assets/Classic/Scripts/Bootstrap/PlayerRegistration.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/PlayerTraceFile.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/LivePreviewServer.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/LivePreviewPump.cs" />

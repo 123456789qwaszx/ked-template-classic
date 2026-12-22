@@ -21,5 +21,5 @@
 - 실행 규약과 외부 저장 버전을 유지했다. /2 실행에서는 작품과 대상 ID를 유지해야 기록이 이어진다. 구형 직접 실행은 작품 경로에 의존한다. 폴더 이동 시 기존 기록을 자동 이관하지 않는다. 외부 saveVersion 1과 씬의 saveContentVersion 3은 별개다.
 - 복구 전에는 저장 폴더 전체를 보존한다. active.json과 save-slots.json의 .bak는 최근 성공한 목록의 사본이다. 사본이 없거나 유효하지 않으면 임의로 회차를 선택하지 않는다. 보호된 고아 파일은 디스크에 남을 수 있다. reading.json이 손상되면 원본을 두고 번호가 붙은 별도 파일에 이후 기록을 쓴다.
 - 대본의 안정적인 줄 ID와 화자 태그를 유지한다. 예를 들어 #speaker-id=maru를 쓰면 화자 표시 이름이 바뀌어도 같은 설정을 사용한다. 태그가 없으면 표시 이름을 쓴다. 배경은 backgrounds 아래의 PNG, 화자 음성은 voice 명령의 상대 키에 맞는 WAV가 필요하다.
-- 견본 전용 제목·후일담은 첫 장 ID dune_bazaar_01로 판별한다. 파생 작품은 자체 장 ID와 ked-project.json 이름, assets/backgrounds/cover.png를 사용한다. UI와 설정은 Assets/Samples/UI/App/Runtime/Flow에서 변경한다.
+- 견본 전용 제목·후일담은 첫 장 ID dune_bazaar_01로 판별한다. 파생 작품은 자체 장 ID와 ked-project.json 이름, assets/backgrounds/cover.png를 사용한다. UI와 설정은 Assets/Classic/UI/Runtime/Flow에서 변경한다.
 - 런처와 Cycle 저장소를 수정하지 않았다. 공통 코드 변경 이후 CycleSmoke에서 기존 37개 경로 일치 및 저장·미리보기 검사를 확인했다. Cycle 의존성 버전 승격은 별도 작업이다.
