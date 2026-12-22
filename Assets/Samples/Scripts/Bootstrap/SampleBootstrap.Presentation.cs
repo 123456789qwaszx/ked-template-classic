@@ -60,9 +60,6 @@ public partial class SampleBootstrap
         };
 
         _kedUI.Adapters.Bind(bindings, _kedUI.Flow, _kedUI.SurfaceLayoutDb);
-
-        if (screenFocusGridOverlay != null)
-            bindings.StageReady = screenFocusGridOverlay.Initialize;
         bindings.StageReady += stages => _observedStages = stages;
 
         if (enableEquivalenceHarness)
