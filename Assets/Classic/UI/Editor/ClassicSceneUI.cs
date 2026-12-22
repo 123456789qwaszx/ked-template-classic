@@ -65,6 +65,21 @@ public static class ClassicSceneUI
             }
 
             var screens = host.CheckScreens(problems);
+            foreach (var title in screens.OfType<TitleScreen>())
+            {
+                var source = PrefabUtility.GetCorrespondingObjectFromSource(title.gameObject);
+                if (source == null || AssetDatabase.GetAssetPath(source) != "Assets/Classic/UI/Screens/Title/Prefabs/TitleScreen.prefab")
+                {
+                    problems.Add("타이틀은 지정된 원본 프리팹의 인스턴스여야 합니다.");
+                    continue;
+                }
+                foreach (var change in PrefabUtility.GetPropertyModifications(title.gameObject) ?? System.Array.Empty<PropertyModification>())
+                {
+                    if (change.target == source && change.propertyPath == "m_IsActive") continue;
+                    if (change.target == source.transform && PrefabUtility.IsDefaultOverride(change)) continue;
+                    problems.Add($"타이틀 씬 오버라이드를 원본 프리팹에서 정리하세요. {change.propertyPath}");
+                }
+            }
             foreach (var spec in host.Presentations)
                 if (spec != null)
                     UIScreenValidation.CheckPresentation(spec, AssetDatabase.GetAssetPath(spec), problems, true);

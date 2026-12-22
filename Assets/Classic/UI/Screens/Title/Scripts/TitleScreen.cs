@@ -46,6 +46,7 @@ namespace Ked.Samples.UI
             PreviewTitle,
             PreviewSub,
             BuildLabel,
+            Recovery,
         }
 
         public event Action StartClicked;
@@ -65,10 +66,15 @@ namespace Ked.Samples.UI
             public bool CanContinue;
             public bool ShowLoad;
             public bool CanSwitchExample;
+            public string WorkTitle, Subtitle, Tagline, Status, BuildLabel, PreviewTitle, Caption;
+            public Sprite Cover;
+            public string RecoveryLabel;
+            public Action Recover;
         }
 
         protected override void OnInitialize()
         {
+            KedUIUtil.OnClick(View.Button(Refs.Recovery), () => _model?.Recover?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.NewGame), () => StartClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.Continue), () => ContinueClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.Load), () => LoadClicked?.Invoke());
@@ -100,21 +106,30 @@ namespace Ked.Samples.UI
             if (_model == null)
                 return;
 
-            KedExampleCard example = _model.Example;
-
-            KedUIUtil.SetText(
-                View.Text(Refs.CurrentExample),
+            var example = _model.Example;
+            bool work = _model.WorkTitle != null;
+            if (work)
+            {
+                KedUIUtil.SetText(View.Text(Refs.Brand), _model.WorkTitle);
+                KedUIUtil.SetText(View.Text(Refs.BrandSubtitle), _model.Subtitle);
+                KedUIUtil.SetText(View.Text(Refs.Tagline), _model.Tagline);
+                KedUIUtil.SetText(View.Text(Refs.BuildLabel), _model.BuildLabel);
+            }
+            KedUIUtil.SetText(View.Text(Refs.CurrentExample), work ? _model.Status :
                 Format("title.currentExample", Text(example?.NameKey)));
+            KedUIUtil.SetText(View.Text(Refs.PreviewTitle), work ? _model.PreviewTitle : Text(example?.TitleKey));
+            KedUIUtil.SetText(View.Text(Refs.PreviewSub), work ? _model.Caption : Text(example?.SummaryKey));
 
-            KedUIUtil.SetText(View.Text(Refs.PreviewTitle), Text(example?.TitleKey));
-            KedUIUtil.SetText(View.Text(Refs.PreviewSub), Text(example?.SummaryKey));
+            var recovery = View.Button(Refs.Recovery);
+            recovery.gameObject.SetActive(_model.Recover != null);
+            if (_model.Recover != null)
+                recovery.GetComponentInChildren<TMP_Text>(true).text = _model.RecoveryLabel;
 
             Image preview = View.Image(Refs.PreviewScene);
             if (preview != null)
             {
-                preview.sprite = example?.Preview;
-                // 그림이 없으면 바탕색만 — 시안 샘플 그림을 대신 넣지 않는다.
-                preview.color = example?.Preview != null ? Color.white : KedColors.Divider;
+                preview.sprite = work ? _model.Cover : example?.Preview;
+                preview.color = preview.sprite != null ? Color.white : KedColors.Divider;
             }
 
             KedUIUtil.SetButton(View.Button(Refs.Continue), visible: true, interactable: _model.CanContinue);

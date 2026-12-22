@@ -3,7 +3,6 @@ using UnityEngine;
 using System.IO;
 using System.Linq;
 using Ked.Progression.Save;
-using TMPro;
 
 namespace Ked.Samples.UI
 {
@@ -90,13 +89,14 @@ namespace Ked.Samples.UI
         private void RefreshTitle(TitleScreen root)
         {
             bool canContinue = HasResumePoint();
-            root.Present(new TitleScreen.Model
+            var model = new TitleScreen.Model
             {
                 Example = _example,
                 CanContinue = canContinue,
                 ShowLoad = _saves != null,
-            });
-            if (Library != null) PresentWork(root, canContinue);
+            };
+            if (Library != null) FillWork(root, model);
+            root.Present(model);
         }
 
         // 이어할 기록이 있는가 — 가벼운 확인이다. 읽다 실패하면 이어하기를 막는다.
@@ -107,8 +107,9 @@ namespace Ked.Samples.UI
             catch (Exception) { return true; }
         }
 
-        private void PresentWork(TitleScreen root, bool playable)
+        private void FillWork(TitleScreen root, TitleScreen.Model model)
         {
+            bool playable = model.CanContinue;
             bool bazaar = Library.Bazaar;
             var store = Library.Store;
             PlaythroughSave active = null;
@@ -135,41 +136,26 @@ namespace Ked.Samples.UI
             else if (missing || active != null)
                 status = T("이어하기 복구 필요 · 수동 저장도 확인하세요", "Recovery needed · check manual saves");
 
-            TMP_Text brand = KedUIUtil.FindChild<TMP_Text>(root, "Brand");
-            if (brand != null)
-            {
-                brand.characterSpacing = 0;
-                brand.enableAutoSizing = true;
-                brand.fontSizeMax = 80;
-                brand.fontSizeMin = 26;
-            }
-            SetLabel(root, "Brand", Library.Title);
-            SetLabel(root, "BrandSubtitle", bazaar ? "DUNE BAZAAR" : "VISUAL NOVEL");
-            SetLabel(root, "Tagline", bazaar ? T("모래바람이 멎기 전에", "Before the sand settles") : ChapterName(_story.StartChapter));
-            SetLabel(root, "CurrentExample", status);
-            SetLabel(root, "BuildLabel", "CLASSIC    /    " + Application.version);
-            SetLabel(root, "PreviewTitle", playable && active != null && _story.TryGetChapter(active.ChapterId, out var last)
-                ? ChapterName(last) : ChapterName(_story.StartChapter));
+            model.WorkTitle = Library.Title;
+            model.Subtitle = bazaar ? "DUNE BAZAAR" : "VISUAL NOVEL";
+            model.Tagline = bazaar ? T("모래바람이 멎기 전에", "Before the sand settles") : ChapterName(_story.StartChapter);
+            model.Status = status;
+            model.BuildLabel = "CLASSIC    /    " + Application.version;
+            model.PreviewTitle = playable && active != null && _story.TryGetChapter(active.ChapterId, out var last)
+                ? ChapterName(last) : ChapterName(_story.StartChapter);
             string caption = bazaar ? T("은화 스무 닢, 그리고 하나 남은 길목", "Twenty silver coins and one last passage") : Library.Title;
             if (playable && active?.PendingLoad != null &&
                 ProgressionSaveBridge.TryGetLineId(active.PendingLoad, out string id) && Library.Scripts.TryFindLine(id, out var line))
                 caption = line.Body;
-            SetLabel(root, "PreviewSub", caption);
-            var image = KedUIUtil.FindChild<UnityEngine.UI.Image>(root, "PreviewScene");
-            if (image != null)
-            {
-                string file = ProjectPictures.Files.Where(p => p.StartsWith("backgrounds/", StringComparison.Ordinal))
-                    .OrderBy(p => p.EndsWith("/cover.png") ? 0 : bazaar && p.EndsWith("/bazaar_street_day.png") ? 1 : 2)
-                    .ThenBy(p => p, StringComparer.Ordinal).FirstOrDefault();
-                image.sprite = file == null ? null : ProjectPictures.ResolveFile(file);
-                if (image.sprite != null) image.color = Color.white;
-            }
+            model.Caption = caption;
+            string file = ProjectPictures.Files.Where(p => p.StartsWith("backgrounds/", StringComparison.Ordinal))
+                .OrderBy(p => p.EndsWith("/cover.png") ? 0 : bazaar && p.EndsWith("/bazaar_street_day.png") ? 1 : 2)
+                .ThenBy(p => p, StringComparer.Ordinal).FirstOrDefault();
+            model.Cover = file == null ? null : ProjectPictures.ResolveFile(file);
 
-            Controls.recover.gameObject.SetActive(false);
             if (!missing && string.IsNullOrEmpty(previous)) return;
-            Bind(Controls.recover,
-                missing ? T("목록 복구", "Recover index") : T("직전 회차 복원", "Restore previous run"),
-                () => Ask(T("기록 복구", "Recovery"), T("이어하기 기록을 전환할까요? 수동 저장은 유지됩니다.",
+            model.RecoveryLabel = missing ? T("목록 복구", "Recover index") : T("직전 회차 복원", "Restore previous run");
+            model.Recover = () => Ask(T("기록 복구", "Recovery"), T("이어하기 기록을 전환할까요? 수동 저장은 유지됩니다.",
                     "Switch the current run? Manual saves will be kept."), T("복원", "Restore"), () =>
                 {
                     try
@@ -189,7 +175,7 @@ namespace Ked.Samples.UI
                         RefreshTitle(root);
                     }
                     catch (Exception) { _modals.Notice(NoticePanel.Message.LoadFailed); }
-                }));
+                });
         }
 
         private bool HasResumePoint()

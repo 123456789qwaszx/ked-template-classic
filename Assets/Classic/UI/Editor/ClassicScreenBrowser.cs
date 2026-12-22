@@ -20,7 +20,7 @@ public sealed class ClassicScreenBrowser : EditorWindow
     private static void Open()
     {
         var window = GetWindow<ClassicScreenBrowser>("Classic UI");
-        window.minSize = new Vector2(390, 220);
+        window.minSize = new Vector2(490, 220);
     }
 
     private void OnEnable()
@@ -86,7 +86,7 @@ public sealed class ClassicScreenBrowser : EditorWindow
 
         if (GUILayout.Button($"Classic   ·   화면 {_views.Count}개   ·   캔버스 열기"))
             FocusScreen(_host.gameObject);
-        EditorGUILayout.LabelField("씬에서 화면을 선택합니다. 실행 시 화면 루트 위치는 (0, 0)으로 돌아갑니다.", EditorStyles.wordWrappedMiniLabel);
+        EditorGUILayout.LabelField("씬에서 위치를 확인하고 디자인은 프리팹 원본에서 수정하세요.", EditorStyles.wordWrappedMiniLabel);
         using var scroll = new EditorGUILayout.ScrollViewScope(_scroll);
         _scroll = scroll.scrollPosition;
         foreach (string error in _errors) EditorGUILayout.HelpBox(error, MessageType.Error);
@@ -107,6 +107,13 @@ public sealed class ClassicScreenBrowser : EditorWindow
                 EditorGUILayout.LabelField($"{role}  ·  {view.name}", EditorStyles.miniLabel);
             }
             if (GUILayout.Button("씬 선택", GUILayout.Width(64))) FocusScreen(view.gameObject);
+            var source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(view.gameObject);
+            using (new EditorGUI.DisabledScope(source == null))
+                if (GUILayout.Button(source == null ? "씬 원본" : "프리팹", GUILayout.Width(66)))
+                {
+                    AssetDatabase.OpenAsset(source);
+                    GUIUtility.ExitGUI();
+                }
             using (new EditorGUI.DisabledScope(spec == null))
                 if (GUILayout.Button(spec != null ? "Presentation" : "연결 누락", GUILayout.Width(94)))
                 {

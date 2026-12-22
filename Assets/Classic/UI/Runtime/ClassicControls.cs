@@ -136,7 +136,6 @@ namespace Ked.Samples.UI
         public Gallery album;
         public Gallery endings;
         public Warning warning;
-        public Button recover;
         public Button manageSave;
         public Button manageLoad;
         public Button audio;
@@ -154,7 +153,7 @@ namespace Ked.Samples.UI
                 ((RectTransform)window.root.transform).anchoredPosition = Vector2.zero;
             }
             warning.root.SetActive(false);
-            foreach (var button in new[] { recover, manageSave, manageLoad, audio, characters })
+            foreach (var button in new[] { manageSave, manageLoad, audio, characters })
                 button.gameObject.SetActive(false);
         }
     }

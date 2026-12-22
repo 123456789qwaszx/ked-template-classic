@@ -24,10 +24,20 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 
 화면 코드는 이 프로젝트의 `Assets/Classic/UI/Screens/<화면>/Scripts`, 재생 연결은 해당 화면의 `Playback`에서 관리합니다. `Ked.Samples.UI` 이름은 기존 씬 참조를 보존하기 위해 유지합니다.
 
-- [Classic 씬](Assets/Classic/Scenes/Classic.unity)의 Hierarchy에서 `KedUICanvas`를 펼칩니다. 화면별 위치와 이미지, 선택지 원본을 직접 수정하고 씬을 저장합니다.
+- [Classic 씬](Assets/Classic/Scenes/Classic.unity)의 Hierarchy에서 `KedUICanvas`를 펼칩니다. 타이틀은 아래 프리팹을 수정합니다. 아직 프리팹으로 분리하지 않은 화면과 선택지 원본은 씬에서 수정합니다.
 - 예를 들어 `RootLayer/PlayScreen/SafeAreaRoot/HudRoot/DialogueFrame`에서 대화창을 편집합니다. 편집하려는 화면과 상위 오브젝트를 켜면 됩니다. Play Mode에 들어가면 화면이 초기화됩니다.
 - `Assets/Classic/UI/Screens/<화면>/Presentation`에 화면별 Presentation과 울트라와이드 패치가 있습니다. 실행 중 레이아웃이 다시 적용되는 항목은 해당 Spec도 확인하세요. 글꼴과 문구는 `UI/Fonts`, `UI/Texts`에 있습니다.
 - 화면 수정 후 `Tools/Classic/Validate Scene UI`를 실행합니다. [화면 구성](Assets/Classic/README.md)을 참고하세요.
+
+### 타이틀 편집 규칙
+
+**Tools → KED → UI Screens**에서 Title을 검색합니다. **씬 선택**은 RootLayer의 인스턴스로 이동합니다. **프리팹**을 누르면 [TitleScreen.prefab](Assets/Classic/UI/Screens/Title/Prefabs/TitleScreen.prefab)이 열립니다. 화면 스크립트와 Presentation은 같은 Title 폴더의 Scripts와 Presentation에 있습니다.
+
+- 씬에는 작업용 루트 위치와 활성 상태만 남깁니다. 실행 시 루트 위치가 초기화됩니다. 자식 배치, 글꼴, 색상, 버튼은 원본 프리팹에서 수정합니다.
+- 프리팹 모드에서 보이는 견본 이미지는 sample-project에서 임시로 읽습니다. 게임에서 사용되는 이미지는 작품 데이터가 결정합니다.
+- 디자인 변경은 프리팹 하나에만 기록되어야 합니다. 프리팹을 저장한 뒤 전체 검사로 화면 연결과 씬 오버라이드를 확인합니다.
+- Classic의 Refs는 하위 오브젝트 이름으로 연결됩니다. 이름을 바꾸면 TitleScreen.Refs도 확인합니다. 제목과 이어하기 상태, 복구 버튼은 게임 데이터에 따라 바뀝니다.
+- 제목 크기는 Brand의 TMP Auto Size Max를 조절합니다. 메뉴 간격은 MenuColumn의 Vertical Layout Group에서 Spacing을 조절합니다. 레이아웃 그룹이 자식 버튼 위치를 다시 계산합니다.
 
 ### 작품별 화면 설정과 템플릿 기본값
 
