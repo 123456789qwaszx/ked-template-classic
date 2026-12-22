@@ -27,10 +27,10 @@ namespace Ked.Samples.UI
             switch (_extraTab)
             {
                 case ExtraPanel.Tab.Album:
-                    _ui.SwitchPage<AlbumPage>(owner, Presentation<AlbumPage>(), afterPresented: p => Gallery(p, false));
+                    _ui.SwitchPage<AlbumPage>(owner, Presentation<AlbumPage>(), afterPresented: p => Gallery(p, p.Gallery, false));
                     break;
                 case ExtraPanel.Tab.CG:
-                    _ui.SwitchPage<CGPage>(owner, Presentation<CGPage>(), afterPresented: p => Gallery(p, true));
+                    _ui.SwitchPage<CGPage>(owner, Presentation<CGPage>(), afterPresented: p => Gallery(p, p.Gallery, true));
                     break;
             }
         }

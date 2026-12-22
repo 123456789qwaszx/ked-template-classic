@@ -6,7 +6,7 @@
 |---|---|
 | Hierarchy의 `[ClassicBootstrap]` | 작품 폴더, 무대, 오디오, 입력과 UI 연결 |
 | Hierarchy의 `[StageCanvas]` | 인물과 배경, 화면 효과가 놓이는 무대 |
-| `KedUICanvas/RootLayer` | TitleScreen 프리팹 인스턴스와 PlayScreen |
+| `KedUICanvas/RootLayer` | TitleScreen, PlayScreen 프리팹 인스턴스 |
 | `KedUICanvas/PanelLayer` | 메뉴와 패널, 각 패널의 하위 페이지 |
 | `KedUICanvas/OverlayLayer` | 실행 중 표시하는 오버레이 |
 | `KedUICanvas/KedOptionItem` | 선택지 개수에 맞춰 복제하는 비활성 원본 |
@@ -16,4 +16,4 @@
 | `Scripts` | 초기화, 스토리 진행, 무대와 패키징 |
 | `Settings` | 대사창 배치, 화자 정책, 초상화와 오디오 믹서 |
 
-타이틀 내부 디자인은 [TitleScreen.prefab](UI/Screens/Title/Prefabs/TitleScreen.prefab)에서 수정한다. 편집 모드에서 원하는 화면과 부모를 켜고 씬을 저장한다. 실행 시 호스트가 비활성 화면까지 등록하고 표시 상태를 초기화한다. 화면 내 참조는 하위 오브젝트의 이름을 사용하므로 이름을 바꾼 뒤에는 `Tools/Classic/Validate Scene UI`로 확인한다.
+모든 등록 화면은 UI/Screens의 화면별 Prefabs 폴더에 있다. 씬에서 직접 수정한 경우 작업용 위치와 활성 상태를 제외한 디자인 변경만 해당 화면 프리팹에 적용한다. 편집 모드에서 원하는 화면과 부모를 켜고 씬을 저장한다. 실행 시 호스트가 비활성 화면까지 등록하고 표시 상태를 초기화한다. 화면 내 참조는 하위 오브젝트의 이름을 사용하므로 이름을 바꾼 뒤에는 `Tools/Classic/Validate Scene UI`로 확인한다.

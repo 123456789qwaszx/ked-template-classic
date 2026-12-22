@@ -14,15 +14,50 @@ def guid(asset):
 assets = Path(__file__).resolve().parents[1] / 'Assets'
 screens = assets / 'Classic/UI/Screens'
 scene = (assets / 'Classic/Scenes/Classic.unity').read_text(encoding='utf-8')
-title_prefab = assets / 'Classic/UI/Screens/Title/Prefabs/TitleScreen.prefab'
 docs = re.split(r'(?=^--- !u!)', scene, flags=re.M)
 hosts = [doc for doc in docs if '  presentations:\n' in doc]
 if len(hosts) != 1 or scene.count('  _kedUI: {fileID: ' + hosts[0].split()[2][1:] + '}') != 1:
     raise ValueError('Expected one scene host bound to the bootstrap')
-layer = re.search(r'^  rootLayer: \{fileID: (-?\d+)\}', hosts[0], re.M)
-instances = [doc for doc in docs if 'm_SourcePrefab: {fileID: 100100000, guid: ' + guid(title_prefab) in doc]
-if not layer or len(instances) != 1 or 'm_TransformParent: {fileID: ' + layer[1] + '}' not in instances[0]:
-    raise ValueError('Expected one title prefab instance on RootLayer')
+
+def layer(field):
+    match = re.search(r'^  ' + field + r': \{fileID: (-?\d+)\}', hosts[0], re.M)
+    if not match or match[1] == '0':
+        raise ValueError(f'Missing canvas layer: {field}')
+    return match[1]
+
+
+def check_prefab(prefab, script):
+    body = prefab.read_text(encoding='utf-8')
+    tag = 'm_Script: {fileID: 11500000, guid: ' + guid(script)
+    if body.count(tag) != 1 or tag in scene:
+        raise ValueError(f'Missing or duplicate screen script: {prefab}')
+    local = set(re.findall(r'^--- !u!\d+ &(-?\d+)', body, re.M))
+    missing = set(re.findall(r'\{fileID: (-?\d+)\}', body)) - local - {'0'}
+    if missing:
+        raise ValueError(f'Broken local references in {prefab}: {missing}')
+
+    if script.stem.endswith('Page'):
+        group = prefab.parent.parent.name
+        owner = (prefab.parent / (group + 'Panel.prefab')).read_text(encoding='utf-8')
+        parent = None
+    else:
+        owner = scene
+        parent = layer('rootLayer' if script.stem.endswith('Screen') else 'panelLayer')
+    source = 'm_SourcePrefab: {fileID: 100100000, guid: ' + guid(prefab)
+    entries = [doc for doc in owner.split('--- !u!1001 ') if source in doc]
+    if len(entries) != 1:
+        raise ValueError(f'Expected one instance of {prefab} in its owner')
+    match = re.search(r'm_TransformParent: \{fileID: (-?\d+)\}', entries[0])
+    if not match or match[1] == '0' or (parent and match[1] != parent):
+        raise ValueError(f'Wrong parent for {prefab}')
+    if not parent:
+        rect = re.search(r'^--- !u!224 &' + match[1] + r'\nRectTransform:.*?^  m_GameObject: \{fileID: (-?\d+)\}',
+                         owner, re.M | re.S)
+        if not rect or not re.search(r'^--- !u!1 &' + rect[1] + r'\nGameObject:\n(?:(?!^---).)*^  m_Name: PageRoot$',
+                                     owner, re.M | re.S):
+            raise ValueError(f'Expected a nested page under PageRoot: {prefab}')
+
+
 # Only the host array counts. Other serialized references cannot supply a missing binding.
 blocks = re.findall(r'^  presentations:\n((?:  - [^\n]*\n)+)', scene, re.M)
 if len(blocks) != 1:
@@ -41,13 +76,7 @@ for script in screens.glob('*/Scripts/*.cs'):
     if key in keys:
         raise ValueError(f'Duplicate view key: {key}')
     keys.add(key)
-    body = scene
-    if script.stem == 'TitleScreen':
-        if 'm_Script: {fileID: 11500000, guid: ' + guid(script) in scene:
-            raise ValueError('TitleScreen must not be unpacked in the scene')
-        body = title_prefab.read_text(encoding='utf-8')
-    if body.count('m_Script: {fileID: 11500000, guid: ' + guid(script)) != 1:
-        raise ValueError(f'Missing or duplicate script link: {script}')
+    check_prefab(script.parent.parent / 'Prefabs' / (script.stem + '.prefab'), script)
     spec = script.parent.parent / 'Presentation' / (key + 'Presentation.asset')
     if guid(spec) not in registered:
         raise ValueError(f'Unregistered Presentation: {spec}')
@@ -70,7 +99,7 @@ ids = set(re.findall(r'^--- !u!\d+ &(-?\d+)', scene, re.M))
 if not targets or len(set(targets)) != len(targets) or not set(targets).issubset(ids):
     raise ValueError('Missing or duplicate Classic control reference')
 for group in ('question', 'retry', 'resolution', 'picture', 'epilogue', 'saves', 'rename',
-              'voices', 'album', 'endings', 'warning'):
+              'voices', 'warning'):
     if not re.search(r'^    ' + group + r':\n      root: \{fileID: -?\d+\}', controls[0], re.M):
         raise ValueError(f'Missing Classic control group: {group}')
 print(f'Checked {len(targets)} auxiliary control references')

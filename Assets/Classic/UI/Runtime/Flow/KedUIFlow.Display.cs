@@ -18,11 +18,11 @@ namespace Ked.Samples.UI
         private void DisplayControls(DisplaySettingsPage page)
         {
             _displayPage = page;
-            var choose = Bind(Controls.choose, "", SelectResolution);
+            var choose = Bind(page.ChooseSize, "", SelectResolution);
             _displaySize = choose.GetComponentInChildren<TMP_Text>(true);
             choose.interactable = !Application.isEditor;
             SetLabel(page, "Shortcut_5", T("메뉴 · 닫기 · 숨김 해제", "Menu / close / restore"));
-            Controls.shortcuts.text =
+            page.Shortcuts.text =
                 T("D   느리게     T   현재 대사 다시 보기\nL   대화 기록     H   화면 숨기기\nF5   저장     F9   불러오기\nPgUp / PgDn   긴 대사 스크롤\n우클릭   메뉴 열기 · 닫기",
                   "D   Slow     T   Replay line\nL   Log     H   Hide UI\nF5   Save     F9   Load\nPgUp / PgDn   Scroll long dialogue\nRight click   Menu / back");
             _lastWidth = -1;

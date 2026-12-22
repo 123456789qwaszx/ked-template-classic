@@ -13,6 +13,9 @@ namespace Ked.Samples.UI
     [UIViewKey("Ked.PlaybackSettingsPage")]
     public sealed class PlaybackSettingsPage : UIPage<PlaybackSettingsPage.Refs>, ILocalizedView
     {
+        [UnityEngine.SerializeField] private UnityEngine.UI.Button skipRead;
+        public UnityEngine.UI.Button SkipRead => skipRead;
+
         public const int SpeedChoiceCount = 3;
 
         public enum Refs

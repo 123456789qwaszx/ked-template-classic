@@ -11,6 +11,9 @@ namespace Ked.Samples.UI
     /// </summary>
     public abstract class SaveSlotsPage : UIPage<SaveSlotsPage.Refs>, ILocalizedView
     {
+        [UnityEngine.SerializeField] private UnityEngine.UI.Button manageSlots;
+        public UnityEngine.UI.Button ManageSlots => manageSlots;
+
         public const int SlotsPerPage = 6;
 
         public enum Refs

@@ -13,6 +13,9 @@ namespace Ked.Samples.UI
     [UIViewKey("Ked.CharactersPage")]
     public sealed class CharactersPage : UIPage<CharactersPage.Refs>
     {
+        [UnityEngine.SerializeField] private UnityEngine.UI.Button voices;
+        public UnityEngine.UI.Button Voices => voices;
+
         public const int CardCount = 3;
 
         public enum Refs

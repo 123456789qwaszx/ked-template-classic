@@ -24,16 +24,31 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 
 화면 코드는 이 프로젝트의 `Assets/Classic/UI/Screens/<화면>/Scripts`, 재생 연결은 해당 화면의 `Playback`에서 관리합니다. `Ked.Samples.UI` 이름은 기존 씬 참조를 보존하기 위해 유지합니다.
 
-- [Classic 씬](Assets/Classic/Scenes/Classic.unity)의 Hierarchy에서 `KedUICanvas`를 펼칩니다. 타이틀은 아래 프리팹을 수정합니다. 아직 프리팹으로 분리하지 않은 화면과 선택지 원본은 씬에서 수정합니다.
+- [Classic 씬](Assets/Classic/Scenes/Classic.unity)의 Hierarchy에서 `KedUICanvas`를 펼칩니다. 등록 화면 21개는 각 화면 폴더의 Prefabs에 있습니다. 작업 중 여러 화면을 켜서 펼쳐 두거나, 씬에서 바로 디자인을 수정할 수 있습니다.
 - 예를 들어 `RootLayer/PlayScreen/SafeAreaRoot/HudRoot/DialogueFrame`에서 대화창을 편집합니다. 편집하려는 화면과 상위 오브젝트를 켜면 됩니다. Play Mode에 들어가면 화면이 초기화됩니다.
 - `Assets/Classic/UI/Screens/<화면>/Presentation`에 화면별 Presentation과 울트라와이드 패치가 있습니다. 실행 중 레이아웃이 다시 적용되는 항목은 해당 Spec도 확인하세요. 글꼴과 문구는 `UI/Fonts`, `UI/Texts`에 있습니다.
 - 화면 수정 후 `Tools/Classic/Validate Scene UI`를 실행합니다. [화면 구성](Assets/Classic/README.md)을 참고하세요.
+
+### 씬에서 직접 수정하기
+
+1. **씬 선택**으로 편집할 화면을 찾고 부모와 화면을 켭니다. 필요하면 화면 루트를 옆으로 옮깁니다.
+2. 자식 배치나 디자인을 수정합니다. Inspector의 Overrides에서 디자인 변경만 선택하여 해당 화면 원본에 Apply합니다. 작업용 루트 위치와 활성 상태가 함께 반영되지 않도록 Apply All의 대상을 확인합니다.
+3. 아래 중첩 페이지를 바꾸는 경우 페이지 프리팹을 대상으로 선택합니다. 부모 패널을 대상으로 적용하면 해당 패널에만 오버라이드가 남습니다.
+4. 씬을 저장하고 **전체 검사**를 실행합니다. 원본 누락이나 참조 오류는 수정해야 합니다. 씬에 남아 있는 디자인 변경은 경고로 안내합니다.
+
+| 부모 패널 | PageRoot 아래의 독립 프리팹 |
+|---|---|
+| RecordPanel | SavePage, LoadPage, CharactersPage, TipsPage |
+| SettingsPanel | AudioSettingsPage, DisplaySettingsPage, PlaybackSettingsPage, TextSettingsPage |
+| ExtraPanel | AlbumPage, CGPage |
+
+**프리팹** 버튼으로 개별 원본만 열어도 됩니다. 선택지 복제 원본과 OverlayLayer의 보조창은 씬에서 수정합니다.
 
 ### 타이틀 편집 규칙
 
 **Tools → KED → UI Screens**에서 Title을 검색합니다. **씬 선택**은 RootLayer의 인스턴스로 이동합니다. **프리팹**을 누르면 [TitleScreen.prefab](Assets/Classic/UI/Screens/Title/Prefabs/TitleScreen.prefab)이 열립니다. 화면 스크립트와 Presentation은 같은 Title 폴더의 Scripts와 Presentation에 있습니다.
 
-- 씬에는 작업용 루트 위치와 활성 상태만 남깁니다. 실행 시 루트 위치가 초기화됩니다. 자식 배치, 글꼴, 색상, 버튼은 원본 프리팹에서 수정합니다.
+- 씬에는 작업용 루트 위치와 활성 상태만 남깁니다. 실행 시 루트 위치가 초기화됩니다. 자식 배치, 글꼴, 색상, 버튼은 씬에서 수정한 뒤 해당 항목만 원본에 Apply할 수 있습니다.
 - 프리팹 모드에서 보이는 견본 이미지는 sample-project에서 임시로 읽습니다. 게임에서 사용되는 이미지는 작품 데이터가 결정합니다.
 - 디자인 변경은 프리팹 하나에만 기록되어야 합니다. 프리팹을 저장한 뒤 전체 검사로 화면 연결과 씬 오버라이드를 확인합니다.
 - Classic의 Refs는 하위 오브젝트 이름으로 연결됩니다. 이름을 바꾸면 TitleScreen.Refs도 확인합니다. 제목과 이어하기 상태, 복구 버튼은 게임 데이터에 따라 바뀝니다.
@@ -43,7 +58,7 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 
 작품 제작자는 KED Launcher에서 지원하는 화면 설정을 편집합니다. 현재 대화창은 작품의 설정을 읽어 기본 배치에 적용합니다. 보조창 편집은 아직 런처에서 지원하지 않습니다.
 
-템플릿 개발자는 Classic 씬의 KedUICanvas에서 기본값을 관리합니다. OverlayLayer에는 확인, 저장 재시도, 해상도, 저장 관리, 이름 변경, 인물별 음성, 그림 확대, 후일담 창과 자동 저장 알림이 있습니다. 갤러리와 각 페이지의 추가 버튼은 해당 페이지 아래에 있습니다. KedUIHost의 Controls가 이 요소를 직접 참조합니다.
+템플릿 개발자는 Classic 씬의 KedUICanvas에서 기본값을 관리합니다. OverlayLayer에는 확인, 저장 재시도, 해상도, 저장 관리, 이름 변경, 인물별 음성, 그림 확대, 후일담 창과 자동 저장 알림이 있습니다. KedUIHost의 Controls는 이 보조창과 알림을 참조합니다. 갤러리와 페이지별 버튼은 해당 페이지 프리팹에서 연결합니다.
 
 - 보조창을 편집용으로 펼쳐 두어도 실행 시 닫히며 창 루트의 위치만 초기화됩니다. 카드와 버튼 배치는 유지됩니다.
 - 저장과 음성은 Rows, 갤러리는 Tiles의 순서와 개수로 페이지를 구성합니다. 행을 추가할 때는 원본을 복제한 뒤 참조도 새 항목으로 연결합니다.

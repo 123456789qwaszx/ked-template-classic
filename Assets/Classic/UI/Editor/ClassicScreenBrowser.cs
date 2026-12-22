@@ -86,7 +86,7 @@ public sealed class ClassicScreenBrowser : EditorWindow
 
         if (GUILayout.Button($"Classic   ·   화면 {_views.Count}개   ·   캔버스 열기"))
             FocusScreen(_host.gameObject);
-        EditorGUILayout.LabelField("씬에서 위치를 확인하고 디자인은 프리팹 원본에서 수정하세요.", EditorStyles.wordWrappedMiniLabel);
+        EditorGUILayout.LabelField("씬에서 직접 편집한 디자인은 해당 프리팹에 Apply하세요. 작업용 위치와 활성 상태는 씬에 남깁니다.", EditorStyles.wordWrappedMiniLabel);
         using var scroll = new EditorGUILayout.ScrollViewScope(_scroll);
         _scroll = scroll.scrollPosition;
         foreach (string error in _errors) EditorGUILayout.HelpBox(error, MessageType.Error);

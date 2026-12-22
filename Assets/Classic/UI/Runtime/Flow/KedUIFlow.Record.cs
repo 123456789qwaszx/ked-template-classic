@@ -167,9 +167,9 @@ namespace Ked.Samples.UI
         private void RefreshCharacters(CharactersPage page)
         {
             page.Present(_settings.CharactersModel(page.CharacterIds));
-            Controls.characters.gameObject.SetActive(false);
+            page.Voices.gameObject.SetActive(false);
             if (Library == null || page.CharacterIds.Count > 0) return;
-            Bind(Controls.characters,
+            Bind(page.Voices,
                 T("인물별 음성 설정", "Character voices") + "   ·   " + Voices().Count,
                 () => OpenVoices(0));
         }

@@ -12,6 +12,9 @@ namespace Ked.Samples.UI
     [UIViewKey("Ked.TextSettingsPage")]
     public sealed class TextSettingsPage : UIPage<TextSettingsPage.Refs>
     {
+        [UnityEngine.SerializeField] private UnityEngine.UI.Button instantText;
+        public UnityEngine.UI.Button InstantText => instantText;
+
         private const float PreviewHoldSeconds = 1.2f;
 
         public enum Refs

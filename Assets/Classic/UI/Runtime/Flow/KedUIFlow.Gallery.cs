@@ -47,12 +47,11 @@ namespace Ked.Samples.UI
             Bind(view.close, T("닫기", "Close"), CloseDialog).Select();
         }
 
-        private void Gallery(Component page, bool endings, int first = 0)
+        private void Gallery(Component page, GalleryView grid, bool endings, int first = 0)
         {
             if (Library == null) return;
             var info = KedUIUtil.FindChild<Transform>(page, endings ? "CGInfo" : "AlbumInfo");
             if (info != null) info.gameObject.SetActive(false);
-            var grid = endings ? Controls.endings : Controls.album;
             grid.root.SetActive(true);
             var keys = endings ? _story.Chapters.Select(c => c.ChapterId).ToList() : Album();
             bool IsOpen(string key) => endings ? Library.Ended(key) : Library.Seen(key);
@@ -81,7 +80,7 @@ namespace Ked.Samples.UI
                     Bind(tile.open, endings ? T("후일담 보기", "Read epilogue") : title,
                         () => { if (endings) Epilogue(key, title); else OpenPicture(key); });
             }
-            PageButtons(grid.prev, grid.next, first, grid.tiles.Length, keys.Count, start => Gallery(page, endings, start));
+            PageButtons(grid.prev, grid.next, first, grid.tiles.Length, keys.Count, start => Gallery(page, grid, endings, start));
         }
 
         private string Afterword(bool trusted) => trusted

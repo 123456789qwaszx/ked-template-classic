@@ -133,9 +133,8 @@ namespace Ked.Samples.UI
                 problems.Add("KedUICanvas 아래의 선택지 원본을 연결하세요.");
 
             if (controls == null || controls.saves.rows is not { Length: > 0 } ||
-                controls.voices.rows is not { Length: > 0 } || controls.album.tiles is not { Length: > 0 } ||
-                controls.endings.tiles is not { Length: > 0 } || controls.resolution.sizes is not { Length: > 0 })
-                problems.Add("저장, 음성, 갤러리, 해상도 목록에 표시할 항목을 연결하세요.");
+                controls.voices.rows is not { Length: > 0 } || controls.resolution.sizes is not { Length: > 0 })
+                problems.Add("저장, 음성, 해상도 목록에 표시할 항목을 연결하세요.");
 
             var specs = new Dictionary<string, UIPresentationSpec>(StringComparer.Ordinal);
             for (int i = 0; i < presentations.Length; i++)
@@ -153,6 +152,9 @@ namespace Ked.Samples.UI
             {
                 if (view is not (IUIRoot or IUIPanel or IUIPage or IUIOverlay)) continue;
                 views.Add(view);
+                if (view is AlbumPage album && album.Gallery?.tiles is not { Length: > 0 } ||
+                    view is CGPage cg && cg.Gallery?.tiles is not { Length: > 0 })
+                    problems.Add($"{view.name}에 갤러리 항목을 연결하세요.");
                 string key = UIViewKey.Of(view);
                 if (!keys.Add(key)) problems.Add($"중복된 화면 {key}");
                 if (!specs.TryGetValue(key, out var spec)) problems.Add($"Presentation 연결 누락 {key}");

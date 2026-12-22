@@ -15,7 +15,7 @@ namespace Ked.Samples.UI
         private void PresentSlots(SaveSlotsPage page, bool save)
         {
             _slotControls.Present(page, save);
-            var button = save ? Controls.manageSave : Controls.manageLoad;
+            var button = page.ManageSlots;
             button.gameObject.SetActive(false);
             if (SlotService == null) return;
             Bind(button,

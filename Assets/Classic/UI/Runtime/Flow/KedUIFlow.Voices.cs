@@ -47,13 +47,13 @@ namespace Ked.Samples.UI
 
         private void VoiceOptions(AudioSettingsPage page)
         {
-            Controls.audio.gameObject.SetActive(false);
+            page.VoiceOptions.gameObject.SetActive(false);
             if (Library == null || page.CharacterIds.Count > 0) return;
             bool available = Voices().Count > 0;
             foreach (string name in new[] { "AudioLabel_3", "AudioSlider_3", "AudioValue_3" })
                 KedUIUtil.FindChild<Transform>(page, name)?.gameObject.SetActive(available);
             if (!available) return;
-            Bind(Controls.audio,
+            Bind(page.VoiceOptions,
                 T("인물별 음성 설정", "Voice by character"), () => OpenVoices(0));
         }
 

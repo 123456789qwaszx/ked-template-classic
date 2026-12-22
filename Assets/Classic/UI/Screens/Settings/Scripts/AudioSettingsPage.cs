@@ -15,6 +15,9 @@ namespace Ked.Samples.UI
     [UIViewKey("Ked.AudioSettingsPage")]
     public sealed class AudioSettingsPage : UIPage<AudioSettingsPage.Refs>
     {
+        [UnityEngine.SerializeField] private UnityEngine.UI.Button voiceOptions;
+        public UnityEngine.UI.Button VoiceOptions => voiceOptions;
+
         public const int CharacterCount = 3;
 
         public enum Channel

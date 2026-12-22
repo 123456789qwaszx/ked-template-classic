@@ -98,27 +98,6 @@ namespace Ked.Samples.UI
         }
 
         [Serializable]
-        public sealed class Tile
-        {
-            public GameObject root;
-            public GameObject unlocked;
-            public Image preview;
-            public TMP_Text title;
-            public TMP_Text number;
-            public Button open;
-        }
-
-        [Serializable]
-        public sealed class Gallery
-        {
-            public GameObject root;
-            public TMP_Text count;
-            public Button prev;
-            public Button next;
-            public Tile[] tiles;
-        }
-
-        [Serializable]
         public sealed class Warning
         {
             public GameObject root;
@@ -133,17 +112,7 @@ namespace Ked.Samples.UI
         public SaveManager saves;
         public Rename rename;
         public VoiceList voices;
-        public Gallery album;
-        public Gallery endings;
         public Warning warning;
-        public Button manageSave;
-        public Button manageLoad;
-        public Button audio;
-        public Button characters;
-        public Button instant;
-        public Button skipRead;
-        public Button choose;
-        public TMP_Text shortcuts;
 
         public void Initialize()
         {
@@ -153,8 +122,6 @@ namespace Ked.Samples.UI
                 ((RectTransform)window.root.transform).anchoredPosition = Vector2.zero;
             }
             warning.root.SetActive(false);
-            foreach (var button in new[] { manageSave, manageLoad, audio, characters })
-                button.gameObject.SetActive(false);
         }
     }
 }

@@ -12,6 +12,12 @@ namespace Ked.Samples.UI
     [UIViewKey("Ked.DisplaySettingsPage")]
     public sealed class DisplaySettingsPage : UIPage<DisplaySettingsPage.Refs>, ILocalizedView
     {
+        [UnityEngine.SerializeField] private UnityEngine.UI.Button chooseSize;
+        public UnityEngine.UI.Button ChooseSize => chooseSize;
+
+        [UnityEngine.SerializeField] private TMPro.TMP_Text shortcuts;
+        public TMPro.TMP_Text Shortcuts => shortcuts;
+
         public enum Refs
         {
             DisplayHeading,

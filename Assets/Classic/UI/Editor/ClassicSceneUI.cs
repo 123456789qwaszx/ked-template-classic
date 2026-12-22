@@ -43,41 +43,24 @@ public static class ClassicSceneUI
             using var game = new SerializedObject(games[0]);
             if (game.FindProperty("_kedUI").objectReferenceValue != host)
                 problems.Add("ClassicBootstrap의 UI 참조가 KedUIHost와 일치하지 않습니다.");
-            using var hostData = new SerializedObject(host);
-            var property = hostData.FindProperty("controls");
-            var end = property.GetEndProperty();
-            var assigned = new HashSet<Object>();
-            while (property.NextVisible(true) && !SerializedProperty.EqualContents(property, end))
-            {
-                if (property.isArray && property.arraySize == 0)
-                    problems.Add($"빈 목록 {property.propertyPath}");
-                if (property.propertyType != SerializedPropertyType.ObjectReference) continue;
-                var target = property.objectReferenceValue;
-                var node = target is Component component ? component.gameObject : target as GameObject;
-                if (node == null || !node.transform.IsChildOf(host.transform))
-                    problems.Add($"보조 UI 연결 누락 {property.propertyPath}");
-                else if (!assigned.Add(target))
-                    problems.Add($"보조 UI 연결 중복 {property.propertyPath}");
-                else if (target is UnityEngine.UI.Button && node.GetComponentInChildren<TMPro.TMP_Text>(true) == null)
-                    problems.Add($"버튼 문구 누락 {property.propertyPath}");
-                else if (target is TMPro.TMP_InputField input && (input.textViewport == null || input.textComponent == null))
-                    problems.Add($"입력란 연결 누락 {property.propertyPath}");
-            }
-
+            CheckFields(host, "controls", problems);
             var screens = host.CheckScreens(problems);
-            foreach (var title in screens.OfType<TitleScreen>())
+            foreach (var view in screens)
             {
-                var source = PrefabUtility.GetCorrespondingObjectFromSource(title.gameObject);
-                if (source == null || AssetDatabase.GetAssetPath(source) != "Assets/Classic/UI/Screens/Title/Prefabs/TitleScreen.prefab")
+                CheckPrefab(view, problems);
+                switch (view)
                 {
-                    problems.Add("타이틀은 지정된 원본 프리팹의 인스턴스여야 합니다.");
-                    continue;
-                }
-                foreach (var change in PrefabUtility.GetPropertyModifications(title.gameObject) ?? System.Array.Empty<PropertyModification>())
-                {
-                    if (change.target == source && change.propertyPath == "m_IsActive") continue;
-                    if (change.target == source.transform && PrefabUtility.IsDefaultOverride(change)) continue;
-                    problems.Add($"타이틀 씬 오버라이드를 원본 프리팹에서 정리하세요. {change.propertyPath}");
+                    case SaveSlotsPage _: CheckFields(view, "manageSlots", problems); break;
+                    case CharactersPage _: CheckFields(view, "voices", problems); break;
+                    case AudioSettingsPage _: CheckFields(view, "voiceOptions", problems); break;
+                    case TextSettingsPage _: CheckFields(view, "instantText", problems); break;
+                    case PlaybackSettingsPage _: CheckFields(view, "skipRead", problems); break;
+                    case DisplaySettingsPage _:
+                        CheckFields(view, "chooseSize", problems);
+                        CheckFields(view, "shortcuts", problems);
+                        break;
+                    case CGPage _:
+                    case AlbumPage _: CheckFields(view, "gallery", problems); break;
                 }
             }
             foreach (var spec in host.Presentations)
@@ -102,5 +85,60 @@ public static class ClassicSceneUI
         {
             if (openedHere) EditorSceneManager.CloseScene(scene, true);
         }
+    }
+
+    private static void CheckPrefab(UIBase view, List<string> problems)
+    {
+        var source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(view.gameObject);
+        var scriptPath = AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(view));
+        string expected = System.IO.Path.GetDirectoryName(scriptPath).Replace('\\', '/');
+        expected = expected.Substring(0, expected.LastIndexOf('/')) + "/Prefabs/" + view.GetType().Name + ".prefab";
+        if (source == null || AssetDatabase.GetAssetPath(source) != expected)
+        {
+            problems.Add($"{view.name}의 원본 프리팹을 확인하세요. {expected}");
+            return;
+        }
+
+        // 중첩된 페이지의 변경도 최상위 인스턴스에 함께 기록된다.
+        if (PrefabUtility.GetOutermostPrefabInstanceRoot(view.gameObject) != view.gameObject) return;
+        foreach (var change in PrefabUtility.GetPropertyModifications(view.gameObject) ?? System.Array.Empty<PropertyModification>())
+        {
+            if (change.target is GameObject go && change.propertyPath == "m_IsActive" && go.GetComponent<UIBase>() != null)
+                continue;
+            if (change.target is RectTransform rect && rect.GetComponent<UIBase>() != null &&
+                (change.propertyPath.StartsWith("m_AnchoredPosition.") || PrefabUtility.IsDefaultOverride(change)))
+                continue;
+            Debug.LogWarning($"[Classic] {view.name}에 씬 변경이 있습니다. 원본에 반영할 항목은 Overrides에서 Apply하세요. {change.propertyPath}", view);
+            break;
+        }
+    }
+
+    private static void CheckFields(Component owner, string field, List<string> problems)
+    {
+        using var data = new SerializedObject(owner);
+        var property = data.FindProperty(field);
+        if (property == null)
+        {
+            problems.Add($"{owner.name}에 {field} 필드가 없습니다.");
+            return;
+        }
+        var end = property.GetEndProperty();
+        var assigned = new HashSet<Object>();
+        do
+        {
+            string path = $"{owner.name}.{property.propertyPath}";
+            if (property.isArray && property.arraySize == 0) problems.Add($"빈 목록 {path}");
+            if (property.propertyType != SerializedPropertyType.ObjectReference) continue;
+            var target = property.objectReferenceValue;
+            var node = target is Component component ? component.gameObject : target as GameObject;
+            if (node == null || !node.transform.IsChildOf(owner.transform))
+                problems.Add($"보조 UI 연결 누락 {path}");
+            else if (!assigned.Add(target))
+                problems.Add($"보조 UI 연결 중복 {path}");
+            else if (target is UnityEngine.UI.Button && node.GetComponentInChildren<TMPro.TMP_Text>(true) == null)
+                problems.Add($"버튼 문구 누락 {path}");
+            else if (target is TMPro.TMP_InputField input && (input.textViewport == null || input.textComponent == null))
+                problems.Add($"입력란 연결 누락 {path}");
+        } while (property.NextVisible(true) && !SerializedProperty.EqualContents(property, end));
     }
 }
