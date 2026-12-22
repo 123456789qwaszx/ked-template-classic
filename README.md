@@ -42,7 +42,7 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 | SettingsPanel | AudioSettingsPage, DisplaySettingsPage, PlaybackSettingsPage, TextSettingsPage |
 | ExtraPanel | AlbumPage, CGPage |
 
-**프리팹** 버튼으로 개별 원본만 열어도 됩니다. 선택지 복제 원본과 OverlayLayer의 보조창은 씬에서 수정합니다.
+**프리팹** 버튼으로 개별 원본만 열어도 됩니다. 선택지 복제 원본은 씬에서 수정합니다. OverlayLayer의 보조창과 알림도 화면 탐색 창에서 검색할 수 있습니다.
 
 ### 타이틀 편집 규칙
 
@@ -54,11 +54,25 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 - Classic의 Refs는 하위 오브젝트 이름으로 연결됩니다. 이름을 바꾸면 TitleScreen.Refs도 확인합니다. 제목과 이어하기 상태, 복구 버튼은 게임 데이터에 따라 바뀝니다.
 - 제목 크기는 Brand의 TMP Auto Size Max를 조절합니다. 메뉴 간격은 MenuColumn의 Vertical Layout Group에서 Spacing을 조절합니다. 레이아웃 그룹이 자식 버튼 위치를 다시 계산합니다.
 
+### 보조창 편집
+
+보조창은 기존 UIPF 패널 스택과 별도로 동작합니다. 표시 중인 창이 바뀌면 이전 창의 입력 연결을 해제하고 창을 닫을 때 이전 화면의 포커스를 복원합니다. 자동 저장 알림은 입력을 차단하지 않습니다.
+
+| 기능 | 편집할 원본 |
+|---|---|
+| 확인 및 저장 재시도 | ConfirmDialog, RetryDialog |
+| 저장 관리 및 이름 변경 | SaveManagerDialog, RenameDialog |
+| 해상도 및 인물별 음성 | ResolutionDialog, VoiceDialog |
+| 그림 확대 및 후일담 | ArtworkDialog, EpilogueDialog |
+| 자동 저장 실패 표시 | AutoSaveWarning |
+
+기존 ConfirmPanel과 NoticePanel은 UIPF 패널입니다. 보조창은 개별 Presentation 없이 프리팹에서 디자인을 관리합니다.
+
 ### 작품별 화면 설정과 템플릿 기본값
 
 작품 제작자는 KED Launcher에서 지원하는 화면 설정을 편집합니다. 현재 대화창은 작품의 설정을 읽어 기본 배치에 적용합니다. 보조창 편집은 아직 런처에서 지원하지 않습니다.
 
-템플릿 개발자는 Classic 씬의 KedUICanvas에서 기본값을 관리합니다. OverlayLayer에는 확인, 저장 재시도, 해상도, 저장 관리, 이름 변경, 인물별 음성, 그림 확대, 후일담 창과 자동 저장 알림이 있습니다. KedUIHost의 Controls는 이 보조창과 알림을 참조합니다. 갤러리와 페이지별 버튼은 해당 페이지 프리팹에서 연결합니다.
+템플릿 개발자는 Classic 씬의 KedUICanvas에서 기본값을 관리합니다. OverlayLayer에는 확인, 저장 재시도, 해상도, 저장 관리, 이름 변경, 인물별 음성, 그림 확대, 후일담 창과 자동 저장 알림이 있습니다. 각 보조 화면의 프리팹과 스크립트는 `Assets/Classic/UI/Overlays/<화면 이름>`에 함께 있습니다. 해당 컴포넌트에서 버튼과 문구를 연결합니다. 갤러리와 페이지별 버튼은 해당 페이지 프리팹에서 연결합니다.
 
 - 보조창을 편집용으로 펼쳐 두어도 실행 시 닫히며 창 루트의 위치만 초기화됩니다. 카드와 버튼 배치는 유지됩니다.
 - 저장과 음성은 Rows, 갤러리는 Tiles의 순서와 개수로 페이지를 구성합니다. 행을 추가할 때는 원본을 복제한 뒤 참조도 새 항목으로 연결합니다.

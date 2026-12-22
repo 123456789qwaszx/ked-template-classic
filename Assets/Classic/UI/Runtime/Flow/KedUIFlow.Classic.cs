@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TMPro;
@@ -11,10 +12,10 @@ namespace Ked.Samples.UI
     // Classic에서만 쓰는 보조 조작부. 기존 UIPF의 화면과 각 페이지가 수명을 소유한다.
     public sealed partial class KedUIFlow
     {
-        internal ClassicControls Controls;
+        internal IReadOnlyDictionary<Type, ClassicOverlay> Overlays;
         internal bool English;
         private string T(string ko, string en) => English ? en : ko;
-        private GameObject _dialog;
+        private ClassicDialog _dialog;
         private GameObject _previousFocus;
         private CanvasGroup _underDialog;
         private bool _wasInteractable;
@@ -48,9 +49,15 @@ namespace Ked.Samples.UI
             if (start + size < total) Bind(next, T("다음", "Next"), () => turn(start + size));
         }
 
-        private void Dialog(ClassicControls.Dialog window, string title, Action cancel)
+        private TView Dialog<TView>(string title, Action cancel) where TView : ClassicDialog
         {
-            if (_dialog != null) CloseDialog();
+            if (_dialog != null)
+            {
+                if (_dialog is RetryDialog) _retry?.TrySetCanceled();
+                if (_dialog == _displayConfirmation) CancelDisplayChange();
+                CloseDialog();
+            }
+            var window = (TView)Overlays[typeof(TView)];
             _previousFocus = EventSystem.current?.currentSelectedGameObject;
             var below = _ui.TopPanel ?? _ui.CurrentRoot;
             if (below != null && below.TryGetComponent(out _underDialog))
@@ -58,10 +65,10 @@ namespace Ked.Samples.UI
                 _wasInteractable = _underDialog.interactable;
                 _underDialog.interactable = false;
             }
-            _dialog = window.root;
+            _dialog = window;
             _cancelDialog = cancel;
-            window.title.text = title;
-            _dialog.SetActive(true);
+            window.Open(title);
+            return window;
         }
 
         private void CloseDialog()
@@ -69,15 +76,14 @@ namespace Ked.Samples.UI
             _lastInputFrame = Time.frameCount;
             _cancelDialog = null;
             if (_dialog == null) return;
-            _dialog.SetActive(false);
-            if (_dialog == Controls.rename.root) Controls.rename.input.onSubmit.RemoveAllListeners();
-            if (_dialog == Controls.picture.root) Controls.picture.art.sprite = null;
+            var previousDialog = _dialog;
             _dialog = null;
+            previousDialog.Hide();
             if (_underDialog != null) _underDialog.interactable = _wasInteractable;
             _underDialog = null;
             var previous = _previousFocus;
             _previousFocus = null;
-            if (previous != null && previous.activeInHierarchy &&
+            if (!_disposed && previous != null && previous.activeInHierarchy &&
                 previous.TryGetComponent<Selectable>(out var control) && control.isActiveAndEnabled && control.IsInteractable())
                 EventSystem.current?.SetSelectedGameObject(previous);
         }
@@ -85,31 +91,30 @@ namespace Ked.Samples.UI
         private void Ask(string title, string body, string accept, Action action, Action cancel = null)
         {
             void Back() { CloseDialog(); cancel?.Invoke(); }
-            var view = Controls.question;
-            Dialog(view, title, Back);
-            view.body.text = body;
-            var back = Bind(view.back, T("취소", "Cancel"), Back);
-            Bind(view.accept, accept, () => { CloseDialog(); action(); });
-            back.Select();
+            Dialog<ConfirmDialog>(title, Back).Present(body, accept, Back, () =>
+            {
+                CloseDialog();
+                action();
+            });
         }
 
         public async Task WaitForSaveRetry(CancellationToken token)
         {
+            token.ThrowIfCancellationRequested();
+            _retry?.TrySetCanceled();
             var pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var view = Dialog<RetryDialog>(T("저장을 기다리고 있어요", "Save paused"), null);
             _retry = pending;
-            void Retry() { CloseDialog(); pending.TrySetResult(true); }
-            var view = Controls.retry;
-            Dialog(view, T("저장을 기다리고 있어요", "Save paused"), null);
-            view.body.text =
-                T("저장 공간과 폴더 권한을 확인한 뒤 다시 시도해 주세요. 마지막으로 저장한 기록은 그대로 있습니다.",
-                  "Check disk space and folder permissions, then retry. Your last save is safe.");
-            var retry = Bind(view.accept, T("다시 시도", "Retry"), Retry);
-            Bind(view.back, T("타이틀로", "Return to title"), () =>
+            view.Present(() =>
+            {
+                pending.TrySetResult(true);
+                CloseDialog();
+            }, () =>
             {
                 CloseDialog();
                 ReturnToTitle();
+                pending.TrySetCanceled();
             });
-            retry.Select();
             using (token.Register(() => pending.TrySetCanceled()))
             {
                 try { await pending.Task; }
@@ -118,7 +123,7 @@ namespace Ked.Samples.UI
                     if (_retry == pending)
                     {
                         _retry = null;
-                        if (!_disposed && _dialog == view.root) CloseDialog();
+                        if (!_disposed && _dialog == view) CloseDialog();
                     }
                 }
             }
@@ -127,10 +132,7 @@ namespace Ked.Samples.UI
         public void AutoSaveStatus(bool failed)
         {
             if (_disposed) return;
-            if (failed)
-                Controls.warning.message.text = T("자동 저장 실패 · 다음 대사에서 재시도합니다",
-                    "Autosave failed · retrying on the next line");
-            Controls.warning.root.SetActive(failed);
+            ((AutoSaveWarning)Overlays[typeof(AutoSaveWarning)]).Present(failed);
         }
 
         internal void TickClassic()

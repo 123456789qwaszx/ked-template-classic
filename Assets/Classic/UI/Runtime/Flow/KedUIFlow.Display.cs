@@ -29,7 +29,7 @@ namespace Ked.Samples.UI
             WatchDisplay();
         }
 
-        private GameObject _displayConfirmation;
+        private ClassicDialog _displayConfirmation;
 
         private void WatchDisplay()
         {
@@ -56,18 +56,11 @@ namespace Ked.Samples.UI
                 new Vector2Int(3840,2160) })
                 if (size.x <= screen.width && size.y <= screen.height - 48) sizes.Add(size);
 
-            var view = Controls.resolution;
-            Dialog(view, T("창 해상도 선택", "Window resolution"), CloseDialog);
-            foreach (var button in view.sizes) button.gameObject.SetActive(false);
-            for (int i = 0; i < System.Math.Min(sizes.Count, view.sizes.Length); i++)
-            {
-                var size = sizes[i];
-                Bind(view.sizes[i],
-                    $"{size.x} × {size.y}", () => { CloseDialog(); TryDisplay(size.x, size.y, false); });
-            }
-            Bind(view.native, T("전체 화면 · 모니터 기본값", "Fullscreen · native"),
-                () => { CloseDialog(); HandleWindowModeClicked(true); });
-            Bind(view.close, T("닫기", "Close"), CloseDialog).Select();
+            var view = Dialog<ResolutionDialog>(T("창 해상도 선택", "Window resolution"), CloseDialog);
+            view.Present(sizes,
+                size => { CloseDialog(); TryDisplay(size.x, size.y, false); },
+                () => { CloseDialog(); HandleWindowModeClicked(true); },
+                CloseDialog);
         }
 
         private void TryDisplay(int width, int height, bool fullscreen)

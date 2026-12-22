@@ -261,6 +261,7 @@ namespace Ked.Samples.UI
             _disposed = true;
             _configured = false;
             _retry?.TrySetCanceled();
+            if (_dialog != null) CloseDialog();
             CancelDisplayChange();
             ReleaseDialogue();
             _slotControls?.Dispose();

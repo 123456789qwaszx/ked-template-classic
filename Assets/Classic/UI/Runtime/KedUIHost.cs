@@ -30,7 +30,12 @@ namespace Ked.Samples.UI
         [Tooltip("새 대사창에 맞춘 연출 프리셋 DB. 대본의 surface_layout 키는 옛 DB와 같다.")]
         [SerializeField] private DialogueSurfaceLayoutPresetDBSO surfaceLayoutDb;
 
-        [SerializeField] private ClassicControls controls;
+        private static readonly Type[] RequiredOverlays =
+        {
+            typeof(ConfirmDialog), typeof(RetryDialog), typeof(ResolutionDialog), typeof(ArtworkDialog),
+            typeof(EpilogueDialog), typeof(SaveManagerDialog), typeof(RenameDialog), typeof(VoiceDialog),
+            typeof(AutoSaveWarning)
+        };
 
         private UIManager _ui;
         private Localizer _localizer;
@@ -61,7 +66,12 @@ namespace Ked.Samples.UI
             if (problems.Count > 0)
                 throw new InvalidOperationException("[Classic] KedUICanvas\n" + string.Join("\n", problems));
 
-            controls.Initialize();
+            var overlays = new Dictionary<Type, ClassicOverlay>();
+            foreach (var view in overlayLayer.GetComponentsInChildren<ClassicOverlay>(true))
+            {
+                view.Prepare(localeId == "en-US");
+                overlays.Add(view.GetType(), view);
+            }
             optionItemTemplate.gameObject.SetActive(false);
 
             UIContext context = new(themeId, localeId);
@@ -89,7 +99,7 @@ namespace Ked.Samples.UI
 
             Flow = new KedUIFlow(_ui, _localizer, PresentationOf)
             {
-                Controls = controls,
+                Overlays = overlays,
                 English = localeId == "en-US",
             };
 
@@ -132,9 +142,16 @@ namespace Ked.Samples.UI
             if (optionItemTemplate == null || !optionItemTemplate.transform.IsChildOf(transform))
                 problems.Add("KedUICanvas 아래의 선택지 원본을 연결하세요.");
 
-            if (controls == null || controls.saves.rows is not { Length: > 0 } ||
-                controls.voices.rows is not { Length: > 0 } || controls.resolution.sizes is not { Length: > 0 })
-                problems.Add("저장, 음성, 해상도 목록에 표시할 항목을 연결하세요.");
+            var registered = new HashSet<Type>();
+            foreach (var overlay in GetComponentsInChildren<ClassicOverlay>(true))
+            {
+                if (overlay.transform.parent != overlayLayer || !overlay.enabled)
+                    problems.Add($"{overlay.name}을 OverlayLayer 바로 아래에 연결하고 컴포넌트를 켜세요.");
+                if (!registered.Add(overlay.GetType())) problems.Add($"중복 보조 화면 {overlay.GetType().Name}");
+                if (!overlay.HasItems) problems.Add($"{overlay.name} 목록을 연결하세요.");
+            }
+            foreach (var required in RequiredOverlays)
+                if (!registered.Contains(required)) problems.Add($"보조 화면 누락 {required.Name}");
 
             var specs = new Dictionary<string, UIPresentationSpec>(StringComparer.Ordinal);
             for (int i = 0; i < presentations.Length; i++)

@@ -41,10 +41,8 @@ namespace Ked.Samples.UI
 
         private void OpenPicture(string key)
         {
-            var view = Controls.picture;
-            Dialog(view, PlaceName(key), CloseDialog);
-            view.art.sprite = ProjectPictures.Resolve(ProjectPictures.BackgroundsFolder, key);
-            Bind(view.close, T("닫기", "Close"), CloseDialog).Select();
+            var sprite = ProjectPictures.Resolve(ProjectPictures.BackgroundsFolder, key);
+            Dialog<ArtworkDialog>(PlaceName(key), CloseDialog).Present(sprite, CloseDialog);
         }
 
         private void Gallery(Component page, GalleryView grid, bool endings, int first = 0)
@@ -91,8 +89,6 @@ namespace Ked.Samples.UI
 
         private void Epilogue(string key, string title)
         {
-            var view = Controls.epilogue;
-            Dialog(view, title, CloseDialog);
             string text = T("이 장을 끝까지 읽었습니다.", "Chapter completed.");
             if (Library.Bazaar && key == "dune_bazaar_01")
             {
@@ -101,9 +97,7 @@ namespace Ked.Samples.UI
                 if (Library.Ended(key + "/alone")) versions.Add(Afterword(false));
                 if (versions.Count > 0) text = string.Join("\n\n", versions);
             }
-            view.body.text = text;
-            view.credit.text = Library.Title + "\nKED Classic    ·    Noto Sans KR";
-            Bind(view.close, T("닫기", "Close"), CloseDialog).Select();
+            Dialog<EpilogueDialog>(title, CloseDialog).Present(text, Library.Title, CloseDialog);
         }
     }
 }

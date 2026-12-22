@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Ked.Samples.UI
 {
@@ -59,26 +57,18 @@ namespace Ked.Samples.UI
 
         private void OpenVoices(int first)
         {
-            void Back() { _audio.Voice.Stop(); CloseDialog(); }
-            var view = Controls.voices;
-            Dialog(view, T("인물별 음성", "Character voices"), Back);
-            foreach (var line in view.rows) line.root.SetActive(false);
             var rows = Voices();
-            for (int i = first; i < Math.Min(rows.Count, first + view.rows.Length); i++)
+            var view = Dialog<VoiceDialog>(T("인물별 음성", "Character voices"), CloseDialog);
+            view.Present(first, rows.Count, OpenVoices, CloseDialog, () => _audio.Voice.Stop());
+            for (int i = first; i < Math.Min(rows.Count, first + view.PageSize); i++)
             {
                 var speaker = rows[i];
-                var line = view.rows[i - first];
-                line.root.SetActive(true);
-                line.speaker.text = speaker.Name;
+                int index = i - first;
                 if (!SettingsValues.CharacterVoices.TryGetValue(speaker.Id, out var row))
                     SettingsValues.CharacterVoices[speaker.Id] = row = new KedSettings.CharacterVoice();
-                string Caption() => row.On ? T("소리 켜짐", "On") : T("음소거", "Muted");
-                var amount = line.volume;
-                var toggle = line.toggle;
                 void Refresh()
                 {
-                    amount.text = Mathf.RoundToInt(row.Volume * 100) + "%";
-                    toggle.GetComponentInChildren<TMP_Text>().text = Caption();
+                    view.SetVolume(index, row.Volume, row.On);
                     _audio.Voice.RefreshVolume();
                 }
                 void Step(float increment)
@@ -87,15 +77,12 @@ namespace Ked.Samples.UI
                     SettingsValues.Store();
                     Refresh();
                 }
-                Bind(line.minus, "−", () => Step(-.1f));
-                Bind(line.plus, "+", () => Step(.1f));
-                Bind(line.toggle, Caption(), () =>
+                view.SetRow(index, speaker.Name, Step, () =>
                 {
                     _settings.SetCharacterVoiceOn(speaker.Id, !row.On);
                     SettingsValues.Store();
                     Refresh();
-                });
-                Bind(line.listen, T("미리 듣기", "Listen"), () =>
+                }, () =>
                 {
                     var clip = ProjectSounds.Resolve(speaker.Sample);
                     if (clip == null) return;
@@ -104,12 +91,6 @@ namespace Ked.Samples.UI
                 });
                 Refresh();
             }
-            PageButtons(view.prev, view.next, first, view.rows.Length, rows.Count, start =>
-            {
-                Back();
-                OpenVoices(start);
-            });
-            Bind(view.close, T("닫기", "Close"), Back).Select();
         }
     }
 }

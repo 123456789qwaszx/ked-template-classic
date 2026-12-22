@@ -12,7 +12,7 @@ public sealed class ClassicScreenBrowser : EditorWindow
     private string _query = "";
     private Vector2 _scroll;
     private KedUIHost _host;
-    private List<UIBase> _views;
+    private List<MonoBehaviour> _views;
     private readonly List<string> _errors = new();
     private bool _dirty = true;
 
@@ -65,7 +65,8 @@ public sealed class ClassicScreenBrowser : EditorWindow
             _errors.Clear();
             var hosts = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<KedUIHost>(true)).ToArray();
             _host = hosts.Length == 1 ? hosts[0] : null;
-            _views = _host != null ? _host.CheckScreens(_errors) : null;
+            _views = _host == null ? null : _host.CheckScreens(_errors).Cast<MonoBehaviour>()
+                .Concat(_host.GetComponentsInChildren<ClassicOverlay>(true)).ToList();
         }
 
         using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
@@ -94,12 +95,12 @@ public sealed class ClassicScreenBrowser : EditorWindow
         foreach (var view in _views)
         {
             if (view == null) continue;
-            string key = UIViewKey.Of(view);
-            string role = view is IUIRoot ? "Root" : view is IUIPanel ? "Panel" : view is IUIPage ? "Page" : "Overlay";
+            string key = view is UIBase screen ? UIViewKey.Of(screen) : view.GetType().Name;
+            string role = view is ClassicOverlay ? "보조창" : view is IUIRoot ? "Root" : view is IUIPanel ? "Panel" : view is IUIPage ? "Page" : "Overlay";
             if ($"{role} {key} {view.name} {view.GetType().Name}".IndexOf(_query.Trim(), StringComparison.OrdinalIgnoreCase) < 0)
                 continue;
             shown++;
-            var spec = _host.Presentations.FirstOrDefault(p => p != null && p.presentationId == key);
+            var spec = view is ClassicOverlay ? null : _host.Presentations.FirstOrDefault(p => p != null && p.presentationId == key);
             using var row = new EditorGUILayout.HorizontalScope(EditorStyles.helpBox);
             using (new EditorGUILayout.VerticalScope())
             {
@@ -115,7 +116,7 @@ public sealed class ClassicScreenBrowser : EditorWindow
                     GUIUtility.ExitGUI();
                 }
             using (new EditorGUI.DisabledScope(spec == null))
-                if (GUILayout.Button(spec != null ? "Presentation" : "연결 누락", GUILayout.Width(94)))
+                if (GUILayout.Button(view is ClassicOverlay ? "보조 UI" : spec != null ? "Presentation" : "연결 누락", GUILayout.Width(94)))
                 {
                     Selection.activeObject = spec;
                     EditorGUIUtility.PingObject(spec);

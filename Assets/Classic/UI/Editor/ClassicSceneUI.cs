@@ -43,7 +43,19 @@ public static class ClassicSceneUI
             using var game = new SerializedObject(games[0]);
             if (game.FindProperty("_kedUI").objectReferenceValue != host)
                 problems.Add("ClassicBootstrap의 UI 참조가 KedUIHost와 일치하지 않습니다.");
-            CheckFields(host, "controls", problems);
+            var overlays = host.GetComponentsInChildren<ClassicOverlay>(true);
+            foreach (var overlay in overlays)
+            {
+                CheckPrefab(overlay, problems);
+                using var data = new SerializedObject(overlay);
+                var field = data.GetIterator();
+                bool enter = true;
+                while (field.NextVisible(enter))
+                {
+                    enter = false;
+                    if (field.name != "m_Script") CheckFields(overlay, field.name, problems);
+                }
+            }
             var screens = host.CheckScreens(problems);
             foreach (var view in screens)
             {
@@ -78,7 +90,7 @@ public static class ClassicSceneUI
             }
 
             int refs = UIScreenValidation.CheckRefs(host.gameObject, problems, true);
-            report = UIScreenValidation.Report("[Classic]", $"화면 {screens.Count}개, 참조 검사 {refs}개", problems);
+            report = UIScreenValidation.Report("[Classic]", $"화면 {screens.Count}개, 보조 화면 {overlays.Length}개, 참조 검사 {refs}개", problems);
             return problems.Count == 0;
         }
         finally
@@ -87,12 +99,15 @@ public static class ClassicSceneUI
         }
     }
 
-    private static void CheckPrefab(UIBase view, List<string> problems)
+    private static void CheckPrefab(MonoBehaviour view, List<string> problems)
     {
         var source = PrefabUtility.GetCorrespondingObjectFromOriginalSource(view.gameObject);
         var scriptPath = AssetDatabase.GetAssetPath(MonoScript.FromMonoBehaviour(view));
         string expected = System.IO.Path.GetDirectoryName(scriptPath).Replace('\\', '/');
-        expected = expected.Substring(0, expected.LastIndexOf('/')) + "/Prefabs/" + view.GetType().Name + ".prefab";
+        if (view is ClassicOverlay)
+            expected = expected + "/" + view.GetType().Name + ".prefab";
+        else
+            expected = expected.Substring(0, expected.LastIndexOf('/')) + "/Prefabs/" + view.GetType().Name + ".prefab";
         if (source == null || AssetDatabase.GetAssetPath(source) != expected)
         {
             problems.Add($"{view.name}의 원본 프리팹을 확인하세요. {expected}");
@@ -103,9 +118,9 @@ public static class ClassicSceneUI
         if (PrefabUtility.GetOutermostPrefabInstanceRoot(view.gameObject) != view.gameObject) return;
         foreach (var change in PrefabUtility.GetPropertyModifications(view.gameObject) ?? System.Array.Empty<PropertyModification>())
         {
-            if (change.target is GameObject go && change.propertyPath == "m_IsActive" && go.GetComponent<UIBase>() != null)
+            if (change.target is GameObject go && change.propertyPath == "m_IsActive" && (go.GetComponent<UIBase>() != null || go.GetComponent<ClassicOverlay>() != null))
                 continue;
-            if (change.target is RectTransform rect && rect.GetComponent<UIBase>() != null &&
+            if (change.target is RectTransform rect && (rect.GetComponent<UIBase>() != null || rect.GetComponent<ClassicOverlay>() != null) &&
                 (change.propertyPath.StartsWith("m_AnchoredPosition.") || PrefabUtility.IsDefaultOverride(change)))
                 continue;
             Debug.LogWarning($"[Classic] {view.name}에 씬 변경이 있습니다. 원본에 반영할 항목은 Overrides에서 Apply하세요. {change.propertyPath}", view);

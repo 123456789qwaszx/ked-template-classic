@@ -90,16 +90,29 @@ if 'Ked.PlayScreen' not in keys:
     raise ValueError('PlayScreen is missing')
 print(f'Checked {len(keys)} local screen bindings')
 
-# Auxiliary controls are local scene references, not asset GUIDs.
-controls = re.findall(r'^  controls:\n((?:    .+\n)+)', scene, re.M)
-if len(controls) != 1:
-    raise ValueError('Expected one Classic controls block')
-targets = re.findall(r'\{fileID: (-?\d+)\}', controls[0])
-ids = set(re.findall(r'^--- !u!\d+ &(-?\d+)', scene, re.M))
-if not targets or len(set(targets)) != len(targets) or not set(targets).issubset(ids):
-    raise ValueError('Missing or duplicate Classic control reference')
-for group in ('question', 'retry', 'resolution', 'picture', 'epilogue', 'saves', 'rename',
-              'voices', 'warning'):
-    if not re.search(r'^    ' + group + r':\n      root: \{fileID: -?\d+\}', controls[0], re.M):
-        raise ValueError(f'Missing Classic control group: {group}')
-print(f'Checked {len(targets)} auxiliary control references')
+# The overlays remain outside the UIPF panel stack. Only the root instance lives in the scene.
+overlays = assets / 'Classic/UI/Overlays'
+expected = {'ConfirmDialog', 'RetryDialog', 'ResolutionDialog', 'ArtworkDialog',
+            'EpilogueDialog', 'SaveManagerDialog', 'RenameDialog', 'VoiceDialog', 'AutoSaveWarning'}
+if re.search(r'^  controls:', hosts[0], re.M):
+    raise ValueError('Legacy Classic controls are still serialized in the scene')
+for name in sorted(expected):
+    prefab = overlays / name / (name + '.prefab')
+    script = prefab.with_suffix('.cs')
+    source = 'm_SourcePrefab: {fileID: 100100000, guid: ' + guid(prefab)
+    entries = [doc for doc in docs if source in doc]
+    if len(entries) != 1 or 'm_TransformParent: {fileID: ' + layer('overlayLayer') + '}' not in entries[0]:
+        raise ValueError(f'Expected one {name} on OverlayLayer')
+    body = prefab.read_text(encoding='utf-8')
+    tag = 'm_Script: {fileID: 11500000, guid: ' + guid(script)
+    views = [doc for doc in re.split(r'(?=^--- !u!)', body, flags=re.M) if tag in doc]
+    if len(views) != 1 or tag in scene:
+        raise ValueError(f'Expected one local view on {name}')
+    local = set(re.findall(r'^--- !u!\d+ &(-?\d+)', body, re.M))
+    fields = views[0].split('  m_EditorClassIdentifier:', 1)[1]
+    targets = re.findall(r'\{fileID: (-?\d+)\}', fields)
+    if not targets or len(set(targets)) != len(targets) or not set(targets).issubset(local):
+        raise ValueError(f'Invalid overlay references on {name}')
+    if re.search(r'^  (rows|sizes): \[\]', fields, re.M):
+        raise ValueError(f'Empty overlay list on {name}')
+print(f'Checked {len(expected)} local overlay prefabs')

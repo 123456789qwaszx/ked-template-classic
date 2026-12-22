@@ -8,7 +8,7 @@
 | Hierarchy의 `[StageCanvas]` | 인물과 배경, 화면 효과가 놓이는 무대 |
 | `KedUICanvas/RootLayer` | TitleScreen, PlayScreen 프리팹 인스턴스 |
 | `KedUICanvas/PanelLayer` | 메뉴와 패널, 각 패널의 하위 페이지 |
-| `KedUICanvas/OverlayLayer` | 실행 중 표시하는 오버레이 |
+| `KedUICanvas/OverlayLayer` | UI/Overlays의 보조창 8개와 자동 저장 알림 프리팹 |
 | `KedUICanvas/KedOptionItem` | 선택지 개수에 맞춰 복제하는 비활성 원본 |
 | `UI/Screens/<화면>/Presentation` | 화면별 Presentation과 울트라와이드 레이아웃 패치 |
 | `UI/Fonts`, `UI/Texts` | 글꼴 묶음과 언어별 UI 문구 |
