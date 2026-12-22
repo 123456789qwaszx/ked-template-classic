@@ -15,6 +15,7 @@ namespace Ked.Samples.UI
         internal int? Bottom { get; private set; }
         internal int? Size { get; private set; }
         internal byte[] Image { get; private set; }
+        internal string ImageKey { get; private set; }
         internal string Property { get; private set; }
         internal string Reason { get; private set; }
         private long _imageStamp;
@@ -34,6 +35,7 @@ namespace Ked.Samples.UI
             Property = property;
             Reason = reason;
             Image = null;
+            ImageKey = null;
         }
 
         private static string Hash(byte[] data)
@@ -142,6 +144,7 @@ namespace Ked.Samples.UI
                 if ((string)image != "game/ui/images/" + Hash(png) + ".png")
                     throw new InvalidDataException("PNG SHA-256 mismatch");
                 value.Image = png;
+                value.ImageKey = (string)image;
             }
             catch (InvalidDataException e) { value.Reject(field, e.Message.StartsWith("PNG") || e.Message.StartsWith("Expected") ||
                 e.Message.StartsWith("Unsupported") || e.Message.StartsWith("Linked") || e.Message.StartsWith("File exceeds")

@@ -96,15 +96,24 @@ public static class PlayerPackager
             throw new InvalidDataException(message);
         Debug.Log(message);
         string exe = Path.Combine(target, "KedPlayer.exe");
+        bool capture = Environment.GetEnvironmentVariable("KED_CAPTURE_TEST") == "1";
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = scenes, locationPathName = exe,
-            extraScriptingDefines = Environment.GetEnvironmentVariable("KED_CAPTURE_TEST") == "1"
-                ? new[] { "KED_CLASSIC_QA" } : Array.Empty<string>(),
+            extraScriptingDefines = capture ? new[] { "KED_CLASSIC_QA" } : Array.Empty<string>(),
             target = BuildTarget.StandaloneWindows64, options = BuildOptions.None
         });
         if (report.summary.result != BuildResult.Succeeded || report.summary.totalErrors != 0 || !File.Exists(exe))
             throw new InvalidOperationException($"Windows 빌드 실패 ({report.summary.result})");
+        // 검수 빌드에서만 기본 대화창과 구별되는 실제 PNG를 별도 파일로 제공한다.
+        if (capture)
+        {
+            var kit = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(
+                "Packages/com.ked.novel-ui/Screens/Play/Sprites/choice_normal.png");
+            if (kit == null) throw new InvalidDataException("Missing Ked.NovelUI");
+            File.Copy(Path.Combine(kit.resolvedPath, "Screens/Play/Sprites/choice_normal.png"),
+                Path.Combine(target, "dialogue-qa.png"));
+        }
         Debug.Log($"KED_BUILD_OK {PlayerSettings.bundleVersion} {string.Join(",", scenes)}");
     }
 

@@ -100,9 +100,23 @@ dotnet run --project tests/SaveLifecycle -c Release
 
 ## GE03 · Classic 0.7.1
 
-Launcher dev `b110bb6`과 편집 세대 1을 사용합니다. `Editor/dialogue.json`은 설치본의 대화 편집 명세입니다. 작품 루트의 `game/ui/overrides.json`만 읽으며 배포 실행에서는 시작할 때 한 번, 작업 중에는 포커스 복귀와 변경 시 확인합니다. 개인 설정·진행 저장과 독립적입니다.
+Launcher `219d4a1`과 편집 세대 1을 사용합니다. `Editor/dialogue.json`은 설치본의 대화 편집 명세입니다. 작품 루트의 `game/ui/overrides.json`만 읽으며 배포 실행에서는 시작할 때 한 번, 작업 중에는 포커스 복귀와 변경 시 확인합니다. 개인 설정·진행 저장과 독립적입니다.
 
 - `dialogue.bottom`은 0~360, `size`는 16~60의 정수입니다. 시안 기준은 1600×900, 아래 여백 46, 본문 27입니다. 창이 없는 자막에는 적용하지 않습니다. 일반 창은 앵커에서 여백 차이만큼 이동합니다. 글자 배율은 한 번 곱하고 긴 줄은 기존 85% 하한과 스크롤을 따릅니다.
 - `image`는 작품 상대 경로 `game/ui/images/<소문자 SHA-256>.png`입니다. 최대 8 MiB, 4096×2048, 8비트 RGB/RGBA 단일 비인터레이스 PNG를 늘려 표시합니다. 키 제거로 상속하며 실패하면 세 속성 모두 직전 상태를 유지합니다.
 - `design`은 원문 지문에 귀속됩니다. 해석 성공 후 pending, 대사 표면의 렌더링 확인 후 displayed, 실패 시 rejected와 속성·사유가 옵니다. 원문 자체를 안전하게 읽을 수 없으면 로컬 경고를 남기고 지문을 추정하지 않습니다. 대사 편집은 타자기 완료 후에만 가능합니다.
-- `dotnet test tests/PlayerRuntime -c Release`로 공통 판독과 스탯·조건을 검사합니다. 형제 폴더의 ked-launcher를 `b110bb6`으로 준비한 경우 .NET 10에서 `dotnet run --project tests/LauncherInterop -c Release -- fixture-reports.json`으로 실제 송수신기를 연결합니다. 이 시험의 장면과 렌더 완료 신호는 시험 입력입니다. 실화면 검사는 공통 패키지 `scripts/TEMPLATE-BUILD.md`를 따릅니다.
+- `dotnet test tests/PlayerRuntime -c Release`로 공통 판독과 스탯·조건을 검사합니다. 형제 폴더의 ked-launcher를 `219d4a1`로 준비한 경우 .NET 10에서 `dotnet run --project tests/LauncherInterop -c Release -- fixture-reports.json`으로 실제 송수신기를 연결합니다. 이 시험의 장면과 렌더 완료 신호는 시험 입력입니다. 실화면 검사는 공통 패키지 `scripts/TEMPLATE-BUILD.md`를 따릅니다.
+
+## GE07 · Windows 설치본과 대화창 검수
+
+위의 형제 패키지를 준비한 뒤 Classic 프로젝트를 닫는다. Git, Python 3.10 이상과 .NET 10 SDK가 필요하다. Windows에서는 유효한 Unity 6000.3.16f1 라이선스와 Windows Build Support, 2100×900 창을 표시할 수 있는 데스크톱을 사용한다.
+
+~~~powershell
+python scripts/build-windows.py --ge07
+~~~
+
+- Unity Hub 기본 경로가 다르면 --unity "Unity.exe의 절대 경로"를 추가한다. 매번 새 출력 폴더를 만들고 위치를 표시한다. 상위 경로는 --output으로 지정한다.
+- Launcher 219d4a1이 형제 저장소에 있으면 해당 커밋의 추적 파일을 임시 폴더에 푼다. 없으면 GitHub에서 그 커밋만 가져온다. 사용 중인 브랜치와 파일은 바꾸지 않는다. 이 소스에서 TemplateCheck와 KedStart를 빌드하므로 별도 도구 ZIP을 복사할 필요가 없다.
+- --ge07 --check는 소스, TCP 송수신과 검수 도구 빌드까지 실행한다. fixture-reports.json의 화면 완료와 장면은 시험 입력이다. 이 단계의 ge07.json에는 source-only를 기록한다.
+- 전체 실행은 검수 전용 작품에 슬롯을 만든 뒤 동일한 대사에서 PNG와 여백 104, 본문 36을 적용한다. 손상된 PNG와 새 수치를 함께 거절하고, 같은 파일을 복구한 다음 본문만 복원하고 전체를 복원한다. 기존 슬롯의 파일명과 내용 지문, 불러온 대사를 확인한다. 실제 Studio 보고에서 배경, BGM, 마루 슬롯, 카메라, 신뢰도와 조건을 대조한다.
+- 검사를 모두 통과하면 ge07.json에 windows-capture-passed를 기록하고 templates 아래에 설치 ZIP과 ked-template.sha256을 둔다. inspection/qa에는 캡처와 세션 정보를 제거한 studioHome.reports.json이 있다. 저장 폴더와 원본 로그는 공유하지 않는다. 제작 도구 없는 Windows PC에서의 배포본 실행은 별도 검수한다.

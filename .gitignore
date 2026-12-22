@@ -114,3 +114,6 @@ tests/**/obj/
 
 # Claude Code의 개인 설정 — 기계마다 다르다
 .claude/settings.local.json
+
+# 로컬 빌드 스크립트의 Python 캐시
+scripts/__pycache__/

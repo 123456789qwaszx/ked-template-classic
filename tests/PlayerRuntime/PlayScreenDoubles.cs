@@ -31,6 +31,7 @@ namespace Ked.Samples.UI
         public void Restore() => RestoreClicked?.Invoke();
         public void Fold() => FoldClicked?.Invoke();
 
+        public PlayDialogueBox Dialogue = new();
         public bool IsHudHidden, Folded;
         public string Label;
         public int Markers;

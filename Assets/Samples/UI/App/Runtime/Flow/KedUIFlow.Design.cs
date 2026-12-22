@@ -69,13 +69,15 @@ namespace Ked.Samples.UI
                 Debug.LogWarning($"[Dialogue] {next.Property} · {next.Reason}");
                 return;
             }
+            // 파일과 내용 지문을 모두 검사한 뒤에만 직전 그림을 재사용한다.
+            bool reuse = _dialogueSprite != null && next.ImageKey != null && next.ImageKey == _accepted?.ImageKey;
             Texture2D texture = null;
-            Sprite candidate = null;
+            Sprite candidate = reuse ? _dialogueSprite : null;
             var box = _playScreen.Dialogue;
             bool binding = false;
             try
             {
-                if (next.Image != null)
+                if (!reuse && next.Image != null)
                 {
                     texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
                     if (!texture.LoadImage(next.Image, true)) throw new InvalidOperationException();
@@ -93,14 +95,14 @@ namespace Ked.Samples.UI
                     try { box.ApplyProjectDialogue(_dialogueSprite, _accepted?.Bottom, _accepted?.Size); }
                     catch (Exception) { _boundBox = null; }
                 }
-                if (candidate != null) Object.Destroy(candidate);
+                if (!reuse && candidate != null) Object.Destroy(candidate);
                 if (texture != null) Object.Destroy(texture);
                 next.Reject(binding ? "dialogue" : "image",
                     binding ? "Dialogue surface binding failed" : "Unity PNG decode failed");
                 Debug.LogWarning($"[Dialogue] {next.Property} · {next.Reason}");
                 return;
             }
-            ReleaseDialogue();
+            if (!reuse) ReleaseDialogue();
             _boundBox = box;
             _dialogueSprite = candidate;
             _accepted = next;

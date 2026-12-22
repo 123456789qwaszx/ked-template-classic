@@ -18,7 +18,10 @@
           CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
     <None Update="GE03/**/*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Siblings)ked-presentation-runtime/Assets/Ked.NovelUI/Screens/Play/Sprites/choice_normal.png"
+          Link="dialogue-qa.png" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/DialogueDesign.cs" />
+    <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/KedUIFlow.Design.cs" />
     <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/DialoguePng.cs" />
     <Compile Include="../../Assets/Samples/UI/App/Runtime/Flow/ClassicLibrary.cs" />
     <Compile Include="$(Progression)/Runtime/Save/Persistence/AtomicFile.cs" />

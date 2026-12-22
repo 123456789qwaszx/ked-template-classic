@@ -5,7 +5,7 @@ using System.Collections.Generic;
 // Unity 실행 없이 시간과 요청을 검사하는 데 필요한 경계만 둔다.
 namespace UnityEngine
 {
-    public class Object { }
+    public class Object { public bool Destroyed; public static void Destroy(Object value) => value.Destroyed = true; }
     // 중첩 열거자를 첫 프레임 대기까지 돈다. 시험이 직접 프레임을 넘긴다.
     public sealed class Coroutine
     {

@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -64,26 +65,16 @@ namespace Ked.Samples.UI
                     }
                     yield return Shot("dialogue", () => InLine() && ShowingDialogue);
                     string line = _runtime.LineFlow.DisplayedLine.Line.Id;
-                    // 별도 검수 작품의 같은 줄에서 개인 설정과 진행은 그대로 두고 작품 값만 적용·복원한다.
-                    int width = Screen.width, height = Screen.height;
-                    string config = Path.Combine(_designRoot, "game", "ui", "overrides.json");
-                    Require(!File.Exists(config), "clean QA project");
-                    Directory.CreateDirectory(Path.GetDirectoryName(config));
-                    File.WriteAllText(config, "{\"formatVersion\":1,\"dialogue\":{\"bottom\":76,\"size\":32}}");
-                    bool Modified() => InLine() && _accepted?.Bottom == 76 && _accepted.Size == 32 &&
-                        ShowingDialogue && Mathf.Approximately(_boundBox.Root.anchoredPosition.y, 30);
-                    Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
-                    yield return Shot("dialogue-16x9", () => Modified() && Screen.width == 1600 && Screen.height == 900);
-                    Screen.SetResolution(2100, 900, FullScreenMode.Windowed);
-                    yield return Shot("dialogue-21x9", () => Modified() && Screen.width == 2100 && Screen.height == 900);
-                    File.Delete(config);
-                    Screen.SetResolution(width, height, FullScreenMode.Windowed);
-                    yield return Shot("dialogue-reset", () => InLine() && _requested == _accepted &&
-                        _accepted.Bottom == null && _accepted.Size == null && ShowingDialogue &&
-                        Mathf.Approximately(_boundBox.Root.anchoredPosition.y, 0));
-                    Require(_runtime.LineFlow.DisplayedLine.Line.Id == line, "unchanged line");
+                    // 검수용 저장을 먼저 만들고 같은 대사에서 수정·거절·복구 후 실제 슬롯을 다시 읽는다.
+                    yield return Wait(() => _saves.CanSave && InLine(), "ready to save");
                     Require(_saves.TryCreate(), "create slot");
                     Require(_saves.TryReadSlots(out var slots) && slots.Count == 1, "read slot");
+                    string slotId = slots[0].Id;
+                    string[] before = SlotDigests(folder);
+                    yield return CaptureDialogue(Shot, InLine);
+                    Require(_runtime.LineFlow.DisplayedLine.Line.Id == line, "unchanged line");
+                    Require(before.SequenceEqual(SlotDigests(folder)) && _saves.TryReadSlots(out slots) &&
+                        slots.Count == 1 && slots[0].Id == slotId, "unchanged slot");
                     OpenSave();
                     yield return Shot("save", () => _ui.TopPanel is RecordPanel);
                     ClosePanel();
@@ -142,8 +133,84 @@ namespace Ked.Samples.UI
             yield return Wait(() => _ui.TopPanel is ExtraPanel, "epilogues");
             Epilogue("dune_bazaar_01", ChapterName(_story.StartChapter));
             yield return Shot("epilogue", () => _dialog != null);
-            File.WriteAllText(Path.Combine(folder, "passed.txt"), "Classic: save, restore, both endings and extras");
+            File.WriteAllText(Path.Combine(folder, "passed.txt"), "Classic: 104/36, reject, repair, reset, unchanged slot, restore, both endings and extras");
             Application.Quit(0);
+        }
+
+        private static string Digest(byte[] bytes)
+        {
+            using var sha = SHA256.Create();
+            return BitConverter.ToString(sha.ComputeHash(bytes)).Replace("-", "").ToLowerInvariant();
+        }
+
+        private static string[] SlotDigests(string folder)
+        {
+            var root = Path.Combine(folder, "saves");
+            var files = Directory.GetFiles(Path.Combine(root, "save-slot-data"), "*.json");
+            if (files.Length == 0) throw new InvalidDataException("Missing QA slot");
+            return files.Append(Path.Combine(root, "save-slots.json")).OrderBy(p => p, StringComparer.Ordinal)
+                .Select(p => Path.GetFileName(p) + ":" + Digest(File.ReadAllBytes(p))).ToArray();
+        }
+
+        private IEnumerator CaptureDialogue(Func<string, Func<bool>, IEnumerator> shot, Func<bool> inLine)
+        {
+            int width = Screen.width, height = Screen.height;
+            var ui = Path.Combine(_designRoot, "game", "ui");
+            if (Directory.Exists(ui)) throw new InvalidDataException("Expected pristine QA project");
+            var png = File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(Application.dataPath), "dialogue-qa.png"));
+            string name = Digest(png) + ".png";
+            string image = Path.Combine(ui, "images", name);
+            string config = Path.Combine(ui, "overrides.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(image));
+            void Write(int bottom, int? size)
+            {
+                var props = new Newtonsoft.Json.Linq.JObject
+                {
+                    ["image"] = "game/ui/images/" + name, ["bottom"] = bottom
+                };
+                if (size.HasValue) props["size"] = size.Value;
+                var design = new Newtonsoft.Json.Linq.JObject { ["formatVersion"] = 1, ["dialogue"] = props };
+                File.WriteAllText(config, design.ToString());
+            }
+
+            float defaultSize = _boundBox.Line.fontSize;
+            float speakerSize = _boundBox.Name.fontSize;
+            bool Visible() => inLine() && ShowingDialogue && _dialogueSprite != null &&
+                _accepted.Bottom == 104 && Mathf.Approximately(_boundBox.Root.anchoredPosition.y, 58) &&
+                Mathf.Approximately(_boundBox.Name.fontSize, speakerSize);
+            bool Modified() => _requested == _accepted && Visible() && _accepted.Size == 36 &&
+                Mathf.Approximately(_boundBox.Line.fontSize, 36 * SettingsValues.TextScale);
+
+            File.WriteAllBytes(image, png);
+            Write(104, 36);
+            Screen.SetResolution(1600, 900, FullScreenMode.Windowed);
+            yield return shot("dialogue-16x9", () => Modified() && Screen.width == 1600 && Screen.height == 900);
+            Screen.SetResolution(2100, 900, FullScreenMode.Windowed);
+            yield return shot("dialogue-21x9", () => Modified() && Screen.width == 2100 && Screen.height == 900);
+
+            // 다른 수치도 함께 보낸다. 잘못된 그림이 섞이면 직전 정상 세트 전체를 유지해야 한다.
+            var previous = _accepted;
+            var sprite = _dialogueSprite;
+            File.WriteAllBytes(image, png.Take(png.Length - 12).ToArray());
+            Write(64, 32);
+            yield return shot("dialogue-rejected", () => _requested.Property == "image" &&
+                _requested.Bottom == 64 && _requested.Size == 32 && _accepted == previous &&
+                _dialogueSprite == sprite && Visible() && Mathf.Approximately(_boundBox.Line.fontSize, 36 * SettingsValues.TextScale));
+            // JSON을 다시 쓰지 않아도 같은 경로의 PNG 복구를 감지해야 한다.
+            File.WriteAllBytes(image, png);
+            yield return shot("dialogue-repaired", () => _requested == _accepted && ShowingDialogue &&
+                _accepted.Bottom == 64 && _accepted.Size == 32 && _dialogueSprite != null &&
+                Mathf.Approximately(_boundBox.Root.anchoredPosition.y, 18) &&
+                Mathf.Approximately(_boundBox.Line.fontSize, 32 * SettingsValues.TextScale));
+            Write(104, null);
+            yield return shot("dialogue-reset-size", () => _requested == _accepted && Visible() &&
+                _accepted.Size == null && Mathf.Approximately(_boundBox.Line.fontSize, defaultSize));
+            File.Delete(config);
+            Screen.SetResolution(width, height, FullScreenMode.Windowed);
+            yield return shot("dialogue-reset", () => inLine() && _requested == _accepted && ShowingDialogue &&
+                _dialogueSprite == null && _accepted.Bottom == null && _accepted.Size == null &&
+                Mathf.Approximately(_boundBox.Line.fontSize, defaultSize) &&
+                Mathf.Approximately(_boundBox.Root.anchoredPosition.y, 0));
         }
     }
 }
