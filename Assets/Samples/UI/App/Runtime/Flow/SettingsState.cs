@@ -104,21 +104,6 @@ namespace Ked.Samples.UI
             return true;
         }
 
-        // 배속 버튼의 다음 배속 — 끔 → 2 → 4 → 8 → 끔. 마지막 배속에서 누르면 false(끈다).
-        public bool TryNextSpeed(bool on, out float next)
-        {
-            int index = on ? _speedChoices.IndexOf(Values.SpeedUpMultiplier) + 1 : 0;
-
-            if (index >= _speedChoices.Count)
-            {
-                next = 0f;
-                return false;
-            }
-
-            next = _speedChoices[index];
-            return true;
-        }
-
         private static float Nearest(List<float> choices, float value)
         {
             float best = choices[0];

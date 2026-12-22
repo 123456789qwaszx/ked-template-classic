@@ -64,7 +64,7 @@ namespace Ked.Samples.UI
                         return;
 
                     CloseAllPanels();
-                    await _launcher.RequestReplayAsync();
+                    await _runtime.Host.RequestReplayAsync();
                     return;
                 }
 

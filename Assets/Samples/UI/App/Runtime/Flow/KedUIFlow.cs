@@ -30,9 +30,6 @@ namespace Ked.Samples.UI
         // 타이틀로 나가는 중(ExitAsync를 기다리는 동안). 정지와 되감기·메뉴가 겹치지 않게.
         private bool _exiting;
 
-        // UI가 재생 입력을 마지막으로 가진 프레임(IsPlaybackInputBlocked).
-        private int _uiInputFrame = -1;
-
         public KedUIFlow(
             UIManager ui,
             Localizer texts,
@@ -72,12 +69,10 @@ namespace Ked.Samples.UI
             _example = example;
             _hasResumePoint = hasResumePoint;
             _story = story;
-            _configured = true;
-
-            if (inputPoller != null)
-                inputPoller.InputBlocked = IsPlaybackInputBlocked;
 
             ConfigureSettings();
+            ConfigurePlay(inputPoller);
+            _configured = true;
         }
 
         // 이벤트가 없는 재생 상태(퀵메뉴 켜짐 · 다시 듣기 보이스)를 화면에 맞춘다.
@@ -86,7 +81,7 @@ namespace Ked.Samples.UI
             if (!_configured)
                 return;
 
-            RefreshQuickMenuModes();
+            _controls.RefreshModes();
             RefreshBacklogVoice();
         }
 
@@ -140,7 +135,7 @@ namespace Ked.Samples.UI
 
         private PlaybackFeatureController Features => _runtime?.Features;
 
-        private bool IsRunning => _launcher.IsRunning;
+        private bool IsRunning => _runtime?.Host?.IsRunning == true;
 
         private bool IsPlayRoot => _ui.CurrentRoot == _playScreen;
 
@@ -153,23 +148,6 @@ namespace Ked.Samples.UI
         }
 
         private string Text(string key) => KedUIUtil.Text(_texts, key);
-
-        #endregion
-
-        #region 입력 — 재생 폴러가 묻는다
-
-        // UI가 재생 입력을 가질 때: 재생 화면이 아니거나(타이틀), Panel이 있거나, UI를 숨겼거나, 나가는 중.
-        private bool UiOwnsInput => !IsPlayRoot || _ui.HasPanel || _playScreen.IsHudHidden || _exiting;
-
-        // 지금 갖거나 바로 앞 프레임까지 가졌으면 막는다 — UI에서 재생으로 넘긴 그 프레임의 키(타이틀에서 시작을 누른
-        // Space, 메뉴를 닫은 Enter)를 재생이 다시 읽지 않게. 폴러가 매 프레임 물으니 따로 맞출 곳이 없다.
-        private bool IsPlaybackInputBlocked()
-        {
-            if (UiOwnsInput)
-                _uiInputFrame = Time.frameCount;
-
-            return _uiInputFrame >= Time.frameCount - 1;
-        }
 
         #endregion
 
@@ -189,7 +167,7 @@ namespace Ked.Samples.UI
             {
                 case null:
                     if (IsPlayRoot && _playScreen.IsHudHidden)
-                        RestoreHud();
+                        _controls.RestoreHud();
                     break;
                 case NoticePanel:
                     HandleNoticeResolved();
@@ -262,6 +240,7 @@ namespace Ked.Samples.UI
         public void Dispose()
         {
             UnbindAll();
+            _controls?.Dispose();
         }
         
         #endregion

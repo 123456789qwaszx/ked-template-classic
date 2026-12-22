@@ -13,7 +13,7 @@ namespace Ked.Samples.UI
                 CloseAllPanels();
 
             if (_playScreen.IsHudHidden)
-                RestoreHud();
+                _controls.RestoreHud();
 
             _ui.PushPanel<EpisodeEndPanel>(Presentation<EpisodeEndPanel>(), panel =>
             {

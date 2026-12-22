@@ -22,7 +22,9 @@ Classic과 네 저장소(ked-command-executor, ked-progression-runtime, UIPresen
 
 ## 재생 화면 검사
 
-Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다. 실제 캔버스에 연결한 프리팹으로 대사창과 누적형 텍스트, 메신저와 이미지 조회 함수, 선택지의 잠금과 중복 제출을 확인합니다. 게임 진행, 저장, 퀵메뉴와 화면 전환은 Classic이 맡습니다.
+Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다. 실제 캔버스에 연결한 프리팹으로 대사창과 누적형 텍스트, 메신저와 이미지 조회 함수, 선택지의 잠금과 중복 제출을 확인합니다. 같은 테스트에서 퀵메뉴 접기와 HUD 숨기기·복원, 재진입 후 중복 구독 및 해제도 검사합니다.
+
+공통 `PlayScreenControls`가 진행, 자동, 배속, 한 줄 롤백, HUD, 입력 차단을 처리합니다. Classic은 배속 설정을 저장하고 챕터 이름과 타이틀 전환 상태를 제공하며 메뉴와 백로그를 엽니다. `dotnet test tests/PlayerRuntime -c Release`는 화면과 호스트 대역으로 조작 및 입력 시점을 검사합니다.
 
 ## 실행
 

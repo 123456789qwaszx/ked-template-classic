@@ -5,6 +5,7 @@ using NUnit.Framework;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace Ked.Classic.Tests
@@ -46,6 +47,42 @@ namespace Ked.Classic.Tests
         {
             if (_canvas != null)
                 Object.DestroyImmediate(_canvas);
+        }
+
+        [Test]
+        public void CommonControlsHandleClassicHudButtonsOnceAndDetachOnClose()
+        {
+            // 실제 캔버스의 버튼만 검사한다. 무대와 시나리오는 실행하지 않는다.
+            var layer = _canvas.transform;
+            var ui = new UIManager(layer, layer, null, null, overlayLayer: layer);
+            ui.Register(_screen);
+            var poller = _canvas.AddComponent<AdvanceInputPoller>();
+            var runtime = new PresentationRuntime(null, null, null, null, null, null, poller);
+            var buttons = _screen.GetComponentsInChildren<Button>(true);
+            void Click(PlayScreen.Refs key) => buttons.Single(b => b.name == key.ToString()).onClick.Invoke();
+            var bar = _screen.GetComponentsInChildren<RectTransform>(true)
+                .Single(t => t.name == nameof(PlayScreen.Refs.QuickBar));
+
+            using (var controls = new PlayScreenControls(ui, runtime, new PlaybackRuntimeState(), poller, new[] { 2f, 4f, 8f }))
+            {
+                controls.Present(true);
+                controls.Present(false);
+                Click(PlayScreen.Refs.QuickFold);
+                Assert.IsFalse(bar.gameObject.activeSelf);
+                Click(PlayScreen.Refs.QuickFold);
+                Assert.IsTrue(bar.gameObject.activeSelf);
+                Click(PlayScreen.Refs.Quick_hide_ui);
+                Assert.IsTrue(_screen.IsHudHidden);
+                controls.Present(false);
+                Assert.IsTrue(_screen.IsHudHidden);
+                Click(PlayScreen.Refs.RestoreArea);
+                Assert.IsFalse(_screen.IsHudHidden);
+                Assert.IsNotNull(poller.InputBlocked);
+            }
+
+            Click(PlayScreen.Refs.Quick_hide_ui);
+            Assert.IsFalse(_screen.IsHudHidden);
+            Assert.IsNull(poller.InputBlocked);
         }
 
         [Test]

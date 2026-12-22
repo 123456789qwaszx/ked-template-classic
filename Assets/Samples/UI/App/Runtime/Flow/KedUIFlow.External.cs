@@ -24,7 +24,7 @@ namespace Ked.Samples.UI
 
         // 메뉴를 닫거나 숨긴 HUD를 다시 열어야 하면 기존 GoTo를 따른다.
         public bool TrySeekPreview(string lineId, long us, Func<string, long, bool> seek) =>
-            _launcher != null && !UiOwnsInput && _launcher.TrySeekPreview(lineId, us, seek);
+            _launcher != null && !_controls.UiOwnsInput && _launcher.TrySeekPreview(lineId, us, seek);
 
         // 줄로 가기 · 이야기 고르기(툴의 요청 · 명령줄 — SampleBootstrap.Request.cs).
         // 열린 화면을 닫고 새 회차나 저장하지 않는 줄 미리 보기를 연다.
