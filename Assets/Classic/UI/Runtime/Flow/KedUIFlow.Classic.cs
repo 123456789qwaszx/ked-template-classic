@@ -165,14 +165,7 @@ namespace Ked.Samples.UI
             }
             if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.PageDown))
             {
-                var scroll = _playScreen.GetComponentInChildren<PlayLineScroll>();
-                if (scroll != null && scroll.IsOverflowing && scroll.TryGetComponent(out ScrollRect view) &&
-                    view.viewport != null && view.content != null)
-                {
-                    float step = view.viewport.rect.height / Mathf.Max(1, view.content.rect.height - view.viewport.rect.height);
-                    view.verticalNormalizedPosition = Mathf.Clamp01(view.verticalNormalizedPosition +
-                        (Input.GetKeyDown(KeyCode.PageUp) ? 1 : -1) * step * .8f);
-                }
+                _playScreen.TurnPage(Input.GetKeyDown(KeyCode.PageUp) ? -1 : 1);
             }
             else if (Input.GetKeyDown(KeyCode.L)) OpenBacklog();
             else if (Input.GetKeyDown(KeyCode.H)) _playScreen.SetHudHidden(true);

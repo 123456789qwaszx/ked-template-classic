@@ -113,12 +113,15 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
 
     public void OnSubmit(BaseEventData eventData)
     {
+        // Space는 읽기 전용이다. EventSystem Submit에도 매핑돼 있어도 선택하지 않는다.
+        if (Input.GetKey(KeyCode.Space) || Input.GetKeyDown(KeyCode.Space))
+            return;
         TrySubmit();
     }
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Left)
+        if (eventData.dragging || eventData.button != PointerEventData.InputButton.Left)
             return;
 
         TrySubmit();

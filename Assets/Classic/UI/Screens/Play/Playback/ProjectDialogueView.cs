@@ -30,6 +30,16 @@ namespace Ked.ProjectUI
         private bool _focused, _pendingAck;
         private double _nextRead, _nextFullRead;
 
+#if KED_CLASSIC_QA
+        // 검수 빌드에서는 프레임마다 실제로 적용된 대사창과 마지막 요청을 비교한다.
+        public bool IsShowing => ShowingDialogue;
+        public string DesignRoot => _designRoot;
+        public DialogueDesign Requested => _requested;
+        public DialogueDesign Accepted => _accepted;
+        public Sprite DialogueSprite => _dialogueSprite;
+        public PlayDialogueBox BoundBox => _boundBox;
+#endif
+
         public void WatchDialogue(string project, bool live)
         {
             _readingDesign = null;

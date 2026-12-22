@@ -202,7 +202,8 @@ namespace Ked.Samples.UI
                     View.Rect(Refs.StackRoot),
                     View.CanvasGroup(Refs.StackRoot),
                     View.Text(Refs.StackPrevious),
-                    View.Text(Refs.StackLine));
+                    View.Text(Refs.StackLine),
+                    View.Button(Refs.AdvanceArea)?.gameObject);
             }
 
             if (View.Rect(Refs.MessengerRoot) != null)
@@ -255,6 +256,7 @@ namespace Ked.Samples.UI
             // 대사·이름 크기는 레이아웃(연출 프리셋) × 사용자 글자 크기. 레이아웃을 따르는 글자라 Styled에 넣지 않고 여기서 곱한다.
             _dialogueBox?.RefreshProjectDialogue();
             _dialogueBox?.SetTextScale(theme.TextScale);
+            _stack?.SetTextScale(theme.TextScale);
         }
 
         public void Relocalize(Localizer localizer)
@@ -292,6 +294,8 @@ namespace Ked.Samples.UI
         {
             bool changed = hidden != _hudHidden;
             _hudHidden = hidden;
+            _dialogueBox?.Pages?.AllowInput(!hidden);
+            _stack?.Pages.AllowInput(!hidden);
 
             // 숨길 때 포커스(재생 쪽이 고른 선택지일 수 있다)를 기억했다가 다시 보일 때 돌려준다.
             if (changed && hidden)
@@ -341,7 +345,15 @@ namespace Ked.Samples.UI
             RedrawChapterTag();
         }
 
-        public void SetNextMarkerVisible(bool visible) => _dialogueBox?.SetNextMarkerVisible(visible);
+        internal PlayLineScroll ReadingPages => _stack?.Pages.IsShown == true ? _stack.Pages : _dialogueBox?.Pages;
+
+        public bool TurnPage(int direction) => ReadingPages?.Turn(direction) == true;
+
+        public void SetNextMarkerVisible(bool visible)
+        {
+            _dialogueBox?.SetNextMarkerVisible(visible && _stack?.Pages.IsShown != true);
+            _stack?.Pages.SetCompleted(visible && _stack.Pages.IsShown);
+        }
 
         public void SetDialogueOpacity(float opacity) => _dialogueBox?.SetOpacity(opacity);
 

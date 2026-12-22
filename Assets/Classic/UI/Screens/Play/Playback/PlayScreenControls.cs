@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 namespace Ked.Samples.UI
@@ -8,7 +10,7 @@ namespace Ked.Samples.UI
     /// 한 UIManager에 등록한 PlayScreen과 재생 런타임을 잇는다.
     /// 입력 차단은 타이틀에서도 유지하고 버튼과 줄 알림은 화면이 열려 있을 때만 받는다.
     /// </summary>
-    public sealed class PlayScreenControls : IDisposable
+    public sealed class PlayScreenControls : IDisposable, ILineRevealHandler
     {
         private readonly UIManager _ui;
         private readonly PlayScreen _screen;
@@ -21,13 +23,18 @@ namespace Ked.Samples.UI
         private bool _disposed;
         private bool _quickFolded;
         private int _uiInputFrame = -1;
+        private int _readFrame = -1;
+        private readonly EllipsisBreathTypewriter _typewriter;
+        private LinePresentationContext _typing;
+        private PlayLineScroll _pages;
 
         public Func<string> ChapterLabel { get; set; }
         public Func<bool> IsTransitioning { get; set; }
         public Action<float> SaveSpeed { get; set; }
 
         public PlayScreenControls(UIManager ui, PresentationRuntime runtime, PlaybackRuntimeState state,
-            AdvanceInputPoller poller, IReadOnlyList<float> speedChoices)
+            AdvanceInputPoller poller, IReadOnlyList<float> speedChoices,
+            EllipsisBreathTypewriter typewriter)
         {
             _ui = ui ?? throw new ArgumentNullException(nameof(ui));
             _screen = ui.GetUI<PlayScreen>();
@@ -37,6 +44,10 @@ namespace Ked.Samples.UI
             _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
             _state = state ?? throw new ArgumentNullException(nameof(state));
             _speedChoices = speedChoices ?? throw new ArgumentNullException(nameof(speedChoices));
+            _typewriter = typewriter ?? throw new ArgumentNullException(nameof(typewriter));
+            // 다음 면의 첫 앵커보다 먼저 대기한다. 줄 완료·자동 진행·읽음 기록은 마지막 면 뒤에 한 번만 온다.
+            _typewriter.RevealHandlers.Insert(0, this);
+            _runtime.LineFlow.LineEntering += OnLineEntering;
             _poller = poller;
             if (_poller != null)
             {
@@ -56,7 +67,21 @@ namespace Ked.Samples.UI
                 _uiInputFrame = Time.frameCount;
 
             // 메뉴를 닫은 Enter와 타이틀에서 누른 Space가 대사까지 넘기지 않게 한다.
-            return _uiInputFrame >= Time.frameCount - 1;
+            if (_uiInputFrame >= Time.frameCount - 1 || _screen.Options.IsShowing) return true;
+            if (!_bound) return false;
+            if (_readFrame == Time.frameCount) return true;
+
+            if (Input.GetKeyDown(KeyCode.Space))
+            {
+                _readFrame = Time.frameCount;
+                return ReadMore();
+            }
+            // 이전 면을 다시 읽으면 독자 Auto만 끈다. 일반 대사의 되감기·배속·스킵 키는 계속 받는다.
+            var displayed = _runtime.LineFlow.DisplayedLine;
+            if (displayed == null || _screen.ReadingPages?.MoreBelow != true || SkipPages) return false;
+            if (_state.IsAutoMode) _runtime.Features.ToggleAuto();
+            // #auto는 독자 Auto와 독립적으로 Poller.Tick에서 실행된다.
+            return displayed.AdvanceMode == LineAdvanceMode.AutoWhenShown;
         }
 
         /// <summary>Root 표시 직후 호출. 같은 화면에 재진입하는 되감기·장면 전환은 HUD 상태를 보존한다.</summary>
@@ -108,12 +133,69 @@ namespace Ked.Samples.UI
                 return;
 
             Unbind();
+            _runtime.LineFlow.LineEntering -= OnLineEntering;
+            _typewriter.RevealHandlers.Remove(this);
+            _typing = null;
             if (_poller != null && _poller.InputBlocked == IsInputBlocked)
                 _poller.InputBlocked = _previousBlock;
             _disposed = true;
         }
 
-        private void Advance() => _runtime.AdvanceDispatcher?.DispatchAdvance();
+        private void OnLineEntering(EpisodeLine line, bool normal)
+        {
+            _typing = null;
+            _pages = null;
+            _screen.Stack?.ObserveLine(line.Tags);
+            _screen.SetNextMarkerVisible(false);
+        }
+
+        void ILineRevealHandler.OnLineDisplayBegin()
+        {
+            _typing = _runtime.LineFlow.StudioLine;
+            _pages = _typing?.LineText == null ? null :
+                _typing.LineText == _screen.Dialogue.Line ? _screen.Dialogue.Pages :
+                _typing.LineText == _screen.Stack?.Line ? _screen.Stack.Pages : null;
+        }
+
+        Awaitable ILineRevealHandler.OnCharacterWillAppear(int index, CancellationToken token)
+        {
+            if (!_bound || _pages == null || !_pages.IsOverflowing || SkipPages || !_pages.WaitBefore(index))
+                return AwaitableTasks.Completed;
+            return WaitForPage(_typing, _pages, index, token);
+        }
+
+        private bool SkipPages => _state.IsRapidSkipMode || _runtime.Features.SkippingEpisode || _state.IsTimePreview;
+
+        private async Awaitable WaitForPage(LinePresentationContext line, PlayLineScroll pages, int index,
+            CancellationToken token)
+        {
+            try
+            {
+                while (_bound && ReferenceEquals(line, _typing) && line.Run.IsValid &&
+                       line.IsAbandoned?.Invoke() != true && !SkipPages && pages.WaitBefore(index))
+                    await Awaitable.NextFrameAsync(token);
+            }
+            finally
+            {
+                if (ReferenceEquals(line, _typing) && pages != null) pages.ClearWait();
+            }
+        }
+
+        void ILineRevealHandler.OnLineDisplayComplete() { }
+
+        private bool ReadMore()
+        {
+            if (_state.IsAutoMode) _runtime.Features.ToggleAuto();
+            return _screen.TurnPage(1);
+        }
+
+        private void Advance()
+        {
+            if (!_bound || UiOwnsInput || _screen.Options.IsShowing || _state.IsTimePreview ||
+                BlockLocalInput?.Invoke() == true || _readFrame == Time.frameCount) return;
+            _readFrame = Time.frameCount;
+            if (!ReadMore()) _runtime.AdvanceDispatcher?.DispatchAdvance();
+        }
         private void ToggleAuto() => _runtime.Features?.ToggleAuto();
         private void HideHud() => _screen.SetHudHidden(true);
         public void RestoreHud() => _screen.SetHudHidden(false);
@@ -182,8 +264,13 @@ namespace Ked.Samples.UI
         // 키보드로 바뀐 자동·배속 상태도 버튼에 반영한다.
         public void RefreshModes()
         {
-            if (_bound && _ui.CurrentRoot == _screen)
-                _screen.SetModes(_state.IsAutoMode, _state.IsSpeedUpMode, _state.PlaybackSettings.speedupModeMultiplier);
+            if (!_bound || _ui.CurrentRoot != _screen) return;
+            bool allowInput = !UiOwnsInput && !_screen.Options.IsShowing && BlockLocalInput?.Invoke() != true;
+            _screen.Dialogue.Pages?.AllowInput(allowInput);
+            _screen.Stack?.Pages.AllowInput(allowInput);
+            _screen.Dialogue.Pages?.RefreshSize();
+            _screen.Stack?.RefreshSize();
+            _screen.SetModes(_state.IsAutoMode, _state.IsSpeedUpMode, _state.PlaybackSettings.speedupModeMultiplier);
         }
     }
 }

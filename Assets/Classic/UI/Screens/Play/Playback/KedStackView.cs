@@ -33,6 +33,7 @@ namespace Ked.Samples.UI
                 return;
 
             _panel.PrepareHidden();
+            if (_panel.HiddenByAuthor) return;
 
             await KedUIUtil.FadeAlphaAsync(_panel.Group, 0f, 1f, duration, token);
 

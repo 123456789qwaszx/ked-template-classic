@@ -7,7 +7,7 @@ namespace Ked.Samples.UI
 
         private void ConfigurePlay(AdvanceInputPoller inputPoller)
         {
-            _controls = new PlayScreenControls(_ui, _runtime, _playbackState, inputPoller, _settings.SpeedChoices)
+            _controls = new PlayScreenControls(_ui, _runtime, _playbackState, inputPoller, _settings.SpeedChoices, _typewriter)
             {
                 ChapterLabel = ChapterLabel,
                 BlockLocalInput = () => !UnityEngine.Application.isFocused,
