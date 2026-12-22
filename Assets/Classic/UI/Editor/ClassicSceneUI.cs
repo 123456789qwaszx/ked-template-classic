@@ -11,7 +11,7 @@ public static class ClassicSceneUI
 {
     public const string ScenePath = "Assets/Classic/Scenes/Classic.unity";
 
-    [MenuItem("Tools/Classic/Validate Scene UI")]
+    [MenuItem("Tools/KED/Validate UI")]
     public static void Check()
     {
         if (Validate(out string report)) Debug.Log(report);
@@ -56,10 +56,20 @@ public static class ClassicSceneUI
                     if (field.name != "m_Script") CheckFields(overlay, field.name, problems);
                 }
             }
+            const string units = "Assets/Classic/UI/Screens";
+            var rules = new UIScreenUnits(units, "Assets/Classic/UI/Common", "Assets/Classic/UI/Fonts");
+            rules.Audit(problems);
+            UIScreenValidation.Run(new[] { units }, problems,
+                UIScreenChecks.WidgetRefs | UIScreenChecks.PresentationIds);
             var screens = host.CheckScreens(problems);
             foreach (var view in screens)
             {
                 CheckPrefab(view, problems);
+                string key = UIViewKey.Of(view);
+                string path = rules.PresentationPath(view.GetType(), key, null);
+                var expected = AssetDatabase.LoadAssetAtPath<UIPresentationSpec>(path);
+                if (expected == null || !host.Presentations.Contains(expected) || expected.presentationId != key)
+                    problems.Add($"화면과 같은 폴더의 Presentation을 연결하세요. {path}");
                 switch (view)
                 {
                     case SaveSlotsPage _: CheckFields(view, "manageSlots", problems); break;

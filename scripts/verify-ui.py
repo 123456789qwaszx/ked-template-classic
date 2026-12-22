@@ -26,7 +26,7 @@ def layer(field):
     return match[1]
 
 
-def check_prefab(prefab, script):
+def check_prefab(prefab, script, is_root):
     body = prefab.read_text(encoding='utf-8')
     tag = 'm_Script: {fileID: 11500000, guid: ' + guid(script)
     if body.count(tag) != 1 or tag in scene:
@@ -42,7 +42,7 @@ def check_prefab(prefab, script):
         parent = None
     else:
         owner = scene
-        parent = layer('rootLayer' if script.stem.endswith('Screen') else 'panelLayer')
+        parent = layer('rootLayer' if is_root else 'panelLayer')
     source = 'm_SourcePrefab: {fileID: 100100000, guid: ' + guid(prefab)
     entries = [doc for doc in owner.split('--- !u!1001 ') if source in doc]
     if len(entries) != 1:
@@ -66,6 +66,7 @@ registered = re.findall(r'^  - \{fileID: 11400000, guid: ([a-f0-9]{32}), type: 2
 if len(registered) != len(blocks[0].splitlines()) or len(set(registered)) != len(registered):
     raise ValueError('Missing or duplicate Presentation reference')
 keys = set()
+checked = set()
 for script in screens.glob('*/Scripts/*.cs'):
     source = script.read_text(encoding='utf-8-sig')
     match = re.search(r'UIViewKey\("([^"]+)"\)', source)
@@ -76,7 +77,9 @@ for script in screens.glob('*/Scripts/*.cs'):
     if key in keys:
         raise ValueError(f'Duplicate view key: {key}')
     keys.add(key)
-    check_prefab(script.parent.parent / 'Prefabs' / (script.stem + '.prefab'), script)
+    prefab = script.parent.parent / 'Prefabs' / (script.stem + '.prefab')
+    check_prefab(prefab, script, 'UIRoot<' in source)
+    checked.add(prefab)
     spec = script.parent.parent / 'Presentation' / (key + 'Presentation.asset')
     if guid(spec) not in registered:
         raise ValueError(f'Unregistered Presentation: {spec}')
@@ -86,6 +89,9 @@ for script in screens.glob('*/Scripts/*.cs'):
 
 if len(registered) != len(keys):
     raise ValueError('Presentation without a matching screen')
+unbound = set(screens.glob('*/Prefabs/*.prefab')) ^ checked
+if unbound:
+    raise ValueError(f'Unexpected or missing prefabs: {unbound}')
 if 'Ked.PlayScreen' not in keys:
     raise ValueError('PlayScreen is missing')
 print(f'Checked {len(keys)} local screen bindings')

@@ -27,7 +27,7 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 - [Classic 씬](Assets/Classic/Scenes/Classic.unity)의 Hierarchy에서 `KedUICanvas`를 펼칩니다. 등록 화면 21개는 각 화면 폴더의 Prefabs에 있습니다. 작업 중 여러 화면을 켜서 펼쳐 두거나, 씬에서 바로 디자인을 수정할 수 있습니다.
 - 예를 들어 `RootLayer/PlayScreen/SafeAreaRoot/HudRoot/DialogueFrame`에서 대화창을 편집합니다. 편집하려는 화면과 상위 오브젝트를 켜면 됩니다. Play Mode에 들어가면 화면이 초기화됩니다.
 - `Assets/Classic/UI/Screens/<화면>/Presentation`에 화면별 Presentation과 울트라와이드 패치가 있습니다. 실행 중 레이아웃이 다시 적용되는 항목은 해당 Spec도 확인하세요. 글꼴과 문구는 `UI/Fonts`, `UI/Texts`에 있습니다.
-- 화면 수정 후 `Tools/Classic/Validate Scene UI`를 실행합니다. [화면 구성](Assets/Classic/README.md)을 참고하세요.
+- 화면 수정 후 `Tools/KED/Validate UI`를 실행합니다. [화면 구성](Assets/Classic/README.md)을 참고하세요.
 
 ### 씬에서 직접 수정하기
 
@@ -173,3 +173,13 @@ python scripts/build-windows.py --ge07
 - --ge07 --check는 소스, TCP 송수신과 검수 도구 빌드까지 실행한다. fixture-reports.json의 화면 완료와 장면은 시험 입력이다. 이 단계의 ge07.json에는 source-only를 기록한다.
 - 전체 실행은 검수 전용 작품에 슬롯을 만든 뒤 동일한 대사에서 PNG와 여백 104, 본문 36을 적용한다. 손상된 PNG와 새 수치를 함께 거절하고, 같은 파일을 복구한 다음 본문만 복원하고 전체를 복원한다. 기존 슬롯의 파일명과 내용 지문, 불러온 대사를 확인한다. 실제 Studio 보고에서 배경, BGM, 마루 슬롯, 카메라, 신뢰도와 조건을 대조한다.
 - 검사를 모두 통과하면 ge07.json에 windows-capture-passed를 기록하고 templates 아래에 설치 ZIP과 ked-template.sha256을 둔다. inspection/qa에는 캡처와 세션 정보를 제거한 studioHome.reports.json이 있다. 저장 폴더와 원본 로그는 공유하지 않는다. 제작 도구 없는 Windows PC에서의 배포본 실행은 별도 검수한다.
+
+## 화면 폴더와 참조 규칙
+
+`Assets/Classic/UI/Screens/<기능>`에서 한 화면에 필요한 파일을 찾습니다.
+
+- `Scripts/<클래스>.cs`와 `Prefabs/<클래스>.prefab`의 이름을 맞춥니다. 화면 키는 `UIViewKey`에 선언하고 같은 기능의 `Presentation/<화면 키>Presentation.asset`을 씬의 KedUIHost에 한 번 등록합니다.
+- 이름으로 찾는 고정 요소는 Refs에 선언합니다. Inspector로 연결하는 복합 컨트롤은 해당 화면 안의 자식으로 둡니다. 여러 화면이 쓰는 위젯은 `UI/Common/Scripts`에서 관리합니다.
+- 화면 전환은 `UI/Runtime/Flow`, 씬 연결은 `UI/Runtime/KedUIHost.cs`, 편집 도구는 `UI/Editor`에 있습니다.
+- 씬에 화면을 펼쳐 두고 자식의 변경만 해당 프리팹에 Apply합니다. 중첩 페이지는 페이지 원본에 적용합니다. 작업용 루트 위치와 활성 상태는 씬에 남겨 둡니다.
+- 저장 후 **Tools → KED → Validate UI**로 검사합니다. Unity를 열기 전에는 `python scripts/verify-ui.py`로 저장된 연결을 확인할 수 있습니다.
