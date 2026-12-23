@@ -61,14 +61,14 @@ namespace Ked.Classic.Tests
         }
 
         [Test]
-        public void LegacyTitleButtonStillUsesHoverRingAndDimmedDisabledLook()
+        public void LegacyBackButtonStillUsesHoverRingAndDimmedDisabledLook()
         {
-            var title = AssetDatabase.LoadAssetAtPath<GameObject>(
-                "Assets/Classic/UI/Screens/Title/Prefabs/TitleScreen.prefab");
-            var source = title.GetComponentsInChildren<KedButton>(true).Single(b => b.name == "NewGame");
+            var panel = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Classic/UI/Screens/Extra/Prefabs/ExtraPanel.prefab");
+            var source = panel.GetComponentsInChildren<KedButton>(true).Single(b => b.name == "Back");
             _instance = Object.Instantiate(source.gameObject);
             var look = _instance.GetComponent<KedButton>();
-            var ring = _instance.transform.Find("NewGameFocus").gameObject;
+            var ring = _instance.transform.Find("BackFocus").gameObject;
             look.OnPointerEnter(null);
             Assert.That(ring.activeSelf, Is.True);
             look.SetInteractable(false);

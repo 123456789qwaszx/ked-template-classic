@@ -190,6 +190,8 @@ namespace Ked.Samples.UI
                         _controls.RestoreHud();
                     else if (IsPlayRoot && IsRunning)
                         OpenMenu();
+                    else if (HomeVisible)
+                        HandleQuitClicked();
                     break;
                 case EpisodeEndPanel:
                     break;

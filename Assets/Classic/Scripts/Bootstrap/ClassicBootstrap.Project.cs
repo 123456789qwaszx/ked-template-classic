@@ -524,12 +524,14 @@ public partial class ClassicBootstrap
         reloaded = ReloadChangedProjectFiles();
 
         // 그림 — 바뀐 그림은 그것 하나만 다시 읽는다. 새 그림 · 지워진 그림은 목록에 더하고 뺀다.
-        if (ProjectPictures.Rescan())
-            reloaded = true;
+        bool picturesChanged = ProjectPictures.Rescan();
 
         // 소리 — 바뀐 소리는 그것 하나만 다시 읽는다. 흐르는 배경 음악은 다음에 부를 때부터 새 소리다.
-        if (ProjectSounds.Rescan())
+        if (ProjectSounds.Rescan() || picturesChanged)
+        {
             reloaded = true;
+            _kedUI?.Flow?.RefreshTitleAssets();
+        }
 
         // 인물의 설정 — character.json이 바뀌었으면 표 둘을 다시 채운다.
         if (ReloadChangedCharacters())

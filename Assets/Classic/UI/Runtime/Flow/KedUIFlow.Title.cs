@@ -1,12 +1,10 @@
 using System;
 using UnityEngine;
-using System.IO;
 using System.Linq;
-using Ked.Progression.Save;
 
 namespace Ked.Samples.UI
 {
-    // 01 타이틀 — 회차 입구(ProgressionLauncher)와 예제 카드.
+    // 01 타이틀 — 작품 표지와 회차 상태에 맞춘 시작 메뉴.
     public sealed partial class KedUIFlow
     {
         // Root를 타이틀로. 열린 Panel은 GoToTitle이 먼저 닫았다.
@@ -61,6 +59,7 @@ namespace Ked.Samples.UI
         // 한 챕터 작품도 기존 시작 확인과 회차 생성 절차를 그대로 거친다.
         private void HandleStartClicked()
         {
+            if (_launcher == null || _launcher.IsTransitioning || Blocked) return;
             if (_story?.Chapters.Count == 1)
                 HandleStoryChapterClicked(0);
             else
@@ -69,6 +68,7 @@ namespace Ked.Samples.UI
 
         private void HandleContinueClicked()
         {
+            if (_launcher == null || _launcher.IsTransitioning || Blocked) return;
             if (!HasResumePoint() || _launcher?.Resume() != true)
             {
                 RefreshTitle(_ui.GetUI<TitleScreen>());
@@ -76,13 +76,19 @@ namespace Ked.Samples.UI
             }
         }
 
-        private static void HandleQuitClicked()
+        private void HandleQuitClicked()
         {
+            if (!HomeVisible || _dialog != null || _exiting || _launcher?.IsTransitioning == true) return;
+            Ask(T("게임을 종료할까요?", "Quit the game?"),
+                T("현재 창을 닫습니다.", "The game window will close."), T("종료", "Quit"), () =>
+                {
+                    if (!HomeVisible || _exiting || _launcher?.IsTransitioning == true) return;
 #if UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
+                    UnityEditor.EditorApplication.isPlaying = false;
 #else
-            Application.Quit();
+                    Application.Quit();
 #endif
+                });
         }
 
         #endregion
@@ -91,94 +97,54 @@ namespace Ked.Samples.UI
 
         private void RefreshTitle(TitleScreen root)
         {
-            bool canContinue = HasResumePoint();
             var model = new TitleScreen.Model
             {
-                Example = _example,
-                CanContinue = canContinue,
+                CanContinue = HasResumePoint(),
                 ShowLoad = _saves != null,
+                ShowExtra = _story?.Chapters.Count > 0,
+                WorkTitle = Library?.Title ?? Text(_example?.TitleKey),
+                Cover = _example?.Preview
             };
-            if (Library != null) FillWork(root, model);
+            if (Library != null)
+            {
+                // 표지가 없는 작품에 본편의 임의 장면을 노출하지 않는다.
+                model.Cover = TitleArt("backgrounds/cover.png");
+                model.Logo = TitleArt("title/logo.png");
+                model.LoadMusic = TitleTheme();
+                FillTitleRecords(root, model);
+            }
             root.Present(model);
         }
 
-        // 이어할 기록이 있는가 — 가벼운 확인이다. 읽다 실패하면 이어하기를 막는다.
+        // 파일 감시에서 표지와 음악을 갱신해도 탐색 중인 버튼과 회차 상태는 유지한다.
+        public void RefreshTitleAssets()
+        {
+            if (_disposed || Library == null || _ui.CurrentRoot is not TitleScreen root) return;
+            root.SetAssets(TitleArt("backgrounds/cover.png"), TitleArt("title/logo.png"), TitleTheme());
+        }
+
+        private Func<AudioClip> TitleTheme()
+        {
+            if (ProjectSounds.Files.Contains("audio/title.wav"))
+                return () => ProjectSounds.Resolve("audio/title");
+            if (_story?.StartChapterId == "summer_frequency_01" && ProjectSounds.Files.Contains("audio/shore.wav"))
+                return () => ProjectSounds.Resolve("audio/shore");
+            return null;
+        }
+
+        private static Sprite TitleArt(string relativePath)
+        {
+            string file = ProjectPictures.Files.FirstOrDefault(p =>
+                p.Equals(relativePath, StringComparison.OrdinalIgnoreCase));
+            return file == null ? null : ProjectPictures.ResolveFile(file);
+        }
+
+        // 회차가 있거나 목록을 읽지 못하면 새 회차를 만들기 전에 확인한다.
         private bool HasAnyProgress()
         {
             if (Library == null) return HasResumePoint();
             try { return Library.Store.ActiveId != null || Library.Store.ListPlaythroughIds().Count > 0; }
             catch (Exception) { return true; }
-        }
-
-        private void FillWork(TitleScreen root, TitleScreen.Model model)
-        {
-            bool playable = model.CanContinue;
-            bool bazaar = Library.Bazaar;
-            var store = Library.Store;
-            PlaythroughSave active = null;
-            string previous = null;
-            bool missing = false;
-            try
-            {
-                active = store.LoadActive();
-                previous = store.PreviousId;
-                missing = active == null && (store.ActiveId != null || store.ListPlaythroughIds().Count > 0);
-            }
-            catch (Exception) { missing = true; }
-
-            string status = T("새 이야기를 시작하세요", "Start a new story");
-            if (active != null && !string.IsNullOrEmpty(active.ContentVersion) && active.ContentVersion != Library.Version)
-                status = T("다른 버전의 기록 · 원본을 보존했습니다", "Incompatible version · original retained");
-            else if (active?.ChapterCompleted == true)
-                status = T("완료한 이야기 · 감상에서 다시 만나세요", "Completed · visit Extras");
-            else if (playable && active != null)
-            {
-                string chapter = _story.TryGetChapter(active.ChapterId, out var c) ? ChapterName(c) : active.ChapterId;
-                status = chapter + "   ·   " + TimeSpan.FromSeconds(active.PlaySeconds).ToString(@"hh\:mm\:ss");
-            }
-            else if (missing || active != null)
-                status = T("이어하기 복구 필요 · 수동 저장도 확인하세요", "Recovery needed · check manual saves");
-
-            model.WorkTitle = Library.Title;
-            model.Subtitle = bazaar ? "DUNE BAZAAR" : "VISUAL NOVEL";
-            model.Tagline = bazaar ? T("모래바람이 멎기 전에", "Before the sand settles") : ChapterName(_story.StartChapter);
-            model.Status = status;
-            model.BuildLabel = "CLASSIC    /    " + Application.version;
-            model.PreviewTitle = playable && active != null && _story.TryGetChapter(active.ChapterId, out var last)
-                ? ChapterName(last) : ChapterName(_story.StartChapter);
-            string caption = bazaar ? T("은화 스무 닢, 그리고 하나 남은 길목", "Twenty silver coins and one last passage") : Library.Title;
-            if (playable && active?.PendingLoad != null &&
-                ProgressionSaveBridge.TryGetLineId(active.PendingLoad, out string id) && Library.Scripts.TryFindLine(id, out var line))
-                caption = line.Body;
-            model.Caption = caption;
-            string file = ProjectPictures.Files.Where(p => p.StartsWith("backgrounds/", StringComparison.Ordinal))
-                .OrderBy(p => p.EndsWith("/cover.png") ? 0 : bazaar && p.EndsWith("/bazaar_street_day.png") ? 1 : 2)
-                .ThenBy(p => p, StringComparer.Ordinal).FirstOrDefault();
-            model.Cover = file == null ? null : ProjectPictures.ResolveFile(file);
-
-            if (!missing && string.IsNullOrEmpty(previous)) return;
-            model.RecoveryLabel = missing ? T("목록 복구", "Recover index") : T("직전 회차 복원", "Restore previous run");
-            model.Recover = () => Ask(T("기록 복구", "Recovery"), T("이어하기 기록을 전환할까요? 수동 저장은 유지됩니다.",
-                    "Switch the current run? Manual saves will be kept."), T("복원", "Restore"), () =>
-                {
-                    try
-                    {
-                        if (missing)
-                        {
-                            if (!store.TryRecoverActive()) throw new InvalidDataException();
-                        }
-                        else
-                        {
-                            var prior = store.LoadPlaythrough(previous);
-                            if (prior == null || (!string.IsNullOrEmpty(prior.ContentVersion) && prior.ContentVersion != Library.Version))
-                                throw new InvalidDataException();
-                            _launcher.Saves.ValidateRestore(prior);
-                            store.SetActive(previous);
-                        }
-                        RefreshTitle(root);
-                    }
-                    catch (Exception) { _modals.Notice(NoticePanel.Message.LoadFailed); }
-                });
         }
 
         private bool HasResumePoint()

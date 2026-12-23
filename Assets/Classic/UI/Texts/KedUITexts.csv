@@ -1,15 +1,14 @@
 key,ko-KR,en-US
 # 화면 프리팹 글자 — 키 = {화면 타입}.{Ref}. ViewTexts가 시작할 때와 언어가 바뀔 때 넣는다,,
-TitleScreen.BrandSubtitle,PRESENTATION RUNTIME,PRESENTATION RUNTIME
-TitleScreen.Tagline,이야기가 화면이 되는 순간,Where a story becomes the screen
+TitleScreen.RecoveryLabel,기록 복구,Recover
 TitleScreen.NewGameLabel,처음부터,New Game
 TitleScreen.ContinueLabel,이어하기,Continue
 TitleScreen.LoadLabel,불러오기,Load
 TitleScreen.OpenExtraLabel,감상,Extras
-TitleScreen.SwitchExampleLabel,다른 예제로,Switch Example
 TitleScreen.OpenSettingsLabel,설정,Settings
 TitleScreen.QuitLabel,종료,Quit
-TitleScreen.BuildLabel,KED Classic,KED Classic
+title.musicOn,타이틀 음악,Title music
+title.musicOff,음악 끄기,Stop music
 PlayScreen.QuickLabel_auto,자동,Auto
 PlayScreen.QuickLabel_rollback,되감기,Rewind
 PlayScreen.QuickLabel_backlog,대화 기록,Log
@@ -112,7 +111,6 @@ play.unpin,해제,Unpin
 play.speed.on,{0}배속,{0}×
 common.ok,확인,OK
 common.cancel,취소,Cancel
-title.currentExample,현재 예제  /  {0},Current example  /  {0}
 example.story.name,스토리,Story
 example.story.title,스토리 폴더,Story folder
 example.story.summary,폴더에 넣은 챕터를 카드로 골라 재생,Pick a chapter from the folder and play it

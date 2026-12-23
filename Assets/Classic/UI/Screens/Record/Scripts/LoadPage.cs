@@ -4,6 +4,9 @@ namespace Ked.Samples.UI
     [UIViewKey("Ked.LoadPage")]
     public sealed class LoadPage : SaveSlotsPage
     {
+        [UnityEngine.SerializeField] private UnityEngine.UI.Button previousRun;
+        public UnityEngine.UI.Button PreviousRun => previousRun;
+
         protected override string ReadyHintKey => "slots.hint.load";
     }
 }

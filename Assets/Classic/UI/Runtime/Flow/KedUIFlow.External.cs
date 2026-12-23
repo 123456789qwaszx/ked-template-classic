@@ -76,7 +76,16 @@ namespace Ked.Samples.UI
         }
 
         // IPresentationView — 재생이 시작될 때 본체가 부른다.
-        public void GoToPresentationView() => OpenPlay();
+        public void GoToPresentationView()
+        {
+            // 외부 미리보기로 바로 전환해도 타이틀의 확인창과 음악이 남지 않게 한다.
+            if (_ui.CurrentRoot is TitleScreen title)
+            {
+                if (_dialog is ConfirmDialog) CloseDialog();
+                title.GetComponent<TitleMusic>().Stop();
+            }
+            OpenPlay();
+        }
 
         // IChapterEndView — 챕터가 끝까지 갔을 때 SceneRunner가 부른다.
         void IChapterEndView.Show(ChapterDefinition chapter, EpisodeNode lastEpisode, ChapterState state)

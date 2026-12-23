@@ -27,6 +27,7 @@ Classic 씬에서 **Play → 처음부터**를 누른다. 기본 Project Folder�
 - **연출과 표시 형식**은 Story Tools에서 [연출 대본](stories/summer_frequency/staging/summer_frequency_01_booth.yarn)을 연다. 2번째 줄의 `#nvlpage`는 새 페이지를 시작하고 2~4번째 줄의 `#stack`은 문장을 누적한다.
 - **합성**은 Director에서 내보낸 뒤 Story Tools에서 실행한다. CLI를 쓸 때는 이 폴더에서 `st compose stories/summer_frequency/staging --dry-run`으로 변경을 살핀 다음 `--dry-run`을 빼고 실행한다. `exported`와 `game/story`는 도구가 갱신한다.
 - **그림**은 `assets/backgrounds`에 있다. 표지는 `cover.png`, 첫 장면은 `booth_listen.png`, 마지막 대사는 `booth.png`다. 이 예제는 인물과 배경이 함께 그려진 두 장의 일러스트를 전환한다. 방송실 그림을 다른 크기로 교체하면 첫 줄의 `bg_scale`과 라디오 구도를 함께 확인한다.
+- **타이틀 로고**는 `assets/title/logo.png`다. 다른 작품을 만들 때에는 로고를 교체하거나 이 파일을 빼서 작품명을 표시한다. **타이틀 음악**은 버튼을 누르면 `assets/audio/shore.wav`를 재생한다. 별도 곡을 쓰려면 `assets/audio/title.wav`를 둔다.
 - **소리**는 `assets/audio`의 WAV 세 개를 사용한다. `python art-src/make_sounds.py`를 실행하면 세 파일을 합성해 다시 쓴다. 직접 교체한 소리가 있으면 실행 전에 따로 보관한다. 녹음 대사는 포함하지 않는다.
 
 표지와 방송실은 Classic의 여름 주파수 시안에서 가져온 AI 생성 일러스트다. 첫 컷은 같은 방송실 그림을 바탕으로 서하의 시선과 표정을 다시 제작했다. 소리는 Python 표준 라이브러리로 합성했다.

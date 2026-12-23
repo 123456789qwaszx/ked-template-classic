@@ -5,65 +5,105 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 프리팹 파일에는 작품 경로나 임시 Sprite를 저장하지 않는다.
+// overrideSprite는 직렬화되지 않는다. 씬과 프리팹 모두 같은 프로젝트의 그림을 표시한다.
 [InitializeOnLoad]
 internal static class ClassicTitlePreview
 {
-    private static Sprite _cover;
-    private static Image _image;
+    private static Sprite _cover, _logo;
+    private static Image _main, _extension, _brand;
 
     static ClassicTitlePreview()
     {
-        PrefabStage.prefabStageOpened += Show;
-        PrefabStage.prefabStageClosing += _ => Clear();
+        PrefabStage.prefabStageOpened += _ => Request();
+        PrefabStage.prefabStageClosing += _ => Request();
+        EditorSceneManager.sceneOpened += (_, _) => Request();
+        EditorSceneManager.sceneClosed += _ => Request();
+        EditorApplication.playModeStateChanged += state =>
+        {
+            if (state == PlayModeStateChange.ExitingEditMode) Clear();
+            if (state == PlayModeStateChange.EnteredEditMode) Request();
+        };
         AssemblyReloadEvents.beforeAssemblyReload += Clear;
-        EditorApplication.delayCall += () => Show(PrefabStageUtility.GetCurrentPrefabStage());
+        Request();
     }
 
-    private static void Show(PrefabStage stage)
+    private static void Request()
     {
+        EditorApplication.delayCall -= Show;
+        EditorApplication.delayCall += Show;
+    }
+
+    [MenuItem("Tools/KED/Refresh Title Preview")]
+    private static void Show()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode || BuildPipeline.isBuildingPlayer) return;
         Clear();
-        if (stage == null || EditorApplication.isPlayingOrWillChangePlaymode || stage.prefabContentsRoot == null ||
-            !stage.prefabContentsRoot.TryGetComponent<TitleScreen>(out var title)) return;
-
-        _image = KedUIUtil.FindChild<Image>(title, "PreviewScene");
-        if (_image == null || _image.sprite != null) return;
+        var stage = PrefabStageUtility.GetCurrentPrefabStage();
         var bootstrap = Object.FindFirstObjectByType<ClassicBootstrap>(FindObjectsInactive.Include);
-        using var settings = bootstrap == null ? null : new SerializedObject(bootstrap);
-        var project = settings == null ? "summer-project" : settings.FindProperty("projectFolder")?.stringValue?.Trim();
-        if (string.IsNullOrEmpty(project)) return;
-        var folder = Path.Combine(Application.dataPath, "..", project, "assets", "backgrounds");
-        var path = Path.Combine(folder, "cover.png");
-        if (!File.Exists(path)) path = Path.Combine(folder, "bazaar_street_day.png");
-        if (!File.Exists(path)) return;
+        var title = stage != null ? stage.prefabContentsRoot?.GetComponent<TitleScreen>() :
+            Object.FindFirstObjectByType<TitleScreen>(FindObjectsInactive.Include);
+        if (title == null) return;
 
+        using var settings = bootstrap == null ? null : new SerializedObject(bootstrap);
+        string project = settings == null ? "summer-project" : settings.FindProperty("projectFolder")?.stringValue?.Trim();
+        if (string.IsNullOrEmpty(project)) return;
+        string assets = Path.Combine(Application.dataPath, "..", project, "assets");
+        _cover = Load(Path.Combine(assets, "backgrounds", "cover.png"));
+        _logo = Load(Path.Combine(assets, "title", "logo.png"));
+        _main = Preview(title, "Cover", _cover);
+        _extension = Preview(title, "Overhang", _cover);
+        _brand = Preview(title, "Logo", _logo);
+        SceneView.RepaintAll();
+    }
+
+    private static Image Preview(TitleScreen title, string name, Sprite sprite)
+    {
+        if (sprite == null) return null;
+        var image = KedUIUtil.FindChild<Image>(title, name);
+        if (image != null) image.overrideSprite = sprite;
+        return image;
+    }
+
+    private static Sprite Load(string path)
+    {
+        if (!File.Exists(path)) return null;
         var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
+        Sprite sprite = null;
         try
         {
-            if (!texture.LoadImage(File.ReadAllBytes(path), true)) return;
-            _cover = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+            if (!texture.LoadImage(File.ReadAllBytes(path), true)) return null;
+            sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
                 new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
-            _cover.hideFlags = HideFlags.HideAndDontSave;
-            _image.overrideSprite = _cover;
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+            return sprite;
         }
         catch (System.Exception error)
         {
             Debug.LogWarning("[Classic] 타이틀 견본을 읽지 못했습니다. " + error.Message);
+            return null;
         }
         finally
         {
-            if (_cover == null) Object.DestroyImmediate(texture);
+            if (sprite == null) Object.DestroyImmediate(texture);
         }
     }
 
     private static void Clear()
     {
-        if (_image != null && _image.overrideSprite == _cover) _image.overrideSprite = null;
-        _image = null;
-        if (_cover == null) return;
-        var texture = _cover.texture;
-        Object.DestroyImmediate(_cover);
+        if (_main != null && _main.overrideSprite == _cover) _main.overrideSprite = null;
+        if (_extension != null && _extension.overrideSprite == _cover) _extension.overrideSprite = null;
+        if (_brand != null && _brand.overrideSprite == _logo) _brand.overrideSprite = null;
+        _main = _extension = _brand = null;
+        Release(_cover);
+        Release(_logo);
+        _cover = _logo = null;
+    }
+
+    private static void Release(Sprite sprite)
+    {
+        if (sprite == null) return;
+        var texture = sprite.texture;
+        Object.DestroyImmediate(sprite);
         Object.DestroyImmediate(texture);
-        _cover = null;
     }
 }

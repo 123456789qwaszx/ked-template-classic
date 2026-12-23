@@ -71,10 +71,21 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 **Tools → KED → UI Screens**에서 Title을 검색합니다. **씬 선택**은 RootLayer의 인스턴스로 이동합니다. **프리팹**을 누르면 [TitleScreen.prefab](Assets/Classic/UI/Screens/Title/Prefabs/TitleScreen.prefab)이 열립니다. 화면 스크립트와 Presentation은 같은 Title 폴더의 Scripts와 Presentation에 있습니다.
 
 - 씬에는 작업용 루트 위치와 활성 상태만 남깁니다. 실행 시 루트 위치가 초기화됩니다. 자식 배치, 글꼴, 색상, 버튼은 씬에서 수정한 뒤 해당 항목만 원본에 Apply할 수 있습니다.
-- 타이틀 프리팹의 견본 이미지는 열린 Classic 씬의 Project Folder에서 임시로 읽습니다. 씬이 열려 있지 않으면 `summer-project`를 사용합니다.
+- 타이틀 표지와 로고는 열린 Classic 씬의 Project Folder에서 임시로 읽습니다. 씬이 열려 있지 않으면 `summer-project`를 사용합니다. 파일을 교체했다면 **Tools → KED → Refresh Title Preview**로 다시 읽습니다. 씬과 프리팹에는 작품 그림을 저장하지 않습니다.
 - 디자인 변경은 프리팹 하나에만 기록되어야 합니다. 프리팹을 저장한 뒤 전체 검사로 화면 연결과 씬 오버라이드를 확인합니다.
 - Classic의 Refs는 하위 오브젝트 이름으로 연결됩니다. 이름을 바꾸면 TitleScreen.Refs도 확인합니다. 제목과 이어하기 상태, 복구 버튼은 게임 데이터에 따라 바뀝니다.
-- 제목 크기는 Brand의 TMP Auto Size Max를 조절합니다. 메뉴 간격은 MenuColumn의 Vertical Layout Group에서 Spacing을 조절합니다. 레이아웃 그룹이 자식 버튼 위치를 다시 계산합니다.
+- `Frame`은 1600×900입니다. `Cover`와 `Logo`는 그림 비율을 유지합니다. 바깥 여백에는 `Overhang`이 같은 표지를 확대해 표시합니다. 재생 시 밉맵 복사를 지원하면 작은 밉 레벨을 사용해 여백을 부드럽게 표시합니다.
+- 로고가 없을 때의 제목 크기는 `TitleFallback/Brand`의 TMP Auto Size Max에서 조절합니다. 메뉴 간격은 `MenuColumn`의 Vertical Layout Group에서 Spacing을 조절합니다. 각 행의 Rest와 Focus 아래에서 아이콘과 보조 문구를 편집합니다. 포커스를 옮겨도 다른 행의 위치는 유지됩니다.
+
+작품 폴더에서 다음 파일을 교체하면 프리팹을 바꾸지 않고 같은 타이틀을 재사용할 수 있습니다.
+
+| 경로 | 용도 | 생략한 경우 |
+|---|---|---|
+| `assets/backgrounds/cover.png` | 표지. 16:9 권장 | 하늘색 배경을 표시합니다. |
+| `assets/title/logo.png` | 투명 배경 로고. 여름 주파수는 1648×740 | 작품명을 글자로 표시합니다. 견본을 복제해 작품명을 바꾸면 이 그림도 교체하거나 제거합니다. |
+| `assets/audio/title.wav` | 왼쪽 하단에서 켜고 끄는 타이틀 음악 | 첫 장이 `summer_frequency_01`인 견본은 `audio/shore.wav`를 재사용합니다. 그 외에는 버튼을 숨깁니다. |
+
+처음에는 처음부터, 진행 중에는 이어하기, 완독 후 공개한 자료가 있으면 감상을 먼저 선택합니다. 이어하기 목록이 사라지면 호환되는 미완료 회차를 확인한 뒤 기록 복구를 제안합니다. 정상적인 직전 회차 전환은 타이틀에서 불러오기를 열어 실행합니다. 두 동작 모두 확인 후 타이틀에서 기다리며 수동 슬롯을 유지합니다. 종료 버튼, Esc, 우클릭으로 종료 확인창을 열면 취소가 먼저 선택됩니다.
 
 ### 보조창 편집
 

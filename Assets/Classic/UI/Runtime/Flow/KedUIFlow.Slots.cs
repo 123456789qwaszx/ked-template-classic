@@ -13,6 +13,12 @@ namespace Ked.Samples.UI
         private void PresentSlots(SaveSlotsPage page, bool save)
         {
             _slotControls.Present(page, save);
+            if (!save && page is LoadPage load)
+            {
+                var previous = PreviousRunAction();
+                if (previous == null) load.PreviousRun.gameObject.SetActive(false);
+                else Bind(load.PreviousRun, T("직전 회차 복원", "Restore previous run"), previous);
+            }
             var button = page.ManageSlots;
             button.gameObject.SetActive(false);
             if (SlotService == null) return;
