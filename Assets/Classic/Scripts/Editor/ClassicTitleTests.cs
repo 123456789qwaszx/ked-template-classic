@@ -75,10 +75,17 @@ namespace Ked.Classic.Tests
             Assert.That(model.FirstChoice, Is.EqualTo(TitleScreen.Refs.NewGame));
             model.ShowExtra = true;
             Assert.That(model.FirstChoice, Is.EqualTo(TitleScreen.Refs.OpenExtra));
-            model.ShowLoad = model.PreferLoad = true;
+            model.PreferLoad = true;
+            Assert.That(model.FirstChoice, Is.EqualTo(TitleScreen.Refs.OpenExtra));
+            model.ShowLoad = true;
             Assert.That(model.FirstChoice, Is.EqualTo(TitleScreen.Refs.Load));
             model.CanContinue = true;
             Assert.That(model.FirstChoice, Is.EqualTo(TitleScreen.Refs.Continue));
+            model.Recover = () => { };
+            Assert.That(model.FirstChoice, Is.EqualTo(TitleScreen.Refs.Recovery));
+            _title.Present(model);
+            CollectionAssert.DoesNotContain(Menu(), "Continue");
+            CollectionAssert.Contains(Menu(), "Recovery");
         }
 
         [Test]

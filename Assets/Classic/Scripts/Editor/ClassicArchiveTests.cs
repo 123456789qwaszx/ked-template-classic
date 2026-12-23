@@ -57,6 +57,30 @@ namespace Ked.Classic.Tests
             }
         }
 
+        [TestCase(7)]
+        [TestCase(10)]
+        public void BothRoutesRevealTheCreditsPictureOnlyOnTheFinalLine(int branch)
+        {
+            Read(1, 6);
+            Read(branch, branch + 2);
+            Read(13, 15);
+            Assert.IsTrue(_library.Seen("booth_listen"));
+            Assert.IsFalse(_library.Seen("booth"));
+            Read(16, 16);
+            Assert.IsTrue(_library.Seen("booth"));
+            var ending = EndingCredits.Load(_game);
+            Assert.IsNotNull(ending);
+            Assert.AreEqual(2, ending.PageCount);
+            Assert.AreEqual("evening", ending.Picture);
+            Assert.IsFalse(_library.Seen(ending.Picture));
+            Read(17, 17);
+            Assert.IsTrue(_library.TryFinish(_story.StartChapterId));
+            var reopened = Open();
+            Assert.IsTrue(reopened.Ended(_story.StartChapterId));
+            Assert.IsTrue(reopened.Seen(ending.Picture));
+            Assert.AreEqual(3, reopened.ArchiveTexts(ArchiveKind.Scenes, _story).Count(row => row.Unlocked));
+        }
+
         [Test]
         public void UnreadRouteAndPartiallyReadSceneHideTheirTextAndArt()
         {

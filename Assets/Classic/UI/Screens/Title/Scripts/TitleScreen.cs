@@ -37,8 +37,8 @@ namespace Ked.Samples.UI
             public Action Recover;
 
             public Refs FirstChoice => Recover != null ? Refs.Recovery :
-                CanContinue ? Refs.Continue : PreferExtra && ShowExtra ? Refs.OpenExtra :
-                PreferLoad && ShowLoad ? Refs.Load : Refs.NewGame;
+                CanContinue ? Refs.Continue : PreferLoad && ShowLoad ? Refs.Load :
+                PreferExtra && ShowExtra ? Refs.OpenExtra : Refs.NewGame;
         }
 
         protected override void OnInitialize()

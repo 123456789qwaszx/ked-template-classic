@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "picture": "evening",
+  "music": "reply",
+  "credits": [
+    { "role": "기획 · 제작", "name": "KED STUDIO" },
+    { "role": "일러스트", "name": "OpenAI Image" },
+    { "role": "엔딩 음악", "name": "답장이 왔어요" },
+    { "role": "진행", "name": "서하" },
+    { "role": "방송 장소", "name": "등대 방송실" },
+    { "role": "마지막 사연", "name": "이름을 적지 않은 편지" }
+  ],
+  "message": "들어 주셔서 고맙습니다."
+}

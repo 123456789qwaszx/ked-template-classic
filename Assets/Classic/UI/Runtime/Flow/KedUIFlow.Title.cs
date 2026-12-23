@@ -16,13 +16,6 @@ namespace Ked.Samples.UI
                 {
                     BindView(root, ApplyBindings);
                     RefreshTitle(root);
-
-                    // 스토리 예제의 챕터 끝에서 왔으면 챕터 카드 화면을 다시 연다.
-                    if (_reopenStory)
-                    {
-                        _reopenStory = false;
-                        OpenStory();
-                    }
                 },
                 afterClosed: Unbind);
         }

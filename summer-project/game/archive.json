@@ -2,7 +2,8 @@
   "version": 1,
   "album": {
     "booth_listen": "헤드폰 너머",
-    "booth": "빨간 불이 켜지면"
+    "booth": "빨간 불이 켜지면",
+    "evening": "저녁 방송"
   },
   "scenes": {
     "summer_frequency_01_booth_01": { "picture": "booth_listen", "focusX": 0.66 },

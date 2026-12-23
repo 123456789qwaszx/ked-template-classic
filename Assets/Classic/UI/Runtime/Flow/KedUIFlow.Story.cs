@@ -12,9 +12,6 @@ namespace Ked.Samples.UI
         // 호스트가 넘긴 시나리오. 카드 순서 = Chapters 순서(호스트가 ChapterId로 줄 세웠다).
         private ScenarioDefinition _story;
 
-        // 챕터 끝 카드에서 나갈 때 — 타이틀을 거쳐 챕터 카드 화면으로 돌아간다.
-        private bool _reopenStory;
-
         private void OpenStory()
         {
             if (_ui.GetUI<StoryPanel>() == null)
@@ -58,13 +55,6 @@ namespace Ked.Samples.UI
             }
             if (HasAnyProgress()) _modals.Confirm(ConfirmPanel.Question.NewGame, Begin);
             else Begin();
-        }
-
-        // 스토리 예제의 챕터 끝 — 다음에 고를 것은 다른 챕터다.
-        private void ReturnToStory()
-        {
-            _reopenStory = true;
-            ReturnToTitle();
         }
 
         #endregion

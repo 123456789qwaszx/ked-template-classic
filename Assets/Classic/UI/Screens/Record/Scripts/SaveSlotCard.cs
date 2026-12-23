@@ -17,6 +17,7 @@ namespace Ked.Samples.UI
         public sealed class Model
         {
             public bool Filled, IsNewSlot, Selectable, Selected, Latest, Locked, ReadOnly;
+            public bool CanManage => Filled && Selectable && !ReadOnly;
             public int Number, PlaySeconds;
             public string Title, Chapter, Line;
             public DateTime SavedAtUtc;
@@ -66,7 +67,7 @@ namespace Ked.Samples.UI
             KedUIUtil.SetActive(View.Rect(Refs.CardFallback), model.Image == null);
             if (model.Image != null)
                 art.GetComponent<AspectRatioFitter>().aspectRatio = model.Image.rect.width / model.Image.rect.height;
-            KedUIUtil.SetButton(View.Button(Refs.More), valid && !model.ReadOnly, valid && !model.ReadOnly);
+            KedUIUtil.SetButton(View.Button(Refs.More), model.CanManage, model.CanManage);
             KedUIUtil.SetButton(Selectable, true, model.Selectable);
         }
     }

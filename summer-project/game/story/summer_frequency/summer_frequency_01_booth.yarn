@@ -60,10 +60,12 @@ title: summer_frequency_01_booth_04
 <<at start shot_reset 0.8s OutSine>>
 <<at end sfx audio/mic>>
 서하가 내 쪽으로 마이크를 밀었다. 빨간 불이 들어왔다. #line:sf01_015
-나: ……서하야. #line:sf01_016
 <<at in bg_sprite bg_main booth>>
 <<at in shot_zoom 8 0fr>>
 <<at in shot_pan -5u -1.6u 0fr>>
+나: [beat=in/]……서하야. #line:sf01_016
+<<at in bg_sprite bg_main evening>>
+<<at in shot_reset 0fr>>
 <<gap in 0.18s>>
 <<at end stop_bgm 1.5s>>
 서하: [beat=in/]응. 듣고 있어. #line:sf01_017

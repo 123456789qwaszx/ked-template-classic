@@ -106,24 +106,55 @@ namespace Ked.Samples.UI
 
         public bool Seen(string key) => _history.Pictures.Contains(key);
         public bool Ended(string id) => _history.Endings.Contains(id);
+
+        // 완독 여부는 기록 교체에 성공한 뒤에만 공개한다. 실패한 분기는 이후의
+        // 읽음 기록 자동 저장에도 들어가지 않도록 별도 집합에서 준비한다.
+        public bool TryFinish(string chapterId, string routeId = null)
+        {
+            if (string.IsNullOrWhiteSpace(chapterId) ||
+                (routeId != null && string.IsNullOrWhiteSpace(routeId))) return false;
+
+            if (Ended(chapterId) && (routeId == null || Ended(routeId)))
+                return !_dirty || TryWrite(_history);
+
+            var next = new History
+            {
+                Read = _history.Read,
+                Pictures = _history.Pictures,
+                Endings = new HashSet<string>(_history.Endings) { chapterId }
+            };
+            if (routeId != null) next.Endings.Add(routeId);
+            if (!TryWrite(next)) return false;
+            _history = next;
+            ReadingRevision++;
+            return true;
+        }
+
         public void Finish(string id)
         {
-            _dirty |= _history.Endings.Add(id);
-            Flush(true);
+            if (!TryFinish(id))
+                Debug.LogWarning("[기록] 완독 기록을 저장하지 못했습니다.");
         }
 
         public void Flush(bool force = false)
         {
             if (!_dirty || (!force && Time.realtimeSinceStartupAsDouble < _nextWrite)) return;
+            if (!TryWrite(_history))
+                Debug.LogWarning("[기록] 읽음 기록 저장을 다시 시도합니다.");
+        }
+
+        private bool TryWrite(History value)
+        {
             _nextWrite = Time.realtimeSinceStartupAsDouble + 2;
             try
             {
-                AtomicFile.WriteAllText(_file, JsonConvert.SerializeObject(_history));
+                AtomicFile.WriteAllText(_file, JsonConvert.SerializeObject(value));
                 _dirty = false;
+                return true;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                Debug.LogWarning("[기록] 읽음 기록 저장을 다시 시도합니다.");
+                return false;
             }
         }
     }

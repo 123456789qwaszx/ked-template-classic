@@ -155,6 +155,14 @@ namespace Ked.Samples.UI
                 HandleCancel();
                 return;
             }
+            if (_ui.TopPanel is EpisodeEndPanel ending)
+            {
+                if (KedUIUtil.CurrentFocus() == null && (Input.GetKeyDown(KeyCode.LeftArrow) ||
+                    Input.GetKeyDown(KeyCode.RightArrow))) ending.RestoreFocus();
+                if (Input.GetKeyDown(KeyCode.Space)) ending.TogglePause();
+                ending.TickCredits(Time.unscaledDeltaTime);
+                return;
+            }
             if (_ui.TopPanel is ExtraPanel extras)
             {
                 ReadExtraInput(extras);

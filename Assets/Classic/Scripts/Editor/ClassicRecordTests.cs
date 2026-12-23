@@ -65,6 +65,23 @@ namespace Ked.Classic.Tests
             page.Present(model);
             Assert.IsFalse(more.gameObject.activeSelf);
             Assert.IsFalse(page.ManageSlots.gameObject.activeSelf);
+            var detail = KedUIUtil.FindChild<TMP_Text>(page, "DetailTitle");
+            StringAssert.StartsWith("방송 12", detail.text);
+
+            items[0].ReadOnly = true;
+            items[11].ReadOnly = false;
+            page.Present(model);
+            Assert.IsTrue(more.gameObject.activeSelf);
+            Assert.IsTrue(page.ManageSlots.gameObject.activeSelf);
+            Assert.IsTrue(page.ManageSlots.interactable);
+            StringAssert.StartsWith("12", detail.text);
+            page.ManageSlots.onClick.Invoke();
+            Assert.AreEqual(-1, managed);
+            Assert.AreEqual(1, clicks);
+
+            items[11].Selected = false;
+            page.Present(model);
+            Assert.IsFalse(page.ManageSlots.gameObject.activeSelf);
         }
 
         [Test]

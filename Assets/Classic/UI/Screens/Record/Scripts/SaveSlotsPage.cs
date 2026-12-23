@@ -82,7 +82,7 @@ namespace Ked.Samples.UI
         {
             if (_model == null) return;
             bool ready = _model.Hint == Hint.Ready;
-            bool readOnly = _model.Cards[0].ReadOnly;
+            bool readOnly = Array.TrueForAll(_model.Cards, card => card.ReadOnly);
             KedUIUtil.SetActive(View.Rect(Refs.SlotGrid), ready);
             KedUIUtil.SetActive(View.Rect(Refs.Pager), ready);
             int start = _model.Page * SlotsPerPage + 1;
@@ -109,18 +109,19 @@ namespace Ked.Samples.UI
             retry.GetComponent<KedButton>().SetLabel(readOnly ? T("번호 확인 불가 · 읽기 전용 · 재시도", "Read-only · Retry numbering")
                 : T("기록을 읽지 못했습니다 · 다시 확인", "Check unreadable saves again"));
             KedUIUtil.SetButton(retry, readOnly || invalid || _model.Hint == Hint.Unreadable, true);
+            var selected = details ? _model.Cards[_cell] : null;
+            bool canManage = selected != null && selected.CanManage;
+            KedUIUtil.SetButton(manageSlots, canManage, canManage);
             if (!details) return;
 
-            var selected = _model.Cards[_cell];
             var art = View.Image(Refs.DetailImage);
             art.sprite = selected.Image;
             KedUIUtil.SetActive(art, selected.Image != null);
             string name = selected.Filled ? selected.Title : T("새로 저장", "New save");
             if (selected.Locked) name += T("   ·   잠금", "   ·   Locked");
-            KedUIUtil.SetText(View.Text(Refs.DetailTitle), readOnly ? name : $"{selected.Number:00}    {name}");
+            KedUIUtil.SetText(View.Text(Refs.DetailTitle), selected.ReadOnly ? name : $"{selected.Number:00}    {name}");
             KedUIUtil.SetText(View.Text(Refs.DetailMeta), selected.Meta);
             KedUIUtil.SetText(View.Text(Refs.DetailLine), selected.Line);
-            KedUIUtil.SetButton(manageSlots, !readOnly && selected.Filled && selected.Selectable, true);
         }
 
         public void StopHover()

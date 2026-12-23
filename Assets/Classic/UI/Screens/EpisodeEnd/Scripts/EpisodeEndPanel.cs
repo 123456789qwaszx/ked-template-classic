@@ -1,154 +1,220 @@
 using System;
-using System.Collections.Generic;
-using System.Text;
+using UnityEngine;
 
 namespace Ked.Samples.UI
 {
-    /// <summary>
-    /// 14 끝 카드 — 챕터가 끝까지 갔을 때. UIPF Panel이라 재생 화면(마지막 장면)이 딤 아래 그대로 보인다.
-    /// 머리글 · 이름 · 설명 한 줄 · 결과(스탯 — 없으면 감춘다)와 버튼 하나 "타이틀로" — 다음 회차가 없다.
-    ///
-    /// 끝을 정하는 것도, 언제 여는지도 앱이 정한다. 모델에는 내용(챕터 이름 · 마지막 에피소드 · 스탯)만 오고,
-    /// 머리글 · 안내 문구 · 스탯 줄 모양은 이 화면이 제 글자 표 키로 정한다(ILocalizedView).
-    /// 닫기 버튼이 없다 — 닫으면 끝난 재생 화면에 남는다(앱도 Esc로 닫지 않는다).
-    /// 버튼은 한 번만 받는다(타이틀로 나가는 동안 다시 눌러도 사건이 또 나가지 않는다).
-    /// </summary>
+    // 마지막 대사까지는 PlayScreen에 맡긴다. 이 패널은 진행 저장이 끝난 뒤에만 열린다.
     [UIViewKey("Ked.EpisodeEndPanel")]
-    public sealed class EpisodeEndPanel : UIPanel<EpisodeEndPanel.Refs>, ILocalizedView
+    public sealed class EpisodeEndPanel : UIPanel<EpisodeEndPanel.Refs>
     {
         public enum Refs
         {
-            SafeAreaRoot,
-            EndDim,
-            EndCard,
-            EndKicker,
-            EndAccent,
-            EndTitle,
-            EndDivider,
-            EndBody,
-            EndResultHeading,
-            EndResult,
-            EndTitleReturn,
-            EndTitleReturnLabel,
-        }
-
-        private const string StatSeparator = "   ·   ";
-        private const int StatsPerLine = 3;
-
-        public readonly struct Stat
-        {
-            public readonly string Name;
-            public readonly int Value;
-
-            public Stat(string name, int value)
-            {
-                Name = name;
-                Value = value;
-            }
+            SafeAreaRoot, Frame, EndPicture, Shade, Chapter, EndKicker, EndTitle, EndBody, EndResult,
+            NextChapter, EndTitleReturn, EndOnly, Credits, CreditSheet, Logo, WorkTitle, Roster,
+            Role0, Role1, Role2, Name0, Name1, Name2, Farewell, Thanks,
+            Pause, PauseIcon, ResumeIcon, Skip, Progress
         }
 
         public sealed class Model
         {
-            /// <summary>끝난 챕터의 이름.</summary>
-            public string Title;
-
-            /// <summary>마지막으로 본 에피소드의 이름. 비면 끝까지 진행했다는 안내.</summary>
-            public string LastEpisode;
-
-            /// <summary>끝난 때의 스탯(정의 순서). 비면 결과 칸(제목 포함)을 감춘다.</summary>
-            public IReadOnlyList<Stat> Stats = Array.Empty<Stat>();
-
-            /// <summary>나가는 버튼의 글자. 비면 표의 것("타이틀로") — 끝에서 돌아갈 곳이 타이틀이 아닌 호스트가 준다.</summary>
-            public string ReturnLabel;
+            public string Kicker, Title, Body, Result;
+            public string ActionLabel, ReturnLabel;
+            public Sprite Picture;
         }
 
         public event Action TitleClicked;
+        public event Action ContinueClicked;
+        public event Action SkipClicked;
 
-        private bool _pending;
-
-        private Model _model;
-        private Localizer _texts;
+        private EndingCredits _script;
+        private CreditTimeline _clock;
+        private AudioSource _source;
+        private CanvasGroup _sheet, _shade;
+        private int _page, _firstFrame, _lastToggle;
+        private bool _pending, _english;
+        public bool ShowingCredits => _clock != null;
+        public bool Paused => _clock?.Paused == true;
 
         protected override void OnInitialize()
         {
-            KedUIUtil.OnClick(View.Button(Refs.EndTitleReturn), HandleTitle);
+            _source = GetComponent<AudioSource>();
+            _sheet = View.Rect(Refs.CreditSheet).GetComponent<CanvasGroup>();
+            _shade = View.Rect(Refs.Shade).GetComponent<CanvasGroup>();
+            KedUIUtil.OnClick(View.Button(Refs.EndTitleReturn), Return);
+            KedUIUtil.OnClick(View.Button(Refs.EndOnly), Return);
+            KedUIUtil.OnClick(View.Button(Refs.NextChapter), () =>
+            {
+                if (!Ready || ShowingCredits) return;
+                _pending = false;
+                ContinueClicked?.Invoke();
+            });
+            KedUIUtil.OnClick(View.Button(Refs.Pause), TogglePause);
+            KedUIUtil.OnClick(View.Button(Refs.Skip), RequestSkip);
+        }
 
-            Styled.AddText(View.Text(Refs.EndBody), UITextRole.Body, UITextSizePolicy.Prefab);
-            Styled.AddText(View.Text(Refs.EndResult), UITextRole.Body, UITextSizePolicy.Prefab);
+        private bool Ready => _pending && Time.frameCount > _firstFrame;
+        private void Label(Refs id, string text) => View.Button(id).GetComponent<KedButton>().SetLabel(text);
+        private void Visible(Refs id, bool show) => View.Rect(id).gameObject.SetActive(show);
+
+        private void Artwork(Refs id, Sprite sprite)
+        {
+            var image = View.Image(id);
+            image.sprite = sprite;
+            image.enabled = sprite != null;
+        }
+
+        private void Prepare(Sprite picture, bool credits)
+        {
+            StopCredits();
+            _pending = true;
+            _firstFrame = Time.frameCount;
+            _lastToggle = -1;
+            Artwork(Refs.EndPicture, picture);
+            Visible(Refs.Chapter, !credits);
+            Visible(Refs.Credits, credits);
+            _shade.alpha = credits ? 0 : 1;
         }
 
         public void Present(Model model)
         {
-            _model = model ?? throw new ArgumentNullException(nameof(model));
-            Redraw();
-
-            _pending = true;
-            KedUIUtil.SetButton(View.Button(Refs.EndTitleReturn), true, true);
-            KedUIUtil.Focus(View.Button(Refs.EndTitleReturn));
+            Prepare(model.Picture, false);
+            View.Text(Refs.EndKicker).text = model.Kicker;
+            View.Text(Refs.EndTitle).text = model.Title;
+            View.Text(Refs.EndBody).text = model.Body;
+            View.Text(Refs.EndResult).text = model.Result ?? "";
+            bool two = !string.IsNullOrWhiteSpace(model.ActionLabel);
+            Visible(Refs.NextChapter, two);
+            Visible(Refs.EndTitleReturn, two);
+            Visible(Refs.EndOnly, !two);
+            if (two) Label(Refs.NextChapter, model.ActionLabel);
+            Label(two ? Refs.EndTitleReturn : Refs.EndOnly, model.ReturnLabel);
+            RestoreFocus();
         }
 
-        public void Relocalize(Localizer localizer)
+        public void Roll(EndingCredits script, Sprite picture, Sprite logo, string work, AudioClip clip, bool english)
         {
-            _texts = localizer;
-            Redraw();
-        }
+            Prepare(picture, true);
+            _script = script;
+            _english = english;
+            _clock = new CreditTimeline(script.PageCount, clip == null ? 0 : clip.length);
+            _page = -2;
+            Artwork(Refs.Logo, logo);
+            Visible(Refs.WorkTitle, logo == null);
+            View.Text(Refs.WorkTitle).text = work;
+            View.Text(Refs.Thanks).text = !string.IsNullOrWhiteSpace(script.Message)
+                ? script.Message : (english ? "Thank you for reading." : "읽어 주셔서 감사합니다.");
+            Label(Refs.Skip, english ? "Skip" : "건너뛰기");
+            ShowPause();
+            DrawCredits();
+            RestoreFocus();
 
-        private void Redraw()
-        {
-            if (_model == null)
-                return;
-
-            KedUIUtil.SetText(View.Text(Refs.EndKicker), KedUIUtil.Text(_texts, "end.chapter.kicker"));
-            KedUIUtil.SetText(View.Text(Refs.EndTitle), _model.Title);
-
-            // 나가는 버튼의 글자 — 호스트가 주면 그것(끝에서 돌아갈 곳이 타이틀이 아닐 때), 없으면 표의 것.
-            KedUIUtil.SetText(View.Text(Refs.EndTitleReturnLabel), string.IsNullOrWhiteSpace(_model.ReturnLabel)
-                ? KedUIUtil.Text(_texts, "EpisodeEndPanel.EndTitleReturnLabel")
-                : _model.ReturnLabel);
-            KedUIUtil.SetText(View.Text(Refs.EndBody), string.IsNullOrWhiteSpace(_model.LastEpisode)
-                ? KedUIUtil.Text(_texts, "end.chapter.body")
-                : KedUIUtil.Format(_texts, "end.lastEpisode", _model.LastEpisode));
-
-            string result = StatsText(_model.Stats);
-            bool hasResult = result != null;
-            KedUIUtil.SetActive(View.Text(Refs.EndResultHeading), hasResult);
-            KedUIUtil.SetActive(View.Text(Refs.EndResult), hasResult);
-            KedUIUtil.SetText(View.Text(Refs.EndResult), hasResult ? result : string.Empty);
-        }
-
-        // "성실성 2   ·   요령있음 1" — 한 줄에 셋까지, 넘치면 다음 줄로.
-        private string StatsText(IReadOnlyList<Stat> stats)
-        {
-            if (stats == null || stats.Count == 0)
-                return null;
-
-            var sb = new StringBuilder();
-
-            for (int i = 0; i < stats.Count; i++)
+            if (clip != null && Application.isPlaying && _source.isActiveAndEnabled)
             {
-                if (i > 0)
-                    sb.Append(i % StatsPerLine == 0 ? "\n" : StatSeparator);
-
-                sb.Append(KedUIUtil.Format(_texts, "end.stat", stats[i].Name, stats[i].Value));
+                _source.clip = clip;
+                _source.Play();
             }
-
-            return sb.ToString();
         }
 
-        private void HandleTitle()
+        public void RestoreFocus() => KedUIUtil.Focus(View.Button(ShowingCredits ? Refs.Pause :
+            View.Button(Refs.NextChapter).gameObject.activeSelf ? Refs.NextChapter : Refs.EndOnly));
+
+        private void DrawCredits()
         {
-            if (!_pending)
-                return;
+            _source.volume = _clock.Volume;
+            View.Rect(Refs.Progress).localScale = new Vector3(_clock.Progress, 1, 1);
+            _shade.alpha = Mathf.Clamp01((_clock.Elapsed - CreditTimeline.Intro) / CreditTimeline.Fade);
+            _sheet.alpha = _clock.Opacity;
+            if (_page == _clock.Page) return;
+            _page = _clock.Page;
+            bool names = _page >= 0 && _page < _script.PageCount;
+            Visible(Refs.Roster, names);
+            Visible(Refs.Farewell, _page == _script.PageCount);
+            if (!names) return;
 
+            for (int i = 0; i < EndingCredits.Rows; i++)
+            {
+                int row = _page * EndingCredits.Rows + i;
+                var entry = row < _script.Credits.Length ? _script.Credits[row] : null;
+                View.Text(Refs.Role0 + i).text = entry?.Role ?? "";
+                View.Text(Refs.Name0 + i).text = entry?.Name ?? "";
+            }
+        }
+
+        public void TogglePause()
+        {
+            // Submit과 Space가 동시에 들어와도 한 번만 바꾼다.
+            if (!Ready || !ShowingCredits || _lastToggle == Time.frameCount) return;
+            _lastToggle = Time.frameCount;
+            SetPaused(!Paused);
+        }
+
+        public void SetPaused(bool paused)
+        {
+            if (!ShowingCredits || paused == Paused) return;
+            _clock.Pause(paused);
+            if (_source.clip != null)
+            {
+                if (paused) _source.Pause();
+                else _source.UnPause();
+            }
+            ShowPause();
+        }
+
+        private void ShowPause()
+        {
+            Visible(Refs.PauseIcon, !Paused);
+            Visible(Refs.ResumeIcon, Paused);
+            Label(Refs.Pause, Paused ? (_english ? "Resume" : "계속") : (_english ? "Pause" : "일시 정지"));
+        }
+
+        public void RequestSkip()
+        {
+            if (Ready && ShowingCredits) SkipClicked?.Invoke();
+        }
+
+        private void Return()
+        {
+            if (!Ready) return;
             _pending = false;
-            KedUIUtil.SetButton(View.Button(Refs.EndTitleReturn), true, false);
-
+            StopCredits();
             TitleClicked?.Invoke();
+        }
+
+        public void TickCredits(float seconds)
+        {
+            if (!ShowingCredits || !_pending || Paused) return;
+            _clock.Advance(seconds);
+            DrawCredits();
+            if (_clock.Finished) Return();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) SetPaused(true);
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) SetPaused(true);
+        }
+
+        private void StopCredits()
+        {
+            _script = null;
+            _clock = null;
+            if (_source == null) return;
+            if (_source.clip != null)
+            {
+                _source.Stop();
+                _source.clip = null;
+            }
+            _source.volume = 1f;
         }
 
         private void OnDisable()
         {
             _pending = false;
+            StopCredits();
         }
     }
 }

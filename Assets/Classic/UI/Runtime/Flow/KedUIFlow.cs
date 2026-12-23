@@ -176,7 +176,7 @@ namespace Ked.Samples.UI
 
         private void CloseAllPanels() => _ui.PopAllPanels(_modals.OnPanelClosed);
 
-        // Esc 한 번에 맨 위 한 층만 — 안내 → 확인, 끝 카드 → 닫지 않음(닫으면 끝난 재생 화면에 남는다),
+        // Esc 한 번에 맨 위 한 층만 — 안내 → 확인, 크레딧 → 건너뛰기 확인,
         // 설정 → 저장하고 닫기, 그 밖 → 한 층 닫기. Panel이 없고 UI를 숨겼으면 다시 보인다.
         private void HandleCancel()
         {
@@ -193,7 +193,8 @@ namespace Ked.Samples.UI
                     else if (HomeVisible)
                         HandleQuitClicked();
                     break;
-                case EpisodeEndPanel:
+                case EpisodeEndPanel end:
+                    end.RequestSkip();
                     break;
                 case ExtraPanel:
                     BackFromExtra();
