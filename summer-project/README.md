@@ -28,6 +28,21 @@ Classic 씬에서 **Play → 처음부터**를 누른다. 기본 Project Folder�
 - **합성**은 Director에서 내보낸 뒤 Story Tools에서 실행한다. CLI를 쓸 때는 이 폴더에서 `st compose stories/summer_frequency/staging --dry-run`으로 변경을 살핀 다음 `--dry-run`을 빼고 실행한다. `exported`와 `game/story`는 도구가 갱신한다.
 - **그림**은 `assets/backgrounds`에 있다. 표지는 `cover.png`, 첫 장면은 `booth_listen.png`, 마지막 대사는 `booth.png`다. 이 예제는 인물과 배경이 함께 그려진 두 장의 일러스트를 전환한다. 방송실 그림을 다른 크기로 교체하면 첫 줄의 `bg_scale`과 라디오 구도를 함께 확인한다.
 - **타이틀 로고**는 `assets/title/logo.png`다. 다른 작품을 만들 때에는 로고를 교체하거나 이 파일을 빼서 작품명을 표시한다. **타이틀 음악**은 버튼을 누르면 `assets/audio/shore.wav`를 재생한다. 별도 곡을 쓰려면 `assets/audio/title.wav`를 둔다.
-- **소리**는 `assets/audio`의 WAV 세 개를 사용한다. `python art-src/make_sounds.py`를 실행하면 세 파일을 합성해 다시 쓴다. 직접 교체한 소리가 있으면 실행 전에 따로 보관한다. 녹음 대사는 포함하지 않는다.
+- **소리**는 `assets/audio`의 WAV 네 개를 사용한다. 감상 → 음악에서는 처음부터 파도와 피아노가 섞인 타이틀 곡을 들을 수 있다. 첫 생방송을 끝까지 읽으면 감상 전용 곡인 ‘답장이 왔어요’(`reply.wav`)가 열린다. `python art-src/make_sounds.py`를 실행하면 네 파일을 합성해 다시 쓴다. 직접 교체한 소리가 있으면 실행 전에 따로 보관한다. 녹음 대사는 포함하지 않는다.
 
 표지와 방송실은 Classic의 여름 주파수 시안에서 가져온 AI 생성 일러스트다. 첫 컷은 같은 방송실 그림을 바탕으로 서하의 시선과 표정을 다시 제작했다. 소리는 Python 표준 라이브러리로 합성했다.
+
+## 감상 자료 편집
+
+[game/archive.json](game/archive.json)을 수정한 뒤 플레이어를 다시 시작한다. `version`은 1이다. 이 파일이 없는 작품에서도 대본에서 확인한 배경과 에피소드는 감상할 수 있다.
+
+| 항목 | 편집 방법 |
+|---|---|
+| `album` | 대본에 사용한 배경 키와 앨범에 표시할 이름을 원하는 순서로 적는다. 플레이 중 실제로 본 배경만 열린다. |
+| `scenes` | 에피소드 ID마다 대표 배경 키를 `picture`에 적는다. 카드에 맞춰 `focusX`(왼쪽 0~오른쪽 1), `focusY`(아래 0~위 1), `zoom`(1~4배)을 정할 수 있다. 제목은 진행표에서, 대사는 원래 대본에서 가져온다. 모든 대사에 `#line:` 태그가 있어야 하며, 현재 원고의 모든 줄을 읽으면 해당 에피소드가 열린다. |
+| `notes` | `line`에 적은 대사 ID를 읽으면 `pages[0]`의 소개가 열린다. `chapter`를 완독하면 `after`의 추가 내용도 볼 수 있다. |
+| `epilogues` | `chapter`를 완독하면 `pages`의 각 문장을 순서대로 읽을 수 있다. 선택한 경로에만 보여 줄 후일담에는 `line`에 그 경로의 대사 ID도 적는다. 화자와 본문은 `서하: 안녕.`처럼 구분한다. |
+
+`notes`와 `epilogues`의 각 `id`는 목록 안에서 고유하게 유지한다. `picture`에는 `assets/backgrounds`에 있는 그림의 확장자를 뺀 키를 넣는다. 자료 화면의 `focusX`는 왼쪽 끝 0부터 오른쪽 끝 1까지의 가로 위치다. 생략하면 가운데를 보여 준다. 같은 방송실 그림에서 서하는 0.72, 창문은 0.32, 라디오는 0.09에 맞췄다.
+
+감상에서는 본편 회차와 저장 위치를 바꾸지 않는다. 새 항목 표시와 즐겨찾기는 작품별 저장 폴더의 `classic/archive.json`에 기록한다.

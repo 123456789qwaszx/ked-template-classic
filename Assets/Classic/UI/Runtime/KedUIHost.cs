@@ -169,9 +169,10 @@ namespace Ked.Samples.UI
             {
                 if (view is not (IUIRoot or IUIPanel or IUIPage or IUIOverlay)) continue;
                 views.Add(view);
-                if (view is AlbumPage album && album.Gallery?.tiles is not { Length: > 0 } ||
-                    view is CGPage cg && cg.Gallery?.tiles is not { Length: > 0 })
-                    problems.Add($"{view.name}에 갤러리 항목을 연결하세요.");
+                if (view is AlbumPage album && !album.HasCards())
+                    problems.Add("앨범·장면·자료의 카드와 자식 연결을 확인하세요.");
+                if (view is CGPage && !view.TryGetComponent<AudioSource>(out _))
+                    problems.Add("감상 음악 페이지의 오디오 출력을 연결하세요.");
                 string key = UIViewKey.Of(view);
                 if (!keys.Add(key)) problems.Add($"중복된 화면 {key}");
                 if (!specs.TryGetValue(key, out var spec)) problems.Add($"Presentation 연결 누락 {key}");

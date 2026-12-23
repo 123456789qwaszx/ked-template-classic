@@ -46,8 +46,28 @@ namespace Ked.Samples.UI
             Changed?.Invoke();
         }
 
+        private bool _suspended;
+
+        // 감상에 들어오기 전에 재생하던 타이틀만 같은 위치에서 이어 간다.
+        public bool SuspendForMusicRoom()
+        {
+            if (_suspended || !Playing || _source == null || !_source.isPlaying) return false;
+            _source.Pause();
+            _suspended = true;
+            return true;
+        }
+
+        public void ResumeFromMusicRoom()
+        {
+            if (!_suspended) return;
+            _suspended = false;
+            if (Playing && _source != null && _source.clip != null && isActiveAndEnabled)
+                _source.UnPause();
+        }
+
         public void Stop()
         {
+            _suspended = false;
             if (!Playing) return;
             if (_source != null)
             {
@@ -62,7 +82,7 @@ namespace Ked.Samples.UI
 
         private void Update()
         {
-            if (Playing && (_source == null || _source.clip == null || !_source.isPlaying)) Stop();
+            if (Playing && !_suspended && (_source == null || _source.clip == null || !_source.isPlaying)) Stop();
         }
     }
 }

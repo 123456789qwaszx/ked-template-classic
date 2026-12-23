@@ -101,7 +101,7 @@ namespace Ked.Samples.UI
             {
                 CanContinue = HasResumePoint(),
                 ShowLoad = _saves != null,
-                ShowExtra = _story?.Chapters.Count > 0,
+                ShowExtra = CanOpenArchive(),
                 WorkTitle = Library?.Title ?? Text(_example?.TitleKey),
                 Cover = _example?.Preview
             };

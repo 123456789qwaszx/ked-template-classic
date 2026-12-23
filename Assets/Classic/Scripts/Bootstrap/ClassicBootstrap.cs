@@ -528,6 +528,7 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
         }
         _library = new KedUI.ClassicLibrary(_saveRoot, _scripts, (LocalFileSaveStore)_localSaveStore,
             saveContentVersion, string.IsNullOrWhiteSpace(title) ? first.ChapterId : title, bazaar);
+        _library.LoadArchive(_gameFolder);
         _kedUI.Flow.Library = _library;
         _library.SlotStage = () => _presentation?.Stage;
         _kedUI.Flow.SlotService = _saveSlotService;

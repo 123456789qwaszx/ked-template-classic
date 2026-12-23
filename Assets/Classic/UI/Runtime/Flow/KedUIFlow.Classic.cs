@@ -155,6 +155,11 @@ namespace Ked.Samples.UI
                 HandleCancel();
                 return;
             }
+            if (_ui.TopPanel is ExtraPanel extras)
+            {
+                ReadExtraInput(extras);
+                return;
+            }
             if (_ui.TopPanel is RecordPanel)
             {
                 ReadRecordInput();

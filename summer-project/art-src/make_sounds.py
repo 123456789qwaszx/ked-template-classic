@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""여름 주파수 1장. Python 표준 라이브러리로 세 WAV를 다시 만든다."""
+"""여름 주파수 1장. Python 표준 라이브러리로 네 WAV를 다시 만든다."""
 
 import random
 import sys
@@ -84,6 +84,47 @@ def shore():
     return track
 
 
+def reply():
+    """답장이 왔어요. 세 박자의 전자 피아노와 높은 글로켄슈필을 포갠 감상용 소품."""
+    beat = 2 / 3
+    size = round(24 * beat * RATE)
+    track = [0.0] * size
+    # 한 마디마다 낮은 현, 왼손, 오른손 순으로 들어온다. 마지막 마디의 꼬리를 첫 마디에 잇는다.
+    chords = [
+        (43, 62, 66), (45, 61, 64), (42, 57, 64), (47, 62, 66),
+        (40, 59, 62), (45, 62, 64), (38, 57, 61), (38, 57, 64),
+    ]
+    for i, (low, mid, high) in enumerate(chords):
+        key(track, beat * i * 3, low, 0.4)
+        key(track, beat * (i * 3 + 1.01), mid, 0.21)
+        key(track, beat * (i * 3 + 2.03), high, 0.19)
+
+    for when, midi, velocity in [
+        (0.02, 71, 0.23), (1.5, 74, 0.26), (2, 76, 0.2),
+        (3.04, 73, 0.29), (5.5, 69, 0.17), (6.03, 71, 0.21),
+        (7.49, 69, 0.19), (8.02, 66, 0.2), (9.03, 62, 0.28),
+        (11.5, 66, 0.14), (12, 67, 0.28), (13.47, 71, 0.24),
+        (14, 74, 0.21), (15, 76, 0.27), (16.46, 73, 0.24),
+        (17, 69, 0.2), (18.04, 74, 0.32), (21.52, 69, 0.14),
+        (22.04, 66, 0.18), (23, 69, 0.17),
+    ]:
+        start = round(when * beat * RATE)
+        freq = 440 * 2 ** ((midi - 69) / 12)
+        for i in range(RATE * 3):
+            t = i / RATE
+            phase = t * tau * freq
+            body = (sin(phase) + 0.35 * sin(phase * 0.998)) * exp(-1.75 * t)
+            ring = (sin(phase * 3.98) + 0.25 * sin(phase * 6.03)) * exp(-7 * t)
+            env = (1 - exp(-225 * t)) * min(1, (3 - t) * 6)
+            track[(start + i) % size] += (body + 0.19 * ring) * velocity * env
+    dry = track.copy()
+    for delay, strength in [(0.08, 0.16), (0.15, 0.1), (beat / 2, 0.12), (beat, 0.06)]:
+        offset = round(delay * RATE)
+        for i in range(size):
+            track[i] += dry[i - offset] * strength
+    return track
+
+
 def tune():
     """다이얼이 두 반송파를 지나가고, 잡음이 잦아든다."""
     n = round(1.06 * RATE)
@@ -119,3 +160,4 @@ if __name__ == "__main__":
     write("shore.wav", shore(), -10)
     write("tune.wav", tune(), -9)
     write("mic.wav", mic(), -5)
+    write("reply.wav", reply(), -11)

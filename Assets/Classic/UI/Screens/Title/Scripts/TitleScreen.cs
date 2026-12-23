@@ -51,7 +51,7 @@ namespace Ked.Samples.UI
             Bind(Refs.Continue, () => ContinueClicked?.Invoke());
             Bind(Refs.Recovery, () => _model?.Recover?.Invoke());
             Bind(Refs.Load, () => LoadClicked?.Invoke());
-            Bind(Refs.OpenExtra, () => ExtraClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.OpenExtra), () => ExtraClicked?.Invoke());
             Bind(Refs.OpenSettings, () => SettingsClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.Quit), () => QuitClicked?.Invoke());
         }

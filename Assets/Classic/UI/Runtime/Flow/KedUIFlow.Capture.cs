@@ -132,10 +132,11 @@ namespace Ked.Samples.UI
             Require(Library.Ended("dune_bazaar_01/tip") && Library.Ended("dune_bazaar_01/alone") &&
                 Album().Any(Library.Seen), "extras unlocked");
             OpenExtra();
+            SelectExtraTab(ArchiveKind.Album);
             yield return Shot("album", () => _ui.TopPanel is ExtraPanel);
-            SelectExtraTab(ExtraPanel.Tab.CG);
+            SelectExtraTab(ArchiveKind.Epilogue);
             yield return Wait(() => _ui.TopPanel is ExtraPanel, "epilogues");
-            Epilogue("dune_bazaar_01", ChapterName(_story.StartChapter));
+            OpenArchiveItem(_archive[ArchiveKind.Epilogue].First(e => e.Unlocked));
             yield return Shot("epilogue", () => _dialog != null);
             File.WriteAllText(Path.Combine(folder, "passed.txt"), "Classic: 104/36, reject, repair, reset, unchanged slot, restore, both endings and extras");
             Application.Quit(0);

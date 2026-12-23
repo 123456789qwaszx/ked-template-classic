@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "album": {
+    "booth_listen": "헤드폰 너머",
+    "booth": "빨간 불이 켜지면"
+  },
+  "scenes": {
+    "summer_frequency_01_booth_01": { "picture": "booth_listen", "focusX": 0.66 },
+    "summer_frequency_01_booth_02": { "picture": "booth_listen", "focusX": 0.32, "focusY": 0.07, "zoom": 1.65 },
+    "summer_frequency_01_booth_03": { "picture": "booth_listen", "focusX": 0.04, "focusY": 0.10, "zoom": 2.65 },
+    "summer_frequency_01_booth_04": { "picture": "booth", "focusX": 0.72, "focusY": 0.77, "zoom": 1.75 }
+  },
+  "notes": [
+    {
+      "id": "seoha",
+      "title": "서하",
+      "subtitle": "인물",
+      "picture": "booth_listen",
+      "focusX": 0.72,
+      "line": "line:sf01_001",
+      "pages": ["등대 방송실의 진행자. 방송을 마치면 그날 미처 읽지 못한 사연을 혼자 소리 내어 읽는다."],
+      "chapter": "summer_frequency_01",
+      "after": "첫 생방송 원고에서 지운 문장은 한 줄뿐이었다. 오늘은 네가 먼저 말을 걸어 줬으면 좋겠어."
+    },
+    {
+      "id": "booth",
+      "title": "등대 방송실",
+      "subtitle": "장소",
+      "picture": "booth_listen",
+      "focusX": 0.32,
+      "line": "line:sf01_004",
+      "pages": ["항구가 내려다보이는 언덕 위에 있다. 창문을 조금만 열어도 파도 소리가 마이크에 들어온다."],
+      "chapter": "summer_frequency_01",
+      "after": "그 여름 마지막 날, 책상 위에 새 마이크 한 대가 더 놓였다."
+    },
+    {
+      "id": "radio",
+      "title": "창가의 라디오",
+      "subtitle": "물건",
+      "picture": "booth_listen",
+      "focusX": 0.09,
+      "line": "line:sf01_006",
+      "pages": ["다이얼의 숫자가 반쯤 지워졌다. 서하는 눈을 감고도 잡음 사이에서 방송을 찾아낸다."],
+      "chapter": "summer_frequency_01",
+      "after": "그날 녹음한 테이프에는 라디오 목소리가 없다. 두 사람이 한참 숨을 죽이는 소리만 남았다."
+    }
+  ],
+  "epilogues": [
+    {
+      "id": "next-summer",
+      "title": "다음 여름의 첫 방송",
+      "subtitle": "등대 방송실",
+      "picture": "booth",
+      "chapter": "summer_frequency_01",
+      "pages": [
+        "일 년 만에 방송실 문을 여니 내 자리에도 마이크가 놓여 있었다.",
+        "서하: 올해는 답장이 좀 빠르네.",
+        "나: 우편으로 부치면 또 일 년이나 걸릴까 봐.",
+        "둘이 나란히 앉았다. 빨간 불이 켜졌다.",
+        "서하: 여기, 등대 방송실입니다. 오늘은 두 사람이 함께합니다."
+      ]
+    }
+  ]
+}

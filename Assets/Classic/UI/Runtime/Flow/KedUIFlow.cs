@@ -195,6 +195,9 @@ namespace Ked.Samples.UI
                     break;
                 case EpisodeEndPanel:
                     break;
+                case ExtraPanel:
+                    BackFromExtra();
+                    break;
                 case SettingsPanel:
                     CloseSettings();
                     break;

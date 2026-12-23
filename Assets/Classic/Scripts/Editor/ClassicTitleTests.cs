@@ -84,7 +84,7 @@ namespace Ked.Classic.Tests
         [Test]
         public void ArtAndMusicCanBeReplacedWithoutOpeningAStory()
         {
-            var art = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Classic/UI/Screens/Title/Sprites/active.png");
+            var art = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Classic/UI/Common/Summer/Sprites/menu_active.png");
             Assert.That(art, Is.Not.Null);
             int requests = 0;
             _title.Present(new TitleScreen.Model
