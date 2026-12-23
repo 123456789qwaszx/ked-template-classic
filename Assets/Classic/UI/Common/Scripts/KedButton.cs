@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace Ked.Samples.UI
 {
     /// <summary>
-    /// 버튼 하나의 상태 그림. 시안 §8 — 올림·포커스: 청록 테두리(outline_white), 누름: 0.98 크기(UIPF ButtonAnimation),
-    /// 막힘: 투명도 0.5와 실제 interactable. 탭·선택지처럼 "선택됨" 그림이 따로 있는 버튼은 SetSelectedLook으로 바꾼다.
+    /// 버튼의 상태 그림. 선택값은 SetSelectedLook으로, 키보드 위치는 focusRing으로 표시한다.
+    /// 비활성 그림이 없는 기존 프리팹에는 이전 투명도 규칙을 적용한다.
     ///
     /// 입력(클릭)은 받지 않는다 — 화면이 Button.onClick에 묶는다. 이것은 보이는 모양만 맡는다.
     /// 누름 크기 연출은 UIPF의 ButtonFeedback/ButtonAnimation을 그대로 쓴다(빌더가 크기 값을 시안에 맞춰 둔다).
@@ -29,12 +29,16 @@ namespace Ked.Samples.UI
         [SerializeField] private Sprite normalSprite;
         [SerializeField] private Sprite hoverSprite;
         [SerializeField] private Sprite selectedSprite;
+        [SerializeField] private Sprite disabledSprite;
+        [Tooltip("올림은 그림으로, 현재 포커스는 선택된 탭에도 테두리로 표시")]
+        [SerializeField] private bool separateFocus;
 
         [Header("Colors")]
         [SerializeField] private Color backgroundNormal = Color.white;
         [SerializeField] private Color backgroundSelected = Color.white;
         [SerializeField] private Color labelNormal = new(0.161f, 0.278f, 0.424f, 1f);
         [SerializeField] private Color labelSelected = Color.white;
+        [SerializeField] private Color labelDisabled = Color.gray;
 
         private bool _hovered;
         private bool _focused;
@@ -152,28 +156,30 @@ namespace Ked.Samples.UI
             _lastInteractable = interactable;
             _lastReachable = reachable;
 
+            bool showDisabled = !interactable && disabledSprite != null;
             if (canvasGroup != null)
-                canvasGroup.alpha = interactable ? 1f : KedColors.DisabledAlpha;
+                canvasGroup.alpha = interactable || showDisabled ? 1f : KedColors.DisabledAlpha;
 
             if (focusRing != null)
-                focusRing.SetActive(reachable && (_hovered || _focused) && !_selectedLook);
+                focusRing.SetActive(reachable && (separateFocus
+                    ? _focused
+                    : (_hovered || _focused) && !_selectedLook));
 
             if (background != null)
             {
-                Sprite sprite = _selectedLook && selectedSprite != null
-                    ? selectedSprite
-                    : reachable && _hovered && hoverSprite != null
-                        ? hoverSprite
-                        : normalSprite;
+                Sprite sprite = normalSprite;
+                if (showDisabled) sprite = disabledSprite;
+                else if (_selectedLook && selectedSprite != null) sprite = selectedSprite;
+                else if (reachable && _hovered && hoverSprite != null) sprite = hoverSprite;
 
                 if (sprite != null)
                     background.sprite = sprite;
 
-                background.color = _selectedLook ? backgroundSelected : backgroundNormal;
+                background.color = showDisabled ? Color.white : _selectedLook ? backgroundSelected : backgroundNormal;
             }
 
             if (label != null)
-                label.color = _selectedLook ? labelSelected : labelNormal;
+                label.color = showDisabled ? labelDisabled : _selectedLook ? labelSelected : labelNormal;
         }
     }
 }

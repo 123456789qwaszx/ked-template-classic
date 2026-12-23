@@ -17,6 +17,22 @@ Classic과 네 저장소(ked-command-executor, ked-progression-runtime, UIPresen
 
 로컬 패키지 경로와 잠금 파일은 `python3 ../ked-presentation-runtime/scripts/verify-template.py`로 검사할 수 있습니다.
 
+## 여름 주파수 UI 견본
+
+Unity 편집 모드에서 **Ked → Classic → 여름 주파수 UI 견본 열기**를 선택합니다. 현재 씬 옆에 임시 씬이 열립니다. 1600×900 캔버스에서 실제 프리팹 인스턴스와 글꼴, 버튼 상태를 비교할 수 있습니다. 다시 열면 같은 견본으로 이동합니다. 검토가 끝나면 Hierarchy에서 견본 씬만 저장하지 않고 닫으세요. 게임 씬과 빌드 목록에는 추가되지 않습니다.
+
+[Common/Summer](Assets/Classic/UI/Common/Summer)는 Classic 전용입니다. 각 화면의 프리팹과 Presentation은 기존 위치에서 편집합니다. 견본의 문구와 상태를 게임에 일괄 적용하지 마세요. 새 화면에서 필요한 요소만 가져와 해당 화면의 동작과 연결합니다.
+
+| 편집할 대상 | 원본과 동작 |
+|---|---|
+| 버튼 | Prefabs의 PrimaryButton, SecondaryButton, DangerButton, TabButton. 클릭은 Button.onClick에 연결합니다. KedButton.SetSelectedLook은 선택값을 표시하고 주황색 테두리는 현재 포커스를 표시합니다. SetInteractable(false)는 비활성 그림과 글자색을 적용합니다. |
+| 설정 | Panel의 Header/Title과 Content를 편집합니다. Slider는 0~100을 예로 사용합니다. Toggle의 초기값은 KedToggleSwitch.SetWithoutNotify로 반영합니다. |
+| 대화 | Dialogue의 Window, Nameplate, Body, Next를 독립적으로 배치합니다. 이 견본은 외형을 확인하는 용도입니다. 실제 진행과 페이지 처리는 PlayScreen이 담당합니다. |
+| 글자 | TitleText 36, BodyText 26, CaptionText 19. 기존 Noto Sans KR Bold와 Medium을 참조하며 자동 축소는 꺼져 있습니다. |
+| 그림 | Sprites의 테두리와 모서리는 Image의 Sliced 설정과 함께 사용합니다. Icons는 흰색 마스크이며 각 Image의 Color로 색을 지정합니다. |
+
+Unity Test Runner의 EditMode에서 `ClassicReadingTests`와 `ClassicSummerControlsTests`를 실행할 수 있습니다. 긴 대사는 PgUp/PgDn으로 앞뒤 페이지를 확인하고, 글자 크기를 바꾼 뒤 읽던 대목이 유지되는지 확인하세요. H로 숨긴 화면은 H 또는 Space로 복원합니다.
+
 ## UI 원본과 게임 에셋
 
 Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 이름, 클래스명 또는 역할로 검색합니다. **씬 선택**은 비활성 화면도 원래 편집 위치에서 보여 주며 활성 상태를 바꾸지 않습니다. 배치 확인이 필요하면 Hierarchy에서 화면과 부모를 켜세요. 실행할 때 화면 루트의 위치는 (0, 0)으로 돌아갑니다. 자식 배치는 유지됩니다.
