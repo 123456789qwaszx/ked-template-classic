@@ -45,6 +45,12 @@ namespace Ked.Samples.UI
             bool InLine() => IsPlayRoot && _runtime.LineFlow.DisplayedLine != null &&
                 IsRunning && !_launcher.IsTransitioning && !_ui.HasPanel;
             yield return Shot("title", () => HomeVisible);
+            bool summer = _story.StartChapterId == "summer_frequency_01";
+            if (summer)
+                Require(Library.Title == "여름 주파수" && TitleArt("backgrounds/cover.png") != null &&
+                    TitleArt("title/logo.png") != null && Credits?.Music == "reply" && Credits.Picture == "evening",
+                    "summer title and credits");
+            else Require(Library.Bazaar, "unknown QA project");
             OpenSettings();
             yield return Wait(() => _ui.TopPanel is SettingsPanel, "settings");
             SelectTab(SettingsPanel.Tab.Display);
@@ -59,9 +65,10 @@ namespace Ked.Samples.UI
                 {
                     yield return Shot("story", () => _ui.TopPanel is StoryPanel);
                     HandleStoryChapterClicked(0);
-                    // 도입 두 줄은 자막이다. 이름표와 창이 실제로 있는 마루의 첫 대사를 사용한다.
+                    // 여름의 004는 누적 서술이다. 대화창이 다시 나타나는 005에서 편집한다.
+                    string dialogue = summer ? "line:sf01_005" : "line:db01_005";
                     double until = Time.realtimeSinceStartupAsDouble + 60;
-                    while (!InLine() || _runtime.LineFlow.DisplayedLine.Line.Id != "line:db01_005")
+                    while (!InLine() || _runtime.LineFlow.DisplayedLine.Line.Id != dialogue)
                     {
                         Require(Time.realtimeSinceStartupAsDouble < until, "dialogue surface");
                         ReadNext(onlyDisplayed: true);
@@ -102,9 +109,15 @@ namespace Ked.Samples.UI
                 yield return Wait(InLine, "playing");
                 double deadline = Time.realtimeSinceStartupAsDouble + 160;
                 bool submitted = false;
+                var lines = new System.Collections.Generic.List<string>();
                 while (!(_ui.TopPanel is EpisodeEndPanel))
                 {
                     Require(Time.realtimeSinceStartupAsDouble < deadline, "chapter end");
+                    if (summer && InLine())
+                    {
+                        string id = _runtime.LineFlow.DisplayedLine.Line.Id;
+                        if (lines.LastOrDefault() != id) lines.Add(id);
+                    }
                     if (_playScreen.Options.IsShowing)
                     {
                         if (!submitted)
@@ -123,22 +136,31 @@ namespace Ked.Samples.UI
                     yield return new WaitForSecondsRealtime(.16f);
                 }
                 var save = Library.Store.LoadActive();
-                Require(submitted && save.ChapterCompleted && save.Scenes.Count == 4 &&
-                    save.Stats["trust"] == 1 - route, "route " + route);
+                Require(submitted && save.ChapterCompleted, "route " + route);
+                if (summer)
+                {
+                    Debug.Log("KED_SUMMER_ROUTE " + route + " " + string.Join(" ", lines));
+                    var expected = new[] { 6 }.Concat(Enumerable.Range(route == 0 ? 7 : 10, 3))
+                        .Concat(Enumerable.Range(13, 5)).Select(n => $"line:sf01_{n:000}");
+                    Require(lines.SkipWhile(id => id != "line:sf01_006").SequenceEqual(expected),
+                        "summer choice, branch and reunion " + route);
+                }
+                else Require(save.Scenes.Count == 4 && save.Stats["trust"] == 1 - route, "trust " + route);
                 yield return Shot(route == 0 ? "ending-a" : "ending-b", () => _ui.TopPanel is EpisodeEndPanel);
                 ReturnToTitle();
                 yield return Wait(() => HomeVisible && !_exiting, "title after ending");
             }
-            Require(Library.Ended("dune_bazaar_01/tip") && Library.Ended("dune_bazaar_01/alone") &&
-                Album().Any(Library.Seen), "extras unlocked");
+            Require(summer ? Library.Ended("summer_frequency_01") && Album().Count == 3 && Album().All(Library.Seen)
+                : Library.Ended("dune_bazaar_01/tip") && Library.Ended("dune_bazaar_01/alone") &&
+                  Album().Any(Library.Seen), "extras unlocked");
             OpenExtra();
             SelectExtraTab(ArchiveKind.Album);
             yield return Shot("album", () => _ui.TopPanel is ExtraPanel);
             SelectExtraTab(ArchiveKind.Epilogue);
             yield return Wait(() => _ui.TopPanel is ExtraPanel, "epilogues");
-            OpenArchiveItem(_archive[ArchiveKind.Epilogue].First(e => e.Unlocked));
+            if (_dialog == null) OpenArchiveItem(_archive[ArchiveKind.Epilogue].First(e => e.Unlocked));
             yield return Shot("epilogue", () => _dialog != null);
-            File.WriteAllText(Path.Combine(folder, "passed.txt"), "Classic: 104/36, reject, repair, reset, unchanged slot, restore, both endings and extras");
+            File.WriteAllText(Path.Combine(folder, "passed.txt"), Library.Title + " · 104/36, reject, repair, reset, unchanged slot, restore, both routes and extras");
             Application.Quit(0);
         }
 

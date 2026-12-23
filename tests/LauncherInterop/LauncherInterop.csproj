@@ -20,7 +20,9 @@
     <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialoguePng.cs" />
     <None Include="../PlayerRuntime/GE03/**/*" Link="GE03/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Editor/dialogue.json" Link="Editor/dialogue.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../Assets/Classic/UI/Screens/Play/Sprites/dialogue_box.png;../../Assets/Classic/UI/Screens/Play/Sprites/speaker_nameplate.png"
-          Link="Editor/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/Classic/UI/Common/Summer/Sprites/dialogue.png"
+          Link="Editor/dialogue_box.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../Assets/Classic/UI/Common/Summer/Sprites/nameplate.png"
+          Link="Editor/speaker_nameplate.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

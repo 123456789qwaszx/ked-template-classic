@@ -153,7 +153,9 @@ public static class ClassicSceneUI
             if (property.propertyType != SerializedPropertyType.ObjectReference) continue;
             var target = property.objectReferenceValue;
             var node = target is Component component ? component.gameObject : target as GameObject;
-            if (node == null || !node.transform.IsChildOf(owner.transform))
+            // 잠금 아이콘 같은 Sprite는 씬의 자식이 아니라 프로젝트 에셋이다.
+            bool sprite = target is Sprite && AssetDatabase.GetAssetPath(target).StartsWith("Assets/Classic/");
+            if (!sprite && (node == null || !node.transform.IsChildOf(owner.transform)))
                 problems.Add($"보조 UI 연결 누락 {path}");
             else if (!assigned.Add(target))
                 problems.Add($"보조 UI 연결 중복 {path}");

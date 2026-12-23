@@ -215,6 +215,12 @@ Launcher `219d4a1`과 편집 세대 1을 사용합니다. `Editor/dialogue.json`
 - `design`은 원문 지문에 귀속됩니다. 해석 성공 후 pending, 대사 표면의 렌더링 확인 후 displayed, 실패 시 rejected와 속성·사유가 옵니다. 원문 자체를 안전하게 읽을 수 없으면 로컬 경고를 남기고 지문을 추정하지 않습니다. 대사 편집은 타자기 완료 후에만 가능합니다.
 - `dotnet test tests/PlayerRuntime -c Release`로 공통 판독과 스탯·조건을 검사합니다. 형제 폴더의 ked-launcher를 `219d4a1`로 준비한 경우 .NET 10에서 `dotnet run --project tests/LauncherInterop -c Release -- fixture-reports.json`으로 실제 송수신기를 연결합니다. 이 시험의 장면과 렌더 완료 신호는 시험 입력입니다. 실화면 검사는 공통 패키지 `scripts/TEMPLATE-BUILD.md`를 따릅니다.
 
+## Classic 0.7.2 · 여름 주파수
+
+Unity 씬과 Windows 조립기는 `summer-project/`의 `summer_frequency`를 사용한다. 설치 ZIP은 `sample-project/`와 `Starter/`에 같은 원고와 재생본을 넣고 작품 이름을 구분한다. 저장소의 `sample-project/`는 모래 시장 회귀 검사용으로 남긴다. 기존 모래 시장 작품은 원래 설치판으로 연다.
+
+여름 주파수의 감상·엔딩·타이틀 자료를 배포하려면 LT02가 반영된 Launcher 0.9.1 이상이 필요하다. 대화창 편집 명세는 방송실 배경과 PlayScreen에 연결된 여름 대화창·이름판을 사용한다. 독립 인물 그림은 없다.
+
 ## GE07 · Windows 설치본과 대화창 검수
 
 위의 형제 패키지를 준비한 뒤 Classic 프로젝트를 닫는다. Git, Python 3.10 이상과 .NET 10 SDK가 필요하다. Windows에서는 유효한 Unity 6000.3.16f1 라이선스와 Windows Build Support, 2100×900 창을 표시할 수 있는 데스크톱을 사용한다.
@@ -224,9 +230,9 @@ python scripts/build-windows.py --ge07
 ~~~
 
 - Unity Hub 기본 경로가 다르면 --unity "Unity.exe의 절대 경로"를 추가한다. 매번 새 출력 폴더를 만들고 위치를 표시한다. 상위 경로는 --output으로 지정한다.
-- Launcher 219d4a1이 형제 저장소에 있으면 해당 커밋의 추적 파일을 임시 폴더에 푼다. 없으면 GitHub에서 그 커밋만 가져온다. 사용 중인 브랜치와 파일은 바꾸지 않는다. 이 소스에서 TemplateCheck와 KedStart를 빌드하므로 별도 도구 ZIP을 복사할 필요가 없다.
+- 형제 저장소 `ked-launcher`의 작업본에서 TemplateCheck와 KedStart를 빌드한다. 다른 체크아웃은 `--launcher 경로`로 지정한다. `ge07.json`에 기준 커밋, 작업본 변경 여부와 검사기 SHA-256을 기록한다. `--legacy-interop`을 추가하면 과거 Launcher 219d4a1과의 송수신을 별도로 시험한다. 해당 커밋이 로컬에 없으면 임시 저장소로 가져온다.
 - --ge07 --check는 소스, TCP 송수신과 검수 도구 빌드까지 실행한다. fixture-reports.json의 화면 완료와 장면은 시험 입력이다. 이 단계의 ge07.json에는 source-only를 기록한다.
-- 전체 실행은 검수 전용 작품에 슬롯을 만든 뒤 동일한 대사에서 PNG와 여백 104, 본문 36을 적용한다. 손상된 PNG와 새 수치를 함께 거절하고, 같은 파일을 복구한 다음 본문만 복원하고 전체를 복원한다. 기존 슬롯의 파일명과 내용 지문, 불러온 대사를 확인한다. 실제 Studio 보고에서 배경, BGM, 마루 슬롯, 카메라, 신뢰도와 조건을 대조한다.
+- 전체 실행은 누적 서술 `sf01_004`에서 방송실과 `shore`를 확인하고 대화창이 돌아온 `sf01_005`에서 슬롯을 만든다. PNG, 여백 104와 본문 36을 적용하고 손상된 PNG 거절·복구, 본문과 전체 복원, 슬롯 지문과 불러온 대사를 확인한다. 006에서 갈라져 013에 합류하는 두 경로를 017까지 검사한다. 별도 모래 시장 사본의 `bazaar.reports.json`에서는 마루 슬롯, 카메라, 신뢰도와 조건을 확인한다.
 - 검사를 모두 통과하면 ge07.json에 windows-capture-passed를 기록하고 templates 아래에 설치 ZIP과 ked-template.sha256을 둔다. inspection/qa에는 캡처와 세션 정보를 제거한 studioHome.reports.json이 있다. 저장 폴더와 원본 로그는 공유하지 않는다. 제작 도구 없는 Windows PC에서의 배포본 실행은 별도 검수한다.
 
 ## 화면 폴더와 참조 규칙

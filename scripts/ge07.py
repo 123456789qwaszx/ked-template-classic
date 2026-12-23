@@ -53,20 +53,27 @@ def publish(source, output, project, exe, trim=False):
     return binary
 
 
-def verify_scene(reports):
+def verify_scene(reports, story):
     # 무음 시크와 일반 미리보기를 구분한다. 동일 보고의 배경·인물·스탯·조건을 대조한다.
     def finite(n):
         return type(n) in (int, float) and math.isfinite(n)
 
+    summer = story == "summer_frequency"
+    line = "line:sf01_004" if summer else "line:db01_005"
     for report in reports:
         scene = report.get("scene")
-        if (not scene or report.get("line") != "line:db01_005" or report.get("mode") != "preview"
-                or report.get("design", {}).get("state") != "displayed"):
-            continue
-        if scene.get("background") != "dune_day" or scene.get("bgm") != "bazaar_theme":
+        if (not scene or report.get("story") != story or report.get("line") != line
+                or report.get("mode") != "preview"):
             continue
         camera = scene.get("camera") or {}
         if not all(finite(camera.get(key)) for key in ("x", "y", "zoom", "roll")):
+            continue
+        if summer:
+            if scene.get("background") == "booth_listen" and scene.get("bgm") == "shore":
+                return
+            continue
+        if (report.get("design", {}).get("state") != "displayed" or
+                scene.get("background") != "bazaar_street_day" or scene.get("bgm") != "bazaar_theme"):
             continue
         if not any(slot.get("slot") == "maru_a" and slot.get("character") == "maru"
                    and slot.get("place") == "stage00" and slot.get("sprite") == "a/06"
@@ -77,11 +84,12 @@ def verify_scene(reports):
         if (scene.get("stats", {}).get("trust") == 0 and
                 scene.get("conditions", {}).get("yarn/dune_bazaar_01_camp_2_tip") is False):
             return
-    raise ValueError("db01_005의 배경·BGM·마루·카메라·신뢰도·조건을 studioHome.reports.json에서 확인하세요.")
+    raise ValueError(f"{story} · {line}의 배경·BGM·카메라와 작품별 장면 보고를 확인하세요.")
 
 
 def verify_capture(qa):
-    verify_scene(json.loads((qa / "studioHome.reports.json").read_text(encoding="utf-8")))
+    for log, story in (("studioHome", "summer_frequency"), ("bazaar", "dune_bazaar")):
+        verify_scene(json.loads((qa / (log + ".reports.json")).read_text(encoding="utf-8")), story)
     for name, expected in (("16x9", (1600, 900)), ("21x9", (2100, 900)), ("rejected", (2100, 900)),
                            ("repaired", (2100, 900)), ("reset-size", (2100, 900)), ("reset", None)):
         file = qa / "screens" / ("dialogue-" + name + ".png")
@@ -96,6 +104,8 @@ def run(project, command, argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--ge07", action="store_true")
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--launcher", type=Path, default=project.parent / "ked-launcher")
+    parser.add_argument("--legacy-interop", action="store_true", help="219d4a1과의 송수신도 별도로 검사")
     parser.add_argument("--unity", type=Path, default=Path(
         r"C:\Program Files\Unity\Hub\Editor\6000.3.16f1\Editor\Unity.exe"))
     parser.add_argument("--output", type=Path, default=project.parent / "artifacts" / "ge07")
@@ -108,14 +118,24 @@ def run(project, command, argv):
     output = Path(tempfile.mkdtemp(prefix=time.strftime("%Y%m%d-%H%M%S-"), dir=root))
     print("GE07", output, flush=True)
     subprocess.run([*command, "--output", str(output), "--check"], check=True)
-    with tempfile.TemporaryDirectory(prefix="ked-ge07-") as folder:
-        launcher = prepare_launcher(project.parent, Path(folder))
+    launcher = args.launcher.resolve()
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=launcher, encoding="utf-8").strip()
+    info = {"launcher": git("rev-parse", "HEAD"), "launcherModified": bool(git("status", "--porcelain")),
+            "status": "source-only"}
+
+    def interop(source, filename):
         subprocess.run(["dotnet", "run", "--project", "tests/LauncherInterop", "-c", "Release",
-                        "-p:Launcher=" + str(launcher), "--", str(output / "fixture-reports.json")],
+                        "-p:Launcher=" + str(source), "--", str(output / filename)],
                        cwd=project, check=True)
-        checker = publish(launcher, output / "tools", "tests/TemplateCheck/TemplateCheck.csproj", "TemplateCheck.exe")
-        start = publish(launcher, output / "tools", "src/Kl.Start/Kl.Start.csproj", "KedStart.exe", True)
-    info = {"launcher": LAUNCHER, "status": "source-only"}
+    if args.legacy_interop:
+        with tempfile.TemporaryDirectory(prefix="ked-ge07-") as folder:
+            interop(prepare_launcher(project.parent, Path(folder)), "legacy-fixture-reports.json")
+        info["legacyInterop"] = LAUNCHER
+    interop(launcher, "fixture-reports.json")
+    checker = publish(launcher, output / "tools", "tests/TemplateCheck/TemplateCheck.csproj", "TemplateCheck.exe")
+    start = publish(launcher, output / "tools", "src/Kl.Start/Kl.Start.csproj", "KedStart.exe", True)
+    info["checkerSha256"] = hashlib.sha256(checker.read_bytes()).hexdigest()
     summary = output / "ge07.json"
     summary.write_text(json.dumps(info, indent=2), encoding="utf-8")
     if args.check:
