@@ -34,6 +34,8 @@ namespace UnityEngine
     }
     public class MonoBehaviour : Object
     {
+        public readonly RectTransform transform = new();
+        public readonly GameObject gameObject = new();
         private readonly List<Coroutine> _routines = new();
         public Coroutine StartCoroutine(IEnumerator routine)
         {
@@ -65,6 +67,10 @@ namespace UnityEngine
 
     public static class Mathf
     {
+        public static int Max(int a, int b) => Math.Max(a, b);
+        public static float Max(float a, float b) => Math.Max(a, b);
+        public static float Min(float a, float b) => Math.Min(a, b);
+        public static float Abs(float value) => Math.Abs(value);
         public static float Clamp(float value, float min, float max) => Math.Clamp(value, min, max);
         public static float Clamp01(float value) => Math.Clamp(value, 0f, 1f);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);

@@ -232,16 +232,31 @@ namespace Ked.Samples.UI
             _root.anchoredPosition = new Vector2(0, Shift);
         }
 
-        /// <summary>줄과 이름을 넣는다. hideCharacters면 한 글자도 보이지 않게 둔다(타자기가 하나씩 연다).</summary>
-        public void PrimeText(string text, string characterName, bool hasCharacterName, bool hideCharacters = true)
+        private void SetBody(string text, bool hideCharacters)
         {
-            SetNextMarkerVisible(false);
             Pages?.BeginLine();
-
             _line.text = text ?? string.Empty;
             _line.maxVisibleCharacters = hideCharacters ? 0 : int.MaxValue;
             FitLine();
             _line.ForceMeshUpdate();
+        }
+
+        // Studio가 표시를 마친 대사의 본문만 바꾼다. 새 문장은 첫 면부터 읽고 화자와 재생 상태는 보존한다.
+        public bool TryReplaceDisplayedBody(TMP_Text target, string body)
+        {
+            if (target == null || target != _line || string.IsNullOrWhiteSpace(body)) return false;
+            if (_line.text == body) return true;
+
+            SetBody(body, hideCharacters: false);
+            Pages?.SetCompleted(true);
+            return _line.text == body;
+        }
+
+        /// <summary>줄과 이름을 넣는다. hideCharacters면 한 글자도 보이지 않게 둔다(타자기가 하나씩 연다).</summary>
+        public void PrimeText(string text, string characterName, bool hasCharacterName, bool hideCharacters = true)
+        {
+            SetNextMarkerVisible(false);
+            SetBody(text, hideCharacters);
 
             if (_name == null)
                 return;
@@ -651,7 +666,7 @@ namespace Ked.Samples.UI
         // 틀. 기본은 대사창 그림과 이름표 판이다.
         public PlayDialogueFrame frame;
 
-        // 줄을 칸에 맞춘다 — 글자를 줄이고(하한까지), 그래도 넘치면 칸 안에서 스크롤한다(PlayLineScroll). 대사창 그림이 있는 배치에서 켠다.
+        // 지정한 글자 크기를 유지하고, 칸을 넘는 본문은 PlayLineScroll로 페이지를 나눈다.
         public bool fitLine;
 
         // 박스 그림 · 줄 글자의 색. override가 꺼져 있으면 건드리지 않는다(프리팹 · 테마의 색).

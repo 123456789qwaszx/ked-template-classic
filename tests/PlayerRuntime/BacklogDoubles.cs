@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 
 // 재생 제어기와 기록·시크는 실제 구현을 사용하고 화면, 오디오와 프레임 처리는 대체한다.
-public sealed class EllipsisBreathTypewriter { public void SetSpeedMultiplier(float value) { } }
+public sealed class EllipsisBreathTypewriter
+{
+    public List<ILineRevealHandler> RevealHandlers { get; set; } = new();
+    public void SetSpeedMultiplier(float value) { }
+}
 public sealed class LineDisplayState
 {
     public bool IsLineFullyShown, IsLineAutoAdvancePending, IsLineAutoHoldElapsed;

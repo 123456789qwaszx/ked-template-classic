@@ -61,6 +61,7 @@ namespace Ked.Classic.Tests
         [TestCase(.8f)]
         [TestCase(1f)]
         [TestCase(1.3f)]
+        [TestCase(60f * 1.3f / 27f)] // 프로젝트의 최대 크기와 사용자 확대를 함께 적용한다.
         public void LongAdvWaitsBeforeFirstCharacterOnEachPage(float scale)
         {
             var viewport = Child("DialogueTextViewport");
@@ -99,6 +100,35 @@ namespace Ked.Classic.Tests
             Assert.That(pages.Turn(-1));
             Assert.That(_more.activeSelf && !_next.activeSelf);
             Assert.That(line.text, Is.EqualTo(LongText));
+        }
+
+        [Test]
+        public void ReplacingDisplayedTextRepaginatesOnlyWhenBodyChanges()
+        {
+            var viewport = Child("Viewport");
+            var input = Child("Input");
+            var line = Body("DialogueText");
+            line.rectTransform.SetParent(viewport, false);
+            var box = new PlayDialogueBox(_root, _root.GetComponent<CanvasGroup>(),
+                null, null, line, null, _next);
+            box.BindLineScroll(viewport, input, null, _more.GetComponent<RectTransform>(), null);
+            box.ApplyLayout(new PlayDialogueLayout {
+                fitLine = true, lineSizeDelta = new Vector2(1230, 106),
+                lineFontSize = 27, lineAlignment = TextAlignmentOptions.TopLeft,
+                lineTextWrappingMode = TextWrappingModes.Normal
+            });
+            box.SetShown(true);
+            box.PrimeText("시작", null, false, false);
+            var pages = input.GetComponent<PlayLineScroll>();
+            Assert.That(box.TryReplaceDisplayedBody(_before, LongText), Is.False);
+            Assert.That(box.TryReplaceDisplayedBody(line, LongText));
+            Assert.That(pages.Turn(1));
+            Assert.That(box.TryReplaceDisplayedBody(line, LongText));
+            Assert.That(pages.Page, Is.EqualTo(1));
+            Assert.That(box.TryReplaceDisplayedBody(line, "짧은 문장"));
+            Assert.That(pages.Page, Is.Zero);
+            Assert.That(pages.PageCount, Is.EqualTo(1));
+            Assert.That(_next.activeSelf && !_more.activeSelf);
         }
 
         [Test]

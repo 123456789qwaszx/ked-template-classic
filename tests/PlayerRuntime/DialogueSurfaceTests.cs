@@ -10,8 +10,6 @@ namespace UnityEngine
     public static class Application { public static bool isFocused => true; }
     public enum TextureFormat { RGBA32 }
     public enum SpriteMeshType { FullRect }
-    public struct Vector2 { public Vector2(float x, float y) { } }
-    public struct Rect { public Rect(int x, int y, int w, int h) { } }
     public class Texture2D : Object
     {
         public readonly int width, height;
@@ -26,13 +24,12 @@ namespace UnityEngine
     }
 }
 
-namespace TMPro { public class TMP_Text { } }
-
 namespace Ked.Samples.UI
 {
     public class PlayDialogueBox
     {
         public readonly TMPro.TMP_Text Line = new();
+        public readonly PlayLineScroll Pages = new();
         public bool ProjectVisible = true, FailNext;
         public Sprite Sprite;
         public int? Bottom, Size;

@@ -5,6 +5,9 @@ namespace Ked.Samples.UI
         private readonly PlayScreen _playScreen;
         private PlayScreenControls _controls;
 
+        internal bool TryReplaceDisplayedBody(TMPro.TMP_Text target, string body) =>
+            _playScreen.Dialogue.TryReplaceDisplayedBody(target, body);
+
         private void ConfigurePlay(AdvanceInputPoller inputPoller)
         {
             _controls = new PlayScreenControls(_ui, _runtime, _playbackState, inputPoller, _settings.SpeedChoices, _typewriter)

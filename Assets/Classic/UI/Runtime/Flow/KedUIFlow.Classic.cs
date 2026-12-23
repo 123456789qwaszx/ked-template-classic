@@ -160,7 +160,11 @@ namespace Ked.Samples.UI
             }
             if (_playScreen.IsHudHidden)
             {
-                if (Input.GetKeyDown(KeyCode.Space)) { _controls.RestoreHud(); _lastInputFrame = Time.frameCount; }
+                if (Input.GetKeyDown(KeyCode.H) || Input.GetKeyDown(KeyCode.Space))
+                {
+                    _controls.RestoreHud();
+                    _lastInputFrame = Time.frameCount;
+                }
                 return;
             }
             if (Input.GetKeyDown(KeyCode.PageUp) || Input.GetKeyDown(KeyCode.PageDown))

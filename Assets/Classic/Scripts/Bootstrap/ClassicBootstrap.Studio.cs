@@ -74,11 +74,7 @@ public partial class ClassicBootstrap
         {
             if (!editable || !ReferenceEquals(ctx, _linePresentationFlow.DisplayedLine) || !ctx.Run.IsValid)
                 return false;
-            var text = ctx.LineText;
-            text.SetText(body);
-            text.maxVisibleCharacters = int.MaxValue;
-            text.ForceMeshUpdate();
-            return text.text == body;
+            return _kedUI.Flow.TryReplaceDisplayedBody(ctx.LineText, body);
         });
     }
 }

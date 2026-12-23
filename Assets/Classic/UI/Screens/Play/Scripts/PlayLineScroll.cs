@@ -61,22 +61,29 @@ namespace Ked.Samples.UI
         {
             _enabled = true;
             var rect = _line.rectTransform;
+            _line.fontSize = fontSize;
+            _line.enableAutoSizing = false;
             if (_viewport != null)
             {
                 rect.anchorMin = Vector2.zero;
                 rect.anchorMax = Vector2.one;
                 rect.offsetMin = rect.offsetMax = Vector2.zero;
+                // 최대 배율에서 한 줄도 안 들어가면 TMP Page가 원문을 잘라 버린다.
+                // 프리셋의 위쪽 기준선을 유지하고 필요한 만큼 아래 여백을 사용한다.
+                float extra = _line.GetPreferredValues("가").y + 1f - _viewport.rect.height;
+                if (extra > 0f)
+                    rect.offsetMin = new Vector2(0f, -extra);
                 var input = (RectTransform)transform;
                 input.anchorMin = _viewport.anchorMin;
                 input.anchorMax = _viewport.anchorMax;
                 input.pivot = _viewport.pivot;
                 input.anchoredPosition = _viewport.anchoredPosition;
                 input.sizeDelta = _viewport.sizeDelta;
+                if (extra > 0f)
+                    input.offsetMin = new Vector2(input.offsetMin.x, input.offsetMin.y - extra);
             }
 
-            _measured = rect.rect.size;
-            _line.fontSize = fontSize;
-            _line.enableAutoSizing = false;
+            _measured = _viewport != null ? _viewport.rect.size : rect.rect.size;
             _line.overflowMode = TextOverflowModes.Page;
             _line.pageToDisplay = 1;
             _line.ForceMeshUpdate(true);
