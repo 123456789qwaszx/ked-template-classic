@@ -16,6 +16,12 @@
   <ItemGroup>
     <None Include="../../sample-project/game/**/*.yarn" Link="game/%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../summer-project/game/story/summer_frequency/*.yarn;../../summer-project/game/story/summer_frequency/*.progression.json"
+          Link="summer-project/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../summer-project/assets/audio/**/*.wav"
+          Link="summer-project/assets/audio/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../summer-project/assets/backgrounds/**/*.png"
+          Link="summer-project/assets/backgrounds/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
     <None Update="GE03/**/*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/Classic/UI/Screens/Play/Sprites/choice_normal.png"
@@ -27,6 +33,7 @@
     <Compile Include="../../Assets/Classic/UI/Runtime/Flow/ClassicLibrary.cs" />
     <Compile Include="$(Progression)/Runtime/Save/Persistence/AtomicFile.cs" />
     <Compile Include="$(Presentation)/Stage/Audio/VoicePlayer.cs" />
+    <Compile Include="$(Presentation)/Stage/Audio/WavReader.cs" />
     <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/PlayScreenControls.cs" />
     <Compile Include="../../Assets/Classic/UI/Screens/Play/Scripts/PlayLineScroll.cs" />
     <Compile Include="../../Assets/Classic/UI/Screens/Modal/Scripts/ModalControls.cs" />
@@ -49,7 +56,9 @@
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineAdvanceTokens.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineAdvancePolicy.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineAdvanceTag.cs" />
-    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Box/Parser/DialogueBoxTagNormalizer.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Box/DialogueBoxKind.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Box/DialogueBoxTransitionKind.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Box/Parser/*.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineRecordPolicy.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/ISeekStateQuery.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/SeekState.cs" />

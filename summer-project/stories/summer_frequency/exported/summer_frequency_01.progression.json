@@ -1,0 +1,107 @@
+{
+  "ChapterId": "summer_frequency_01",
+  "DisplayName": "등대 방송실",
+  "StartEpisodeId": "summer_frequency_01_booth_01",
+  "Stats": [],
+  "Nodes": [
+    {
+      "EpisodeId": "summer_frequency_01_booth_01",
+      "Title": "첫 생방송",
+      "IndexText": "",
+      "DialogueEntryId": "summer_frequency_01_booth_01",
+      "VisibleConditions": [],
+      "UnlockConditions": [],
+      "NextOptions": [
+        {
+          "TargetEpisodeId": "summer_frequency_01_booth_02",
+          "ChoiceLabel": "아직 안 썼다고 말한다",
+          "Auto": false,
+          "VisibleConditions": [],
+          "Conditions": [],
+          "LockedReasonText": "",
+          "StatChanges": []
+        },
+        {
+          "TargetEpisodeId": "summer_frequency_01_booth_03",
+          "ChoiceLabel": "직접 라디오의 볼륨을 올린다",
+          "Auto": false,
+          "VisibleConditions": [],
+          "Conditions": [],
+          "LockedReasonText": "",
+          "StatChanges": []
+        }
+      ],
+      "EventKey": "",
+      "SceneId": "booth",
+      "Position": {
+        "X": 0,
+        "Y": 225
+      }
+    },
+    {
+      "EpisodeId": "summer_frequency_01_booth_02",
+      "Title": "빈 원고",
+      "IndexText": "",
+      "DialogueEntryId": "summer_frequency_01_booth_02",
+      "VisibleConditions": [],
+      "UnlockConditions": [],
+      "NextOptions": [
+        {
+          "TargetEpisodeId": "summer_frequency_01_booth_04",
+          "ChoiceLabel": "",
+          "Auto": true,
+          "VisibleConditions": [],
+          "Conditions": [],
+          "LockedReasonText": "",
+          "StatChanges": []
+        }
+      ],
+      "EventKey": "",
+      "SceneId": "booth",
+      "Position": {
+        "X": 760,
+        "Y": 0
+      }
+    },
+    {
+      "EpisodeId": "summer_frequency_01_booth_03",
+      "Title": "다이얼",
+      "IndexText": "",
+      "DialogueEntryId": "summer_frequency_01_booth_03",
+      "VisibleConditions": [],
+      "UnlockConditions": [],
+      "NextOptions": [
+        {
+          "TargetEpisodeId": "summer_frequency_01_booth_04",
+          "ChoiceLabel": "",
+          "Auto": true,
+          "VisibleConditions": [],
+          "Conditions": [],
+          "LockedReasonText": "",
+          "StatChanges": []
+        }
+      ],
+      "EventKey": "",
+      "SceneId": "booth",
+      "Position": {
+        "X": 760,
+        "Y": 450
+      }
+    },
+    {
+      "EpisodeId": "summer_frequency_01_booth_04",
+      "Title": "첫 문장의 끝",
+      "IndexText": "",
+      "DialogueEntryId": "summer_frequency_01_booth_04",
+      "VisibleConditions": [],
+      "UnlockConditions": [],
+      "NextOptions": [],
+      "EventKey": "",
+      "SceneId": "booth",
+      "Position": {
+        "X": 1520,
+        "Y": 225
+      }
+    }
+  ]
+}

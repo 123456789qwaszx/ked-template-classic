@@ -58,10 +58,13 @@ namespace Ked.Samples.UI
 
         #region Handlers
 
-        // 챕터가 여럿이다 — 바로 시작하지 않고 챕터 카드 화면을 연다.
+        // 한 챕터 작품도 기존 시작 확인과 회차 생성 절차를 그대로 거친다.
         private void HandleStartClicked()
         {
-            OpenStory();
+            if (_story?.Chapters.Count == 1)
+                HandleStoryChapterClicked(0);
+            else
+                OpenStory();
         }
 
         private void HandleContinueClicked()

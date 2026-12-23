@@ -1,0 +1,272 @@
+{
+  "formatVersion": 3,
+  "fileId": "sf_summer01",
+  "name": "summer_frequency_01",
+  "nodes": [
+    {
+      "id": "nd_summer01",
+      "kind": "dialogue",
+      "name": "summer_frequency_01_booth_01",
+      "layout": {
+        "x": 0,
+        "y": 276,
+        "width": 365,
+        "writingHeight": 332,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
+      },
+      "script": {
+        "primaryLocale": "ko-KR",
+        "sourceRevision": 1,
+        "lines": [
+          {
+            "id": "sf01_001",
+            "revision": 1
+          },
+          {
+            "id": "sf01_002",
+            "revision": 1
+          },
+          {
+            "id": "sf01_003",
+            "revision": 1
+          },
+          {
+            "id": "sf01_004",
+            "revision": 1
+          },
+          {
+            "id": "sf01_005",
+            "revision": 1
+          },
+          {
+            "id": "sf01_006",
+            "revision": 1
+          }
+        ],
+        "locales": [
+          {
+            "locale": "ko-KR",
+            "entries": {
+              "sf01_001": {
+                "speaker": "서하",
+                "text": "잠깐, 마이크 켜지 마. 방금 저 라디오에서 네 목소리가 들렸어."
+              },
+              "sf01_002": {
+                "text": "서하가 헤드폰 한쪽을 내 귀에 대 주었다."
+              },
+              "sf01_003": {
+                "text": "파도 소리 사이로 누군가 숨을 들이켰다. 내가 긴장하면 꼭 내는 소리였다."
+              },
+              "sf01_004": {
+                "text": "「여기, 등대 방송실입니다. 오늘은……」"
+              },
+              "sf01_005": {
+                "speaker": "나",
+                "text": "……그거, 내가 조금 전에 쓴 첫 문장인데."
+              },
+              "sf01_006": {
+                "speaker": "서하",
+                "text": "그 뒤엔 뭐라고 썼어?"
+              }
+            }
+          }
+        ]
+      },
+      "episodeMark": "summer_frequency_01_booth_01",
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
+    },
+    {
+      "id": "nd_summer02",
+      "kind": "dialogue",
+      "name": "summer_frequency_01_booth_02",
+      "layout": {
+        "x": 500,
+        "y": 0,
+        "width": 365,
+        "writingHeight": 206,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
+      },
+      "script": {
+        "primaryLocale": "ko-KR",
+        "sourceRevision": 1,
+        "lines": [
+          {
+            "id": "sf01_007",
+            "revision": 1
+          },
+          {
+            "id": "sf01_008",
+            "revision": 1
+          },
+          {
+            "id": "sf01_009",
+            "revision": 1
+          }
+        ],
+        "locales": [
+          {
+            "locale": "ko-KR",
+            "entries": {
+              "sf01_007": {
+                "speaker": "나",
+                "text": "아직 한 줄도 못 썼어."
+              },
+              "sf01_008": {
+                "text": "원고를 뒤집어 보여 주자 서하가 빈칸에 귀를 기울였다."
+              },
+              "sf01_009": {
+                "speaker": "서하",
+                "text": "그럼, 누가 먼저 읽나 들어 보자."
+              }
+            }
+          }
+        ]
+      },
+      "episodeMark": "summer_frequency_01_booth_02",
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
+    },
+    {
+      "id": "nd_summer03",
+      "kind": "dialogue",
+      "name": "summer_frequency_01_booth_03",
+      "layout": {
+        "x": 500,
+        "y": 552,
+        "width": 365,
+        "writingHeight": 206,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
+      },
+      "script": {
+        "primaryLocale": "ko-KR",
+        "sourceRevision": 1,
+        "lines": [
+          {
+            "id": "sf01_010",
+            "revision": 1
+          },
+          {
+            "id": "sf01_011",
+            "revision": 1
+          },
+          {
+            "id": "sf01_012",
+            "revision": 1
+          }
+        ],
+        "locales": [
+          {
+            "locale": "ko-KR",
+            "entries": {
+              "sf01_010": {
+                "text": "나는 대답 대신 라디오의 볼륨을 올렸다."
+              },
+              "sf01_011": {
+                "speaker": "서하",
+                "text": "아, 잠깐. 거기서 멈춰 봐."
+              },
+              "sf01_012": {
+                "text": "서하의 손이 내 손 위로 겹쳤다. 지직거리던 소리가 뚝 끊겼다."
+              }
+            }
+          }
+        ]
+      },
+      "episodeMark": "summer_frequency_01_booth_03",
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
+    },
+    {
+      "id": "nd_summer04",
+      "kind": "dialogue",
+      "name": "summer_frequency_01_booth_04",
+      "layout": {
+        "x": 1000,
+        "y": 276,
+        "width": 365,
+        "writingHeight": 290,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
+      },
+      "script": {
+        "primaryLocale": "ko-KR",
+        "sourceRevision": 1,
+        "lines": [
+          {
+            "id": "sf01_013",
+            "revision": 1
+          },
+          {
+            "id": "sf01_014",
+            "revision": 1
+          },
+          {
+            "id": "sf01_015",
+            "revision": 1
+          },
+          {
+            "id": "sf01_016",
+            "revision": 1
+          },
+          {
+            "id": "sf01_017",
+            "revision": 1
+          }
+        ],
+        "locales": [
+          {
+            "locale": "ko-KR",
+            "entries": {
+              "sf01_013": {
+                "speaker": "라디오",
+                "text": "「오늘은 네가 먼저 말을 걸어 줬으면 좋겠어.」"
+              },
+              "sf01_014": {
+                "speaker": "서하",
+                "text": "이상하다. 그건 내가 쓰려던 말인데."
+              },
+              "sf01_015": {
+                "text": "서하가 내 쪽으로 마이크를 밀었다. 빨간 불이 들어왔다."
+              },
+              "sf01_016": {
+                "speaker": "나",
+                "text": "……서하야."
+              },
+              "sf01_017": {
+                "speaker": "서하",
+                "text": "응. 듣고 있어."
+              }
+            }
+          }
+        ]
+      },
+      "episodeMark": "summer_frequency_01_booth_04",
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
+    }
+  ]
+}

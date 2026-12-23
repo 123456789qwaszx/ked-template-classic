@@ -1,6 +1,6 @@
 # Classic
 
-`Scenes/Classic.unity`에서 무대와 화면을 함께 편집한다. 기본 작품은 프로젝트 루트의 `sample-project`다. 패키지 준비와 실행은 [Classic 안내](../../README.md)를 참고한다.
+`Scenes/Classic.unity`에서 무대와 화면을 함께 편집한다. 에디터의 기본 작품은 [여름 주파수](../../summer-project/README.md)다. Windows 패키지 검수는 기존 `sample-project`를 사용한다. 패키지 준비와 실행은 [Classic 안내](../../README.md)를 참고한다.
 
 | 위치 | 편집 대상 |
 |---|---|

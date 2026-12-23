@@ -1,0 +1,70 @@
+// 장면: 등대 방송실 (booth)
+// 생방송 직전, 꺼 둔 마이크 너머로 원고에 없는 한 문장이 들린다.
+
+// 에피소드: 첫 생방송
+title: summer_frequency_01_booth_01
+---
+<<at in shot_reset_all 0fr>>
+<<at in bg_spawn bg_main booth_listen stage00>>
+<<at in bg_scale bg_main 1.16 0fr>>
+<<at in bg_fade_in bg_main 0fr>>
+<<at in bgm audio/shore 0.8s>>
+서하: [beat=in/]잠깐, 마이크 켜지 마. 방금 저 라디오에서 네 목소리가 들렸어. #line:sf01_001
+<<at start shot_zoom 2 1.2s OutSine>>
+서하가 헤드폰 한쪽을 내 귀에 대 주었다. #stack #nvlpage #line:sf01_002
+<<at in sfx audio/tune>>
+<<gap in 0.2s>>
+[beat=in/]파도 소리 사이로 누군가 숨을 들이켰다. 내가 긴장하면 꼭 내는 소리였다. #stack #line:sf01_003
+<<at in shot_zoom 11 0fr>>
+<<at in shot_pan 9u 4.8u 0fr>>
+[beat=in/]「여기, 등대 방송실입니다. 오늘은……」 #stack #line:sf01_004
+<<at in shot_reset 0fr>>
+나: [beat=in/]……그거, 내가 조금 전에 쓴 첫 문장인데. #line:sf01_005
+<<at start shot_zoom 3 0.8s OutSine>>
+<<at start shot_pan -2u -0.6u 0.8s OutSine>>
+서하: 그 뒤엔 뭐라고 썼어? #line:sf01_006
+===
+
+// 에피소드: 빈 원고
+title: summer_frequency_01_booth_02
+---
+나: 아직 한 줄도 못 썼어. #line:sf01_007
+<<at start shot_reset 0.65s OutSine>>
+원고를 뒤집어 보여 주자 서하가 빈칸에 귀를 기울였다. #line:sf01_008
+서하: 그럼, 누가 먼저 읽나 들어 보자. #line:sf01_009
+===
+
+// 에피소드: 다이얼
+title: summer_frequency_01_booth_03
+---
+<<at in shot_zoom 11 0fr>>
+<<at in shot_pan 9u 4.8u 0fr>>
+<<at in sfx audio/tune>>
+[beat=in/]나는 대답 대신 라디오의 볼륨을 올렸다. #line:sf01_010
+서하: 아, 잠깐. 거기서 멈춰 봐. #line:sf01_011
+<<at in stop_all_sfx>>
+<<gap in 0.25s>>
+[beat=in/]서하의 손이 내 손 위로 겹쳤다. 지직거리던 소리가 뚝 끊겼다. #line:sf01_012
+===
+
+// 에피소드: 첫 문장의 끝
+title: summer_frequency_01_booth_04
+---
+<<at in shot_zoom 11 0fr>>
+<<at in shot_pan 9u 4.8u 0fr>>
+<<gap in 0.3s>>
+라디오: [beat=in/]「오늘은 네가 먼저 말을 걸어 줬으면 좋겠어.」 #line:sf01_013
+<<at in shot_zoom 4 0fr>>
+<<at in shot_pan -3u -1u 0fr>>
+서하: [beat=in/]이상하다. 그건 내가 쓰려던 말인데. #line:sf01_014
+<<at start shot_reset 0.8s OutSine>>
+<<at end sfx audio/mic>>
+서하가 내 쪽으로 마이크를 밀었다. 빨간 불이 들어왔다. #line:sf01_015
+나: ……서하야. #line:sf01_016
+<<at in bg_sprite bg_main booth>>
+<<at in shot_zoom 8 0fr>>
+<<at in shot_pan -5u -1.6u 0fr>>
+<<gap in 0.18s>>
+<<at end stop_bgm 1.5s>>
+서하: [beat=in/]응. 듣고 있어. #line:sf01_017
+===

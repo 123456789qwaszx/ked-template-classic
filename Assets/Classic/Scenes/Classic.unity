@@ -817,7 +817,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ClassicBootstrap
   _kedUI: {fileID: 7222072266139401189}
-  projectFolder: sample-project
+  projectFolder: summer-project
   showProblemsOnScreen: 1
   storyFolder: Assets/Dialogue/Story
   stage: {fileID: 1739354825}

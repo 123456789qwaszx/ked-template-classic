@@ -1,0 +1,101 @@
+{
+  "formatVersion": 5,
+  "title": "여름 주파수",
+  "startNode": "nd_summer01",
+  "files": [
+    {
+      "id": "sf_summer01",
+      "name": "summer_frequency_01",
+      "path": "story/sf_summer01.vnstory.json"
+    }
+  ],
+  "chapters": [
+    {
+      "chapterId": "summer_frequency_01",
+      "displayName": "등대 방송실",
+      "episodes": [
+        {
+          "episodeId": "summer_frequency_01_booth_01",
+          "x": 0,
+          "y": 225,
+          "title": "첫 생방송",
+          "sceneId": "booth"
+        },
+        {
+          "episodeId": "summer_frequency_01_booth_02",
+          "x": 760,
+          "y": 0,
+          "title": "빈 원고",
+          "sceneId": "booth"
+        },
+        {
+          "episodeId": "summer_frequency_01_booth_03",
+          "x": 760,
+          "y": 450,
+          "title": "다이얼",
+          "sceneId": "booth"
+        },
+        {
+          "episodeId": "summer_frequency_01_booth_04",
+          "x": 1520,
+          "y": 225,
+          "title": "첫 문장의 끝",
+          "sceneId": "booth"
+        }
+      ],
+      "edges": [
+        {
+          "from": "summer_frequency_01_booth_01",
+          "to": "summer_frequency_01_booth_02",
+          "optionLabel": "아직 안 썼다고 말한다"
+        },
+        {
+          "from": "summer_frequency_01_booth_01",
+          "to": "summer_frequency_01_booth_03",
+          "optionLabel": "직접 라디오의 볼륨을 올린다"
+        },
+        {
+          "from": "summer_frequency_01_booth_02",
+          "to": "summer_frequency_01_booth_04",
+          "auto": true
+        },
+        {
+          "from": "summer_frequency_01_booth_03",
+          "to": "summer_frequency_01_booth_04",
+          "auto": true
+        }
+      ],
+      "choiceOptions": [
+        {
+          "text": "아직 안 썼다고 말한다",
+          "index": "10"
+        },
+        {
+          "text": "직접 라디오의 볼륨을 올린다",
+          "index": "20"
+        }
+      ],
+      "sceneNotes": [
+        {
+          "sceneId": "booth",
+          "name": "등대 방송실",
+          "text": "생방송 직전, 꺼 둔 마이크 너머로 원고에 없는 한 문장이 들린다."
+        }
+      ]
+    }
+  ],
+  "speakers": [
+    {
+      "name": "서하",
+      "characterId": ""
+    },
+    {
+      "name": "나",
+      "characterId": ""
+    },
+    {
+      "name": "라디오",
+      "characterId": ""
+    }
+  ]
+}

@@ -28,7 +28,11 @@ internal static class ClassicTitlePreview
 
         _image = KedUIUtil.FindChild<Image>(title, "PreviewScene");
         if (_image == null || _image.sprite != null) return;
-        var folder = Path.Combine(Application.dataPath, "..", "sample-project", "assets", "backgrounds");
+        var bootstrap = Object.FindFirstObjectByType<ClassicBootstrap>(FindObjectsInactive.Include);
+        using var settings = bootstrap == null ? null : new SerializedObject(bootstrap);
+        var project = settings == null ? "summer-project" : settings.FindProperty("projectFolder")?.stringValue?.Trim();
+        if (string.IsNullOrEmpty(project)) return;
+        var folder = Path.Combine(Application.dataPath, "..", project, "assets", "backgrounds");
         var path = Path.Combine(folder, "cover.png");
         if (!File.Exists(path)) path = Path.Combine(folder, "bazaar_street_day.png");
         if (!File.Exists(path)) return;

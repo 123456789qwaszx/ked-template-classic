@@ -17,6 +17,12 @@ Classic과 네 저장소(ked-command-executor, ked-progression-runtime, UIPresen
 
 로컬 패키지 경로와 잠금 파일은 `python3 ../ked-presentation-runtime/scripts/verify-template.py`로 검사할 수 있습니다.
 
+## 여름 주파수 재생
+
+Unity에서 [Classic 씬](Assets/Classic/Scenes/Classic.unity)을 열고 Play → **처음부터**를 누릅니다. [여름 주파수](summer-project/README.md)의 첫 장면인 등대 방송실이 열립니다. 챕터가 한 개면 처음부터 바로 재생하고, 여러 개면 챕터 선택 화면을 먼저 엽니다. 기존 회차가 있으면 새 게임을 시작하기 전에 확인을 받습니다.
+
+기존 [모래 시장](sample-project/README.md)을 확인하려면 ClassicBootstrap의 Project Folder를 `sample-project`로 바꿉니다. 작품별 저장 폴더는 독립적입니다. Windows 패키지의 기본 작품과 검수 시나리오는 모래 시장을 유지합니다.
+
 ## 여름 주파수 UI 견본
 
 Unity 편집 모드에서 **Ked → Classic → 여름 주파수 UI 견본 열기**를 선택합니다. 현재 씬 옆에 임시 씬이 열립니다. 1600×900 캔버스에서 실제 프리팹 인스턴스와 글꼴, 버튼 상태를 비교할 수 있습니다. 다시 열면 같은 견본으로 이동합니다. 검토가 끝나면 Hierarchy에서 견본 씬만 저장하지 않고 닫으세요. 게임 씬과 빌드 목록에는 추가되지 않습니다.
@@ -65,7 +71,7 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 **Tools → KED → UI Screens**에서 Title을 검색합니다. **씬 선택**은 RootLayer의 인스턴스로 이동합니다. **프리팹**을 누르면 [TitleScreen.prefab](Assets/Classic/UI/Screens/Title/Prefabs/TitleScreen.prefab)이 열립니다. 화면 스크립트와 Presentation은 같은 Title 폴더의 Scripts와 Presentation에 있습니다.
 
 - 씬에는 작업용 루트 위치와 활성 상태만 남깁니다. 실행 시 루트 위치가 초기화됩니다. 자식 배치, 글꼴, 색상, 버튼은 씬에서 수정한 뒤 해당 항목만 원본에 Apply할 수 있습니다.
-- 프리팹 모드에서 보이는 견본 이미지는 sample-project에서 임시로 읽습니다. 게임에서 사용되는 이미지는 작품 데이터가 결정합니다.
+- 타이틀 프리팹의 견본 이미지는 열린 Classic 씬의 Project Folder에서 임시로 읽습니다. 씬이 열려 있지 않으면 `summer-project`를 사용합니다.
 - 디자인 변경은 프리팹 하나에만 기록되어야 합니다. 프리팹을 저장한 뒤 전체 검사로 화면 연결과 씬 오버라이드를 확인합니다.
 - Classic의 Refs는 하위 오브젝트 이름으로 연결됩니다. 이름을 바꾸면 TitleScreen.Refs도 확인합니다. 제목과 이어하기 상태, 복구 버튼은 게임 데이터에 따라 바뀝니다.
 - 제목 크기는 Brand의 TMP Auto Size Max를 조절합니다. 메뉴 간격은 MenuColumn의 Vertical Layout Group에서 Spacing을 조절합니다. 레이아웃 그룹이 자식 버튼 위치를 다시 계산합니다.
@@ -149,7 +155,7 @@ Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다
 
 ## 실행
 
-Unity Hub에 이 저장소를 등록하고 `Assets/Classic/Scenes/Classic.unity`를 엽니다. 기본 프로젝트는 [모래 시장](sample-project/README.md)입니다. 공통 재생은 Presentation 패키지에서, 게임 진입과 종료, UI, 저장, Studio 연결, Windows 패키징은 이 저장소에서 관리합니다.
+Unity Hub에 이 저장소를 등록하고 `Assets/Classic/Scenes/Classic.unity`를 엽니다. 공통 재생은 Presentation 패키지에서, 게임 진입과 종료, UI, 저장, Studio 연결, Windows 패키징은 이 저장소에서 관리합니다.
 
 ```bash
 dotnet test tests/PlayerRuntime -c Release
