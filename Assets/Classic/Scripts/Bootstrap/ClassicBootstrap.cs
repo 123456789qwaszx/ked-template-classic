@@ -232,6 +232,7 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
         if (_activeResumeSaveFlow != null && _runtime?.LineFlow != null)
             _runtime.LineFlow.LineDisplayed -= _activeResumeSaveFlow.Update;
         _library?.Flush(true);
+        _library?.ReleaseSlotArt();
         _saveWriter?.Dispose();
         _presentation?.Dispose();
 
@@ -528,7 +529,11 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
         _library = new KedUI.ClassicLibrary(_saveRoot, _scripts, (LocalFileSaveStore)_localSaveStore,
             saveContentVersion, string.IsNullOrWhiteSpace(title) ? first.ChapterId : title, bazaar);
         _kedUI.Flow.Library = _library;
+        _library.SlotStage = () => _presentation?.Stage;
         _kedUI.Flow.SlotService = _saveSlotService;
+        _kedUI.Flow.SlotIndex = new KedUI.ClassicSlotIndex(_saveRoot);
+        _kedUI.Flow.Quick = new ClassicQuickSave(_saveRoot, _localSaveStore, saveContentVersion,
+            _playthroughForkService, _progressionLauncher);
         _linePresentationFlow.LineEntering += (line, normal) =>
         {
             _library.Enter(line, normal && !_progressionLauncher.IsPreview);

@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Ked.Samples.UI
 {
     // 회차를 바꾸거나 되감아도 유지되는 작품별 기록이다. 미리보기에서는 갱신하지 않는다.
-    public sealed class ClassicLibrary
+    public sealed partial class ClassicLibrary
     {
         private sealed class History
         {

@@ -1,96 +1,73 @@
 using System;
-using System.Globalization;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Ked.Samples.UI
 {
-    /// <summary>
-    /// 저장·불러오기가 함께 쓰는 슬롯 카드(시안 05·06의 save_slot). UIPF 위젯 — Page(SavePage · LoadPage)의 Ref 하나에
-    /// 붙은 UIBase로, UIManager에 등록하지 않는다. 카드 안의 이름은 카드 안에서만 찾는다.
-    ///
-    /// 그림 창: 지금 저장은 화면을 찍지 않는다. 그래서 save_slot 그림의 밝은 자리(알려진 자리 그림)를 그대로 두고,
-    /// 그 위에 실제 메타데이터(장면·플레이 시간)를 적는다. 화면 캡처는 별도 작업이다.
-    /// 모델에는 뜻(번호 · 저장 시각 · 플레이 초 · 새 칸인가)만 온다 — 글자와 형식은 카드가 정한다. 글자 표는 Page(SaveSlotsPage)가 넘긴다.
-    /// </summary>
     [UIViewKey("Ked.SaveSlotCard")]
-    public sealed class SaveSlotCard : UIBase<SaveSlotCard.Refs>
+    public sealed class SaveSlotCard : UIBase<SaveSlotCard.Refs>, IPointerEnterHandler, IPointerExitHandler
     {
         public enum Refs
         {
-            CardButton,
-            CardThumbnail,
-            CardChapter,
-            CardPlayTime,
-            CardNumber,
-            CardNumberText,
-            CardTitle,
-            CardDate,
-            CardEmpty,
-            CardEmptyHint,
-            CardSelected,
+            CardButton, CardThumbnail, CardNumber, CardNumberText, CardTitle, CardEmpty, CardBlank,
+            CardFallback, CardLatest, RecentText, CardLocked, CardSelected, More
         }
 
         public sealed class Model
         {
-            public bool Filled;
-            public int Number;              // 1부터
-            public string Title;            // 콘텐츠 글자(저장 이름 또는 그 줄의 대사)
-            public DateTime SavedAtUtc;     // 모르면 DateTime.MinValue
-            public string Chapter;
-            public int PlaySeconds;
-            public bool IsNewSlot;          // 빈 칸 중 "새로 저장"할 칸
-            public bool Selectable;
-            public bool Selected;
+            public bool Filled, IsNewSlot, Selectable, Selected, Latest, Locked, ReadOnly;
+            public int Number, PlaySeconds;
+            public string Title, Chapter, Line;
+            public DateTime SavedAtUtc;
+            public Sprite Image;
+            public string Meta;
         }
 
-        // 누르면 흐름이 바로 확인 창을 연다.
-        public event Action<SaveSlotCard> Clicked;
-
+        public event Action<int> Clicked, Managed;
         public int Index { get; set; }
+        public Button Selectable => View.Button(Refs.CardButton);
+        private float _hoverAt = float.PositiveInfinity;
 
         protected override void OnInitialize()
         {
-            KedUIUtil.OnClick(View.Button(Refs.CardButton), () => Clicked?.Invoke(this));
+            KedUIUtil.OnClick(Selectable, () => Clicked?.Invoke(Index));
+            KedUIUtil.OnClick(View.Button(Refs.More), () => Managed?.Invoke(Index));
         }
 
-        public void Present(Model model, Localizer texts)
+        public void OnPointerEnter(PointerEventData data)
         {
-            bool filled = model.Filled;
+            if (Selectable.IsInteractable() && data.pointerId < 0)
+                _hoverAt = Time.unscaledTime + 0.215f;
+        }
 
-            KedUIUtil.SetActive(View.Rect(Refs.CardNumber), filled);
-            KedUIUtil.SetActive(View.Rect(Refs.CardTitle), filled);
-            KedUIUtil.SetActive(View.Rect(Refs.CardDate), filled);
-            KedUIUtil.SetActive(View.Rect(Refs.CardChapter), filled);
-            KedUIUtil.SetActive(View.Rect(Refs.CardPlayTime), filled);
-            KedUIUtil.SetActive(View.Rect(Refs.CardEmpty), !filled);
-            KedUIUtil.SetActive(View.Rect(Refs.CardEmptyHint), !filled && model.IsNewSlot);
+        public void OnPointerExit(PointerEventData data) => CancelHover();
+        public void CancelHover() => _hoverAt = float.PositiveInfinity;
+        public bool HoverReady => Time.unscaledTime >= _hoverAt;
 
-            KedUIUtil.SetText(View.Text(Refs.CardNumberText), filled ? KedUIUtil.TwoDigits(model.Number) : string.Empty);
-            KedUIUtil.SetText(View.Text(Refs.CardTitle), model.Title);
-            KedUIUtil.SetText(View.Text(Refs.CardDate), FormatSavedAt(model.SavedAtUtc));
-            KedUIUtil.SetText(View.Text(Refs.CardChapter), model.Chapter);
-            KedUIUtil.SetText(View.Text(Refs.CardPlayTime), KedUIUtil.Format(texts, "slots.playTime", FormatPlayTime(model.PlaySeconds)));
-            KedUIUtil.SetText(View.Text(Refs.CardEmpty), KedUIUtil.Text(texts, "slots.empty"));
-            KedUIUtil.SetText(View.Text(Refs.CardEmptyHint), model.IsNewSlot ? KedUIUtil.Text(texts, "slots.empty.hint") : string.Empty);
-
-            KedUIUtil.SetButton(View.Button(Refs.CardButton), true, model.Selectable);
+        public void Present(Model model, bool english)
+        {
+            bool valid = model.Filled && model.Selectable;
+            KedUIUtil.SetActive(View.Rect(Refs.CardBlank), !model.Filled);
+            KedUIUtil.SetActive(View.Rect(Refs.CardLatest), model.Latest);
+            KedUIUtil.SetActive(View.Rect(Refs.CardLocked), model.Locked);
             KedUIUtil.SetActive(View.Rect(Refs.CardSelected), model.Selected);
-        }
-
-        public Selectable Selectable => View.Button(Refs.CardButton);
-
-        private static string FormatSavedAt(DateTime utc)
-        {
-            return utc == DateTime.MinValue
-                ? string.Empty
-                : utc.ToLocalTime().ToString("yyyy.MM.dd  HH:mm", CultureInfo.InvariantCulture);
-        }
-
-        private static string FormatPlayTime(int seconds)
-        {
-            TimeSpan time = TimeSpan.FromSeconds(Mathf.Max(0, seconds));
-            return ((int)time.TotalHours).ToString("00") + ":" + time.Minutes.ToString("00") + ":" + time.Seconds.ToString("00");
+            KedUIUtil.SetActive(View.Rect(Refs.CardNumber), !model.ReadOnly);
+            KedUIUtil.SetText(View.Text(Refs.RecentText), english ? "Latest" : "최근");
+            KedUIUtil.SetText(View.Text(Refs.CardNumberText), model.Number.ToString("00"));
+            KedUIUtil.SetText(View.Text(Refs.CardTitle), valid ? model.Title :
+                (english ? "Cannot load · Check again" : "불러오기 불가 · 다시 확인"));
+            KedUIUtil.SetText(View.Text(Refs.CardEmpty), model.IsNewSlot
+                ? (english ? "New save" : "새로 저장") : (english ? "Empty" : "빈 슬롯"));
+            KedUIUtil.SetText(View.Text(Refs.CardFallback), english ? "No preview" : "그림 없음");
+            Image art = View.Image(Refs.CardThumbnail);
+            art.sprite = model.Image;
+            KedUIUtil.SetActive(art, model.Image != null);
+            KedUIUtil.SetActive(View.Rect(Refs.CardFallback), model.Image == null);
+            if (model.Image != null)
+                art.GetComponent<AspectRatioFitter>().aspectRatio = model.Image.rect.width / model.Image.rect.height;
+            KedUIUtil.SetButton(View.Button(Refs.More), valid && !model.ReadOnly, valid && !model.ReadOnly);
+            KedUIUtil.SetButton(Selectable, true, model.Selectable);
         }
     }
 }

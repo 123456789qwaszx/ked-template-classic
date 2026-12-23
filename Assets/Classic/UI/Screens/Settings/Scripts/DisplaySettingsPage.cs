@@ -284,6 +284,12 @@ namespace Ked.Samples.UI
                 new("F5", "저장", "Save",
                     "수동 저장 화면을 엽니다. 저장할 칸을 선택해 현재 장면을 남깁니다.",
                     "Open the save screen and choose a slot to store the current scene."),
+                new("F6", "빠른 저장", "Quick save",
+                    "처음 한 번 확인한 뒤부터는 빠른 기록 한 칸을 바로 교체합니다. 수동 기록은 유지됩니다.",
+                    "After the first confirmation, replace the quick save. Manual slots are kept."),
+                new("F8", "빠른 불러오기", "Quick load",
+                    "빠른 기록을 확인하고 불러옵니다. 기록이 비어 있으면 현재 장면에 머뭅니다.",
+                    "Confirm and open the quick save. An empty quick slot keeps you here."),
                 new("F9", "불러오기", "Load",
                     "불러오기 화면에서 저장한 장면을 골라 이어 읽습니다.",
                     "Open the load screen to continue from a saved scene."),
@@ -293,12 +299,9 @@ namespace Ked.Samples.UI
                 new("T", "현재 대사 다시 보기", "Replay line",
                     "지금 줄의 연출과 대사를 처음부터 다시 봅니다.",
                     "Replay the current line and its effects from the start."),
-                new("PgUp", "이전 면", "Previous page",
-                    "한 대사가 여러 면에 걸쳐 있을 때 앞면으로 이동합니다.",
-                    "Go back one page within a long line."),
-                new("PgDn", "다음 면", "Next page",
-                    "한 대사가 여러 면에 걸쳐 있을 때 다음 면을 읽습니다.",
-                    "Go forward one page within a long line.")
+                new("PgUp / PgDn", "이전 면과 다음 면", "Previous / next",
+                    "긴 대사의 앞뒤 면을 읽거나 저장 목록의 페이지를 넘깁니다.",
+                    "Turn pages in long dialogue or the save list.")
             },
             new Shortcut[]
             {

@@ -95,7 +95,7 @@ namespace Ked.Samples.UI
                 ShowSettings = true,
                 ShowSkipEpisode = true,
                 ShowTitle = true,
-                CanSave = _saves != null && _saves.CanSave,
+                CanSave = CanWriteSlot,
                 CanSkipEpisode = IsRunning,
             });
         }

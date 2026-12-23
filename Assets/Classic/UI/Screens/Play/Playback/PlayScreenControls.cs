@@ -226,7 +226,7 @@ namespace Ked.Samples.UI
             }
         }
 
-        private void StopPlaybackModes()
+        public void StopPlaybackModes()
         {
             var features = _runtime.Features;
             if (_state.IsRapidSkipMode) features.EndRapidSkip();

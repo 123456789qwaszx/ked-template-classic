@@ -28,8 +28,7 @@ namespace Ked.Samples.UI
             Frame,
 
             Back,
-            BackBase,
-            BackIcon,
+            Scenery, TitleNote, WorkTitle, ToSettings,
             RecordTitle,
             RecordSubtitle,
 
@@ -46,6 +45,20 @@ namespace Ked.Samples.UI
         }
 
         public event Action BackClicked;
+        public event Action SettingsClicked;
+        private bool _english, _waiting;
+
+        public void Present(Sprite cover, string work, bool title, bool waiting, bool english)
+        {
+            _english = english;
+            _waiting = waiting;
+            _tabs[0].SetVisible(!title);
+            View.Image(Refs.Scenery).sprite = cover;
+            View.Image(Refs.Scenery).enabled = cover != null;
+            KedUIUtil.SetText(View.Text(Refs.WorkTitle), work);
+            View.Button(Refs.Back).GetComponent<KedButton>().SetLabel(english ? "Back" : "뒤로");
+            View.Button(Refs.ToSettings).GetComponent<KedButton>().SetLabel(english ? "Settings" : "설정");
+        }
         public event Action<Tab> TabClicked;
 
         // Tab 순서.
@@ -60,6 +73,7 @@ namespace Ked.Samples.UI
 
         protected override void OnInitialize()
         {
+            KedUIUtil.OnClick(View.Button(Refs.ToSettings), () => SettingsClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.Back), () => BackClicked?.Invoke());
 
             for (int i = 0; i < TabRefs.Length; i++)
@@ -78,7 +92,13 @@ namespace Ked.Samples.UI
             _tab = tab;
 
             for (int i = 0; i < _tabs.Length; i++)
+            {
                 _tabs[i]?.SetSelectedLook(i == (int)tab);
+                if (i > 1) continue;
+                var icon = KedUIUtil.FindChild<UnityEngine.UI.Image>(_tabs[i], "RecordTab_" + i + "Icon");
+                if (icon != null) icon.color = i == (int)tab
+                    ? new Color32(50, 226, 239, 255) : new Color32(10, 91, 159, 255);
+            }
 
             Redraw();
         }
@@ -104,7 +124,15 @@ namespace Ked.Samples.UI
 
         private void Redraw()
         {
-            KedUIUtil.SetText(View.Text(Refs.RecordSubtitle), KedUIUtil.Text(_texts, SubtitleKey(_tab)));
+            string title = KedUIUtil.Text(_texts, "RecordPanel.RecordTabText_" + (int)_tab);
+            KedUIUtil.SetText(View.Text(Refs.RecordTitle), title);
+            KedUIUtil.SetText(View.Text(Refs.TitleNote), _tab.ToString().ToUpperInvariant());
+            string hint = _tab is Tab.Save or Tab.Load
+                ? _waiting ? (_english ? "Save after choosing an answer." : "답을 선택하면 저장할 수 있습니다.")
+                    : (_english ? "PgUp / PgDn   Page       M   Manage       Esc   Back"
+                        : "PgUp / PgDn   페이지 이동      M   관리      Esc   뒤로")
+                : KedUIUtil.Text(_texts, SubtitleKey(_tab));
+            KedUIUtil.SetText(View.Text(Refs.RecordSubtitle), hint);
         }
 
         private static string SubtitleKey(Tab tab) => tab switch

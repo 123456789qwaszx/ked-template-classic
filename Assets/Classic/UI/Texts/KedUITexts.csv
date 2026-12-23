@@ -142,10 +142,10 @@ record.characters.subtitle,"이야기에 나오는 인물을 보고, 인물마�
 extra.album.subtitle,이야기에서 지나온 장소를 모아 둔 앨범입니다.,An album of the places the story has been.
 extra.cg.subtitle,완료한 이야기의 뒷이야기를 읽습니다.,Read the epilogues you have unlocked.
 slots.pageInfo,PAGE  {0} / {1},PAGE  {0} / {1}
-slots.hint.save,슬롯을 누르면 현재 장면을 저장합니다. 최근 저장이 01번입니다.,Choose a slot to save the current scene. The latest save is 01.
+slots.hint.save,저장할 번호를 선택하세요.,Choose a slot for this scene.
 slots.hint.load,기록을 누르면 그 장면에서 이야기를 이어갑니다.,Choose a record to continue the story from there.
 slots.hint.none,아직 저장한 기록이 없습니다.,There are no saves yet.
-slots.hint.unreadable,저장 목록을 읽지 못했습니다(옛 형식 또는 손상). 자세한 이유는 콘솔 기록에 있습니다.,The save list could not be read (old format or damaged). See the console for details.
+slots.hint.unreadable,저장 목록 또는 번호를 확인할 수 없습니다. 기록을 보호하기 위해 수정을 중지했습니다.,Cannot verify the save list or slot numbers. Changes are paused to protect your saves.
 slots.playTime,플레이 {0},Played {0}
 slots.empty,빈 슬롯,Empty slot
 slots.empty.hint,새 기록을 저장할 수 있습니다,A new save goes here
@@ -163,11 +163,11 @@ confirm.load.body,"{0}번 기록을 불러올까요?
 Continue will start from the loaded record."
 confirm.load.accept,불러오기,Load
 notice.saved.title,저장 완료,Saved
+notice.savedNeedsRefresh.title,저장 목록 확인 필요,Check the save list
+notice.savedNeedsRefresh.body,기록은 저장했지만 번호를 확인하지 못했습니다. 다시 저장하지 말고 목록에서 다시 확인을 눌러 주세요.,The save was written but its number could not be verified. Use Retry in the list before saving again.
 notice.saved.body,현재 장면을 {0}번 슬롯에 저장했습니다.,The current scene was saved to slot {0}.
 notice.saveFailed.title,저장하지 못함,Could not save
-notice.saveFailed.body,"지금은 저장할 수 있는 위치가 아닙니다.
-대사가 표시된 뒤 다시 시도하세요.","This is not a point that can be saved.
-Try again once a line is shown."
+notice.saveFailed.body,저장할 위치와 기록 상태를 확인한 뒤 다시 시도하세요.,Check the current scene and save list before trying again.
 notice.loadFailed.title,불러오지 못함,Could not load
 notice.loadFailed.body,기록을 열지 못했습니다. 원본은 유지됩니다. 다른 슬롯이나 직전 회차를 확인해 주세요.,Could not load this record. Your original is safe. Check another slot or the previous run.
 confirm.new.title,처음부터 시작할까요?,Start over?

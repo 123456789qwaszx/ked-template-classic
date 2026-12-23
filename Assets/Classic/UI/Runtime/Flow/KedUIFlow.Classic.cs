@@ -141,17 +141,23 @@ namespace Ked.Samples.UI
             WatchDisplay();
             if (_dialog != null)
             {
-                if (!Application.isFocused) return;
+                if (!Application.isFocused || _dialog is RenameDialog { EditingComposition: true }) return;
                 if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1)) _cancelDialog?.Invoke();
                 return;
             }
-            if (Blocked || !_configured || _exiting || !Application.isFocused) return;
+            if (Blocked || !_configured || _exiting || !Application.isFocused ||
+                _loadingQuick || _slotControls?.Busy == true) return;
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
             {
                 _lastInputFrame = Time.frameCount;
                 if (Input.GetKeyDown(KeyCode.Escape) && IsPlayRoot && !_ui.HasPanel && _controls.TryCloseTray())
                     return;
                 HandleCancel();
+                return;
+            }
+            if (_ui.TopPanel is RecordPanel)
+            {
+                ReadRecordInput();
                 return;
             }
             if (_ui.TopPanel is SettingsPanel settings && Input.GetKeyDown(KeyCode.Tab))
@@ -191,6 +197,8 @@ namespace Ked.Samples.UI
                 _playScreen.SetHudHidden(true);
             }
             else if (Input.GetKeyDown(KeyCode.F5)) OpenPlaySave();
+            else if (Input.GetKeyDown(KeyCode.F6)) QuickSave();
+            else if (Input.GetKeyDown(KeyCode.F8)) QuickLoad();
             else if (Input.GetKeyDown(KeyCode.F9) && _saves != null) OpenLoad();
         }
     }

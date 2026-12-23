@@ -31,6 +31,7 @@
     <Compile Include="../../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Design.cs" />
     <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialoguePng.cs" />
     <Compile Include="../../Assets/Classic/UI/Runtime/Flow/ClassicLibrary.cs" />
+    <Compile Include="../../Assets/Classic/UI/Runtime/Flow/ClassicSlotIndex.cs" />
     <Compile Include="$(Progression)/Runtime/Save/Persistence/AtomicFile.cs" />
     <Compile Include="$(Presentation)/Stage/Audio/VoicePlayer.cs" />
     <Compile Include="$(Presentation)/Stage/Audio/WavReader.cs" />

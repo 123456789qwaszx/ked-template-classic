@@ -1,220 +1,139 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Ked.Progression.Save;
 
 namespace Ked.Samples.UI
 {
-    /// <summary>
-    /// 저장 · 불러오기 화면의 상태와 규칙 — 어느 기록이 몇 쪽 몇째 칸인지, 무엇을 고를 수 있는지, 무엇을 보일지.
-    /// 슬롯 목록과 불러오기 가능 판정을 받아 화면 모델(뜻)을 낸다. 호스트 · UIPF · 화면 동작을 모르고,
-    /// 글자와 형식은 화면(SavePage · LoadPage · SaveSlotCard)이 정한다. 저장 · 불러오기를 부르는 것은 SaveSlotControls이다.
-    ///
-    /// 칸: 저장 서비스의 슬롯은 번호 칸이 아니라 목록이고, 덮어쓰면 그 항목이 목록 끝으로 간다.
-    /// 그래서 최근 저장이 01이다(SavedAtUtc 내림차순). 저장 모드에서는 목록 다음 칸 하나가 "새로 저장" 칸이고,
-    /// 그 뒤 칸은 비어 있는 자리(고를 수 없음)다 — 서비스에 번호 칸이 없으니 아무 빈 칸에나 저장할 수 있는 것처럼 보이지 않게.
-    /// </summary>
+    // 작품의 파일 형식은 Classic에서 소유하고 화면은 번호와 잠금만 조회한다.
+    public interface IClassicSlotIndex
+    {
+        bool Reserve(int number);
+        bool Sync(IReadOnlyList<SaveSlotEntry> entries, string assignId = null, int assignNumber = 0);
+        int Number(string id);
+        bool Locked(string id);
+    }
+
     internal sealed class SaveSlotsState
     {
-        private const int PerPage = SaveSlotsPage.SlotsPerPage;
-
-        private readonly List<SaveSlotEntry> _entries = new();
+        private const int Size = SaveSlotsPage.SlotsPerPage;
+        private readonly Dictionary<int, SaveSlotEntry> _entries = new();
         private readonly Dictionary<string, bool> _loadable = new(StringComparer.Ordinal);
-        private Func<string, bool> _canLoad;
-
+        private readonly IClassicSlotIndex _index;
+        private readonly Func<string, bool> _canLoad;
+        private int _last, _latest;
+        private bool _readable;
+        public bool ReadOnly { get; private set; }
         public bool SaveMode { get; private set; }
-        public bool Readable { get; private set; }
+        public int Number { get; private set; }
         public int Page { get; private set; }
-        public int Selected { get; private set; } = -1;
+        public int Free { get; private set; }
+        public SaveSlotEntry At(int number) => _entries.TryGetValue(number, out var row) ? row : null;
+        private int Pages => (Math.Max(1, Math.Max(_last, SaveMode ? Free : 0)) - 1) / Size + 1;
+        private int First => Page * Size + 1;
 
-        /// <summary>고른 칸이 지금 쪽에 있고 고를 수 있는 칸이다 — 확인 창이 물을 곳.</summary>
-        public bool HasTarget => IsOnPage(Selected) && IsSelectable(Selected);
-
-        public bool SelectedIsNewSlot => IsNewSlotCell(Selected);
-        public SaveSlotEntry SelectedEntry => IsFilledCell(Selected) ? _entries[Selected] : null;
-
-        /// <summary>화면에 보이는 번호(01부터).</summary>
-        public int SelectedNumber => Selected + 1;
-
-        // 저장은 "새로 저장" 칸을 먼저 고른다(포커스) — 열자마자 Enter를 눌러도 덮어쓰기가 아니라 새로 저장을 묻게.
-        public void Open(bool saveMode, IReadOnlyList<SaveSlotEntry> slots, bool readable, Func<string, bool> canLoad)
+        public SaveSlotsState(IClassicSlotIndex index, Func<string, bool> canLoad)
         {
-            SaveMode = saveMode;
+            _index = index;
             _canLoad = canLoad;
-            Reload(slots, readable);
-
-            Selected = saveMode && HasNewSlotCell ? _entries.Count : FirstSelectable(0, CellCount);
-            Page = Selected >= 0 ? Selected / PerPage : 0;
         }
 
-        // 최근 저장이 앞(01). 시각을 읽지 못하는 항목은 뒤로.
-        public void Reload(IReadOnlyList<SaveSlotEntry> slots, bool readable)
+        public void Open(bool save, IReadOnlyList<SaveSlotEntry> rows, bool readable, int prefer, bool readOnly = false)
         {
-            Readable = readable;
+            SaveMode = save;
+            _readable = readable;
+            ReadOnly = readOnly;
             _entries.Clear();
             _loadable.Clear();
-
-            if (slots != null)
+            _latest = _last = 0;
+            Free = 1;
+            if (readable)
             {
-                for (int i = 0; i < slots.Count; i++)
+                // 손상된 번호표를 추측해 쓰지 않는다. 원본을 열 수 있으면 번호 없는 최신순으로 읽기만 한다.
+                IEnumerable<SaveSlotEntry> source = readOnly
+                    ? rows.OrderByDescending(Time).ThenBy(e => e.Id, StringComparer.Ordinal) : rows;
+                foreach (var entry in source)
                 {
-                    if (slots[i] != null)
-                        _entries.Add(slots[i]);
+                    int n = readOnly ? _entries.Count + 1 : _index.Number(entry.Id);
+                    _entries.Add(n, entry);
+                    _last = Math.Max(_last, n);
                 }
+                while (_entries.ContainsKey(Free)) Free++;
             }
-
-            _entries.Sort((a, b) => ParseUtc(b.SavedAtUtc).CompareTo(ParseUtc(a.SavedAtUtc)));
+            // 이전 쪽의 마지막 기록을 지운 경우도 번호 순서대로 다음, 이전 기록을 찾는다.
+            var ordered = _entries.OrderByDescending(p => Time(p.Value)).ThenBy(p => p.Key);
+            _latest = ordered.Select(p => p.Key).FirstOrDefault();
+            bool inRange = prefer > 0 && (prefer - 1) / Size < Pages;
+            if (inRange && Available(prefer)) Number = prefer;
+            else if (!readable) Number = 0;
+            else if (save) Number = Free;
+            else if (prefer > 0) Number = _entries.Keys.OrderBy(n => n < prefer).ThenBy(n => Math.Abs(n - prefer))
+                .FirstOrDefault(Available);
+            else Number = ordered.Select(p => p.Key).FirstOrDefault(Available);
+            Page = Math.Max(0, Number - 1) / Size;
         }
 
-        /// <summary>방금 저장한 기록(언제나 01)을 고른다.</summary>
-        public void SelectLatest()
+        private bool Available(int n)
         {
-            Page = 0;
-            Selected = 0;
+            if (!_readable) return false;
+            var entry = At(n);
+            if (entry == null) return SaveMode;
+            if (!_loadable.TryGetValue(entry.Id, out bool ok))
+                _loadable[entry.Id] = ok = _canLoad(entry.Id);
+            return ok;
         }
 
-        /// <summary>목록이 줄었을 수 있다 — 고른 칸을 남은 칸 안으로.</summary>
-        public void ClampSelection() => Selected = Math.Min(Selected, CellCount - 1);
+        public void ForgetLoadable(string id) => _loadable.Remove(id);
 
-        /// <summary>불러오기에 실패한 슬롯은 다음에 다시 판정한다.</summary>
-        public void ForgetLoadable(string slotId) => _loadable.Remove(slotId);
-
-        public bool Select(int indexOnPage)
+        public bool Select(int cell)
         {
-            if (indexOnPage < 0 || indexOnPage >= PerPage)
-                return false;
-
-            int cell = Page * PerPage + indexOnPage;
-            if (!IsSelectable(cell))
-                return false;
-
-            Selected = cell;
+            if (cell < 0 || cell >= Size || !Available(First + cell)) return false;
+            Number = First + cell;
             return true;
         }
 
-        // 쪽을 넘기면 선택도 그 쪽의 첫 칸으로 옮긴다 — 보이지 않는 칸에 실행이 걸리지 않게.
         public bool TurnPage(int delta)
         {
-            int next = Math.Clamp(Page + delta, 0, PageCount - 1);
-            if (next == Page)
-                return false;
-
+            int next = Math.Clamp(Page + delta, 0, Pages - 1);
+            if (next == Page) return false;
+            int preferred = Math.Max(0, Number - First);
             Page = next;
-            int first = Page * PerPage;
-            Selected = FirstSelectable(first, Math.Min(CellCount, first + PerPage));
+            Number = Enumerable.Range(First, Size).OrderBy(n => Math.Abs(n - First - preferred))
+                .FirstOrDefault(Available);
             return true;
         }
+
+        private static DateTime Time(SaveSlotEntry row) =>
+            DateTime.TryParse(row.SavedAtUtc, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var time)
+                ? time : DateTime.MinValue;
 
         public SaveSlotsPage.Model ToModel(bool focus)
         {
-            int first = Page * PerPage;
-            var cards = new SaveSlotCard.Model[PerPage];
-
-            for (int i = 0; i < cards.Length; i++)
-                cards[i] = CardFor(first + i);
-
-            SaveSlotsPage.Hint hint =
-                !Readable ? SaveSlotsPage.Hint.Unreadable
-                : !SaveMode && _entries.Count == 0 ? SaveSlotsPage.Hint.NoSaves
-                : SaveSlotsPage.Hint.Ready;
-
-            return new SaveSlotsPage.Model
+            var cards = new SaveSlotCard.Model[Size];
+            for (int i = 0; i < Size; i++)
             {
-                Hint = hint,
-                Page = Page,
-                PageCount = PageCount,
-                CanPrevious = Page > 0,
-                CanNext = Page < PageCount - 1,
-                Cards = cards,
-                FocusCard = focus && Selected >= first && Selected < first + cards.Length ? Selected - first : -1,
-            };
-        }
-
-        private SaveSlotCard.Model CardFor(int cell)
-        {
-            bool selected = cell == Selected;
-
-            if (IsFilledCell(cell))
-            {
-                SaveSlotEntry entry = _entries[cell];
-
-                return new SaveSlotCard.Model
+                int n = First + i;
+                var row = At(n);
+                cards[i] = new SaveSlotCard.Model
                 {
-                    Filled = true,
-                    Number = cell + 1,
-                    Title = string.IsNullOrEmpty(entry.Label) ? entry.Preview : entry.Label,
-                    SavedAtUtc = ParseUtc(entry.SavedAtUtc),
-                    Chapter = entry.ChapterId,
-                    PlaySeconds = entry.PlaySeconds,
-                    Selectable = IsSelectable(cell),
-                    Selected = selected,
+                    Number = n, Filled = row != null, Selected = n == Number, Latest = n == _latest,
+                    IsNewSlot = row == null && SaveMode && _readable, Selectable = Available(n),
+                    ReadOnly = this.ReadOnly, Locked = !ReadOnly && row != null && _index.Locked(row.Id),
+                    Title = string.IsNullOrEmpty(row?.Label) ? row?.Preview : row.Label,
+                    SavedAtUtc = row == null ? DateTime.MinValue : Time(row),
+                    Chapter = row?.ChapterId, PlaySeconds = row?.PlaySeconds ?? 0, Line = row?.Preview
                 };
             }
-
-            bool isNew = IsNewSlotCell(cell);
-
-            return new SaveSlotCard.Model
+            return new SaveSlotsPage.Model
             {
-                Filled = false,
-                IsNewSlot = isNew,
-                Selectable = isNew,
-                Selected = selected && isNew,
+                Hint = !_readable ? SaveSlotsPage.Hint.Unreadable
+                    : !SaveMode && _entries.Count == 0 ? SaveSlotsPage.Hint.NoSaves : SaveSlotsPage.Hint.Ready,
+                Page = Page, PageCount = Pages, Cards = cards,
+                CanPrevious = Page > 0, CanNext = Page + 1 < Pages,
+                FocusCard = focus && Number > 0 ? Number - First : -1
             };
-        }
-
-        private int CellCount => _entries.Count + (HasNewSlotCell ? 1 : 0);
-        private bool HasNewSlotCell => SaveMode && Readable;
-        private int PageCount => Math.Max(1, (CellCount + PerPage - 1) / PerPage);
-
-        private bool IsFilledCell(int cell) => cell >= 0 && cell < _entries.Count;
-        private bool IsNewSlotCell(int cell) => HasNewSlotCell && cell == _entries.Count;
-        private bool IsOnPage(int cell) => cell >= 0 && cell / PerPage == Page;
-
-        private bool IsSelectable(int cell)
-        {
-            if (!Readable)
-                return false;
-
-            if (SaveMode && IsNewSlotCell(cell)) return true;
-
-            return IsFilledCell(cell) && CanLoad(_entries[cell].Id);
-        }
-
-        private int FirstSelectable(int from, int end)
-        {
-            for (int cell = from; cell < end; cell++)
-            {
-                if (IsSelectable(cell))
-                    return cell;
-            }
-
-            return -1;
-        }
-
-        // 본문을 실제로 읽어 보는 판정이라 비싸다 — 슬롯마다 한 번만 묻는다.
-        private bool CanLoad(string id)
-        {
-            if (string.IsNullOrEmpty(id) || _canLoad == null)
-                return false;
-
-            if (!_loadable.TryGetValue(id, out bool loadable))
-            {
-                loadable = _canLoad(id);
-                _loadable[id] = loadable;
-            }
-
-            return loadable;
-        }
-
-        private static DateTime ParseUtc(string savedAtUtc)
-        {
-            return DateTime.TryParse(
-                savedAtUtc,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind,
-                out DateTime value)
-                ? value.ToUniversalTime()
-                : DateTime.MinValue;
         }
     }
 }

@@ -31,6 +31,7 @@ namespace Ked.Samples.UI
             LoadFailed,
             ForkFailed,
             SkipUnavailable,
+            SavedNeedsRefresh,
         }
 
         public sealed class Model
@@ -86,6 +87,7 @@ namespace Ked.Samples.UI
         private static string KeyOf(Message message) => message switch
         {
             Message.Saved => "notice.saved",
+            Message.SavedNeedsRefresh => "notice.savedNeedsRefresh",
             Message.SaveFailed => "notice.saveFailed",
             Message.LoadFailed => "notice.loadFailed",
             Message.ForkFailed => "notice.forkFailed",

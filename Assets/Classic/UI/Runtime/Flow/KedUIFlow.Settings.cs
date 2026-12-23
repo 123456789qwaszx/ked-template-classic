@@ -39,7 +39,7 @@ namespace Ked.Samples.UI
             PushPanel<SettingsPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
-                panel.Present(SettingsArt(true), Library?.Title, _saves?.CanSave == true && IsRunning, _saves != null);
+                panel.Present(SettingsArt(true), Library?.Title, CanWriteSlot, _saves != null);
                 if (panel.IsTabVisible(_settings.Tab))
                 {
                     SelectTab(_settings.Tab);
@@ -210,15 +210,15 @@ namespace Ked.Samples.UI
 
         private void SettingsSave()
         {
-            if (!IsRunning || _saves?.CanSave != true) return;
-            StopSettingsPreview();
+            if (!CanWriteSlot) return;
+            LeaveSettings();
             OpenSave();
         }
 
         private void SettingsLoad()
         {
             if (_saves == null) return;
-            StopSettingsPreview();
+            LeaveSettings();
             OpenLoad();
         }
 
@@ -237,6 +237,12 @@ namespace Ked.Samples.UI
                 _ui.GetUI<TextSettingsPage>().Expand(false);
                 return;
             }
+            _fromRecordSettings = false;
+            LeaveSettings();
+        }
+
+        private void LeaveSettings()
+        {
             StopSettingsPreview();
             SettingsValues.Store();
             PlayerPrefs.Save();

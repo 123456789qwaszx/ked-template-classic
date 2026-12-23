@@ -395,6 +395,7 @@ namespace Ked.Samples.UI
 
         internal PlayLineScroll ReadingPages => _stack?.Pages.IsShown == true ? _stack.Pages : _dialogueBox?.Pages;
 
+        public bool CanSaveReadingPage => ReadingPages?.MoreBelow != true;
         public bool TurnPage(int direction) => ReadingPages?.Turn(direction) == true;
 
         public void SetNextMarkerVisible(bool visible)

@@ -229,6 +229,123 @@ internal static class Program
                 Check(!manual.TryReadSlots(out var slots) && slots.Count == 0, "손상된 목록을 정상으로 표시");
             }));
 
+            await Test("빠른 저장: 한 건만 교체하고 수동 슬롯과 활성 회차는 유지한다", () => Run(() =>
+            {
+                string root = Dir();
+                var store = new LocalFileSaveStore(root);
+                var rig = new PresentationRig();
+                var launcher = Launcher(store, new ProgressionDriver(), rig);
+                var fork = new PlaythroughForkService(store, ContentVersion);
+                var quick = new ClassicQuickSave(root, store, ContentVersion, fork, launcher);
+                var slots = new SaveSlotService(store, ContentVersion);
+                var manual = new ManualSaveFlow(launcher.Saves, slots, fork, launcher);
+                Check(!quick.CanSave && !quick.CanLoad && !quick.TrySave(), "타이틀에서 빠른 저장 허용");
+                launcher.StartNew();
+                launcher.Saves.EnterScene("chapter", State());
+                string active = store.ActiveId;
+                Check(!quick.TrySave() && !quick.Exists, "표시한 줄이 없는데 빠른 기록을 만들었다");
+                rig.Show("a");
+                Check(quick.TrySave() && quick.Entry.Preview == "a 대사" && slots.Slots.Count == 0,
+                    "빠른 기록의 대사가 다르거나 수동 슬롯이 생겼다");
+                string key = quick.Entry.DataKey;
+                Check(manual.TryCreate(), "수동 슬롯 생성 실패");
+                var entry = slots.Slots.Single();
+                rig.Show("b");
+                Check(quick.TrySave() && quick.Entry.DataKey != key && quick.Entry.Preview == "b 대사",
+                    "빠른 기록 교체 실패");
+                Check(store.ActiveId == active && slots.Slots.Single().DataKey == entry.DataKey &&
+                    slots.Load(entry.Id).LoadPlan.HostState == PresentationMemory.ResumePoint(Target("a")),
+                    "빠른 저장이 회차나 수동 슬롯을 바꿨다");
+            }));
+
+            await Test("빠른 저장: 교체 전의 확인과 전환 중 연타를 거부하고 선택 경로와 등장 순번을 복원한다", async () =>
+            {
+                string root = Dir();
+                var store = new LocalFileSaveStore(root);
+                var rig = new PresentationRig();
+                var driver = new ProgressionDriver();
+                var launcher = Launcher(store, driver, rig);
+                var quick = new ClassicQuickSave(root, store, ContentVersion,
+                    new PlaythroughForkService(store, ContentVersion), launcher);
+                launcher.StartNew();
+                launcher.Saves.EnterScene("chapter", State());
+                string active = store.ActiveId;
+                rig.Show("a");
+                Check(quick.TrySave(), "첫 저장 실패");
+                string previous = quick.Entry.DataKey;
+                rig.Show("a");
+                driver.PendingPath = new[] { new CommittedChoice("scene1", 0) };
+                Check(quick.TrySave(), "교체 실패");
+                string current = quick.Entry.DataKey;
+                int starts = 0;
+                Check(!await quick.LoadAsync(() => starts++, previous) && starts == 0 && store.ActiveId == active,
+                    "확인한 뒤 바뀐 기록을 열었다");
+
+                var stop = new TaskCompletionSource<bool>();
+                driver.OnStop = () => stop.Task;
+                var load = quick.LoadAsync(() => starts++, current);
+                Check(!quick.CanSave && !quick.CanLoad && !await quick.LoadAsync(() => starts++),
+                    "전환 중 중복 요청을 받아들였다");
+                stop.SetResult(true);
+                Check(await load && starts == 1 && store.ActiveId != active && quick.Entry.DataKey == current,
+                    "새 회차로 한 번만 갈라지지 않았거나 빠른 기록이 달라졌다");
+                var line = rig.OpenAndTakeResume();
+                Check(line?.LineId == "a" && line.Occurrence == 2 && driver.LastRestorePath.Count == 1,
+                    "저장된 선택 경로나 줄 순번이 달라졌다");
+            });
+
+            await Test("빠른 저장: 버전이 다르거나 손상된 기록은 덮어쓰거나 재생하지 않는다", async () =>
+            {
+                string root = Dir();
+                string path = Path.Combine(root, "classic", "quick.json");
+                var store = new LocalFileSaveStore(root);
+                var rig = new PresentationRig();
+                var driver = new ProgressionDriver();
+                var launcher = Launcher(store, driver, rig);
+                var fork = new PlaythroughForkService(store, ContentVersion);
+                var quick = new ClassicQuickSave(root, store, ContentVersion, fork, launcher);
+                launcher.StartNew();
+                launcher.Saves.EnterScene("chapter", State());
+                rig.Show("a");
+                Check(quick.TrySave(), "첫 저장 실패");
+                string active = store.ActiveId;
+                string original = File.ReadAllText(path);
+                int stops = 0;
+                driver.OnStop = () => { stops++; return Task.CompletedTask; };
+                var incompatible = new ClassicQuickSave(root, store, "other", fork, launcher);
+                Check(!incompatible.CanLoad && !incompatible.TrySave() && File.ReadAllText(path) == original,
+                    "버전 불일치 기록을 교체했다");
+                launcher.PossibleVisits = (_, _, _) => 0;
+                Check(!quick.CanLoad && !await quick.LoadAsync() && !quick.TrySave() && File.ReadAllText(path) == original,
+                    "도달할 수 없는 줄을 열거나 교체했다");
+                launcher.PossibleVisits = null;
+                File.WriteAllText(path, "{broken");
+                Check(quick.Exists && quick.Entry == null && !quick.CanLoad &&
+                    !await quick.LoadAsync() && !quick.TrySave() && File.ReadAllText(path) == "{broken",
+                    "손상된 기록을 빈칸으로 취급했다");
+                Check(stops == 0 && store.ActiveId == active, "거부한 요청이 현재 재생에 영향을 주었다");
+            });
+
+            await Test("빠른 저장: 두 번째 장면에서 저장해도 이전 장면의 백로그가 유지된다", async () =>
+            {
+                string root = Dir();
+                var store = new LocalFileSaveStore(root);
+                var rig = new PresentationRig();
+                var launcher = Launcher(store, new ProgressionDriver(), rig);
+                var quick = new ClassicQuickSave(root, store, ContentVersion,
+                    new PlaythroughForkService(store, ContentVersion), launcher);
+                launcher.StartNew();
+                launcher.Saves.EnterScene("chapter", State());
+                rig.Show("before");
+                launcher.Saves.CommitScene("chapter", Completion(), SceneRunOutcome.SceneEnded);
+                rig.OpenAndTakeResume();
+                launcher.Saves.EnterScene("chapter", State("scene2"));
+                rig.Show("after");
+                Check(quick.TrySave() && await quick.LoadAsync(), "두 번째 장면을 다시 열지 못했다");
+                Check(rig.OpenAndTakeResume()?.LineId == "after" && rig.Backlog.Entries.Single().lineId == "before",
+                    "저장한 줄 또는 이전 장면의 백로그가 다르다");
+            });
+
             #region 런처
 
             await Test("런처: 줄 미리 보기는 저장을 보존하고 목표 줄 앞 앵커를 한 번만 재생한다", async () =>

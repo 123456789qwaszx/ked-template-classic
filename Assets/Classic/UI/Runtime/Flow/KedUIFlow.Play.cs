@@ -16,7 +16,7 @@ namespace Ked.Samples.UI
                 ChapterLabel = ChapterLabel,
                 OnlyRead = () => OnlyRead,
                 ResumeAutoAfterChoice = () => SettingsValues.ResumeAutoAfterChoice,
-                CanSave = () => _saves?.CanSave == true,
+                CanSave = () => ReadingReady,
                 BlockLocalInput = () => !UnityEngine.Application.isFocused,
                 IsTransitioning = () => _exiting || Blocked || _launcher.IsTransitioning,
             };
@@ -69,9 +69,14 @@ namespace Ked.Samples.UI
                 r => r.MenuClicked -= OpenMenu);
         }
 
+        private void ShowSaveWait() => QuickFeedback(_playScreen.CanSaveReadingPage
+            ? T("대사 출력 후 저장할 수 있습니다.", "Wait for the line to finish.")
+            : T("마지막 면에서 저장할 수 있습니다.", "Save on the last page."));
+
         private void OpenPlaySave()
         {
             if (_controls.UiOwnsInput || _playScreen.Options.IsShowing || _saves?.CanSave != true) return;
+            if (!CanWriteSlot) { ShowSaveWait(); return; }
             StopFastForward();
             OpenSave();
         }

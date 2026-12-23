@@ -6,6 +6,12 @@ using System.Threading.Tasks;
 
 namespace UnityEngine
 {
+    // 테스트마다 다른 임시 폴더를 쓰므로 작품 구분값만 보존한다.
+    public static class Hash128
+    {
+        public static string Compute(string value) => value;
+    }
+
     public static class Debug
     {
         public static readonly List<string> Warnings = new();

@@ -51,7 +51,7 @@ namespace Ked.Samples.UI
 
     public sealed class NoticePanel : UIBase
     {
-        public enum Message { Saved, SaveFailed, LoadFailed, ForkFailed, SkipUnavailable }
+        public enum Message { Saved, SaveFailed, LoadFailed, ForkFailed, SkipUnavailable, SavedNeedsRefresh }
         public sealed class Model { public Message Message; public int SlotNumber; }
         public Model Current;
         public event Action Resolved;
