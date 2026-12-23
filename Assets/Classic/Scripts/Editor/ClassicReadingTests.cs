@@ -17,17 +17,21 @@ namespace Ked.Classic.Tests
         private TMP_Text _before;
         private GameObject _more, _next;
         private PlayStackPanel _stack;
+        private const float StackFontSize = 34f;
         private static readonly string LongText = string.Concat(Enumerable.Repeat(
             "천막 앞에서 기다리던 다인은 언덕 너머의 시장을 바라보았다. ", 55));
 
         [SetUp]
         public void SetUp()
         {
-            _root = new GameObject("Reading", typeof(RectTransform), typeof(CanvasGroup))
+            // TMP는 Canvas가 없으면 ForceMeshUpdate에서도 페이지를 계산하지 않는다.
+            _root = new GameObject("Reading", typeof(RectTransform), typeof(Canvas), typeof(CanvasGroup))
                 .GetComponent<RectTransform>();
+            _root.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
             _root.sizeDelta = new Vector2(1600, 900);
             _before = Body("StackPrevious");
             _line = Body("StackLine");
+            _line.fontSize = StackFontSize;
             _more = Child("StackMore").gameObject;
             _next = Child("StackNext").gameObject;
             _stack = new PlayStackPanel(_root, _root.GetComponent<CanvasGroup>(), _before, _line);
@@ -189,7 +193,7 @@ namespace Ked.Classic.Tests
             Assert.That(pages.Turn(1));
             int anchor = pages.FirstCharacter;
             _stack.SetTextScale(1.3f);
-            Assert.That(_line.fontSize, Is.EqualTo(900f * .038f * 1.3f).Within(.01f));
+            Assert.That(_line.fontSize, Is.EqualTo(StackFontSize * 1.3f).Within(.01f));
             Assert.That(_line.textInfo.characterInfo[anchor].pageNumber, Is.EqualTo(pages.Page));
             Assert.That(_line.maxVisibleCharacters, Is.EqualTo(int.MaxValue));
             Assert.That(_line.text, Is.EqualTo(LongText));

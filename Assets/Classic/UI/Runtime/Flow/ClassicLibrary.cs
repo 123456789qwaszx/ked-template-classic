@@ -71,12 +71,17 @@ namespace Ked.Samples.UI
             return string.IsNullOrEmpty(line?.Speaker) ? "" : Uri.EscapeDataString(line.Speaker);
         }
 
+        internal int ReadingRevision { get; private set; }
+
+        internal bool HasRead(EpisodeLine line) =>
+            line.HasAuthoredId && _history.Read.TryGetValue(line.Id, out string stamp) &&
+            stamp == Hash128.Compute(line.Text ?? "").ToString();
+
         public void Enter(EpisodeLine line, bool normal)
         {
             _current = line;
             _canRecord = normal;
-            WasRead = line.HasAuthoredId && _history.Read.TryGetValue(line.Id, out string stamp) &&
-                stamp == Hash128.Compute(line.Text ?? "").ToString();
+            WasRead = HasRead(line);
         }
 
         public void Shown(bool skipping)
@@ -86,6 +91,7 @@ namespace Ked.Samples.UI
             if (_current.HasAuthoredId && !WasRead)
             {
                 _history.Read[_current.Id] = Hash128.Compute(_current.Text ?? "").ToString();
+                ReadingRevision++;
                 _dirty = true;
             }
             if (_current.Anchors == null) return;

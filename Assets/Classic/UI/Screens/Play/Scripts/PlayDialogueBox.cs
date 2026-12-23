@@ -657,6 +657,7 @@ namespace Ked.Samples.UI
                     _lineColorOverridden = false;
                     _line.color = _lineColorBefore;
                 }
+                PlayScreen.RefreshOutlineColor(_line);
             }
         }
     }

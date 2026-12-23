@@ -296,6 +296,7 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
             _presentation.State,
             vnAdvanceInputPoller,
             ellipsisBreathTypewriter,
+            autoAdvanceScheduler,
             audioSystem,
             _episodeScriptRunner,
             stage,

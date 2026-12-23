@@ -206,6 +206,34 @@ public sealed class PlayScreenControlsTests
     }
 
     [Test]
+    public void ResumeAfterChoiceKeepsOnlyExistingAutoAndBlocksInputUntilAnswer()
+    {
+        _controls.ResumeAutoAfterChoice = () => true;
+        Screen.Options.IsShowing = true;
+        _controls.RefreshModes();
+        Assert.False(_runtime.State.IsAutoMode);
+        Screen.Options.IsShowing = false;
+        _controls.RefreshModes();
+        Assert.False(_runtime.State.IsAutoMode);
+
+        Screen.Auto();
+        Screen.Options.IsShowing = true;
+        _controls.RefreshModes();
+        Assert.True(_poller.InputBlocked());
+        Screen.Advance();
+        Assert.Zero(_runtime.Advances);
+        Screen.Options.IsShowing = false;
+        _controls.RefreshModes();
+        Assert.False(_poller.InputBlocked());
+        Assert.True(_runtime.State.IsAutoMode);
+
+        Screen.Options.IsShowing = true;
+        _controls.ResumeAutoAfterChoice = () => false;
+        _controls.RefreshModes();
+        Assert.False(_runtime.State.IsAutoMode);
+    }
+
+    [Test]
     public void StopAndUnbindKeepAllPlaybackButtonsInSync()
     {
         Screen.Speed();

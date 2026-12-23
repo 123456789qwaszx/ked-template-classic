@@ -109,14 +109,16 @@ Classic의 설정 코드는 `Assets/Classic/UI`에 있습니다. 설정 페이�
 | 설정 키와 직렬화 | `Runtime/Flow/KedSettings.cs` |
 | 기본값, 값 범위, 배속 후보, 탭별 초기화 | `Runtime/Flow/SettingsState.cs` |
 | 탭 선택, 입력 연결, 런타임 적용 | `Runtime/Flow/KedUIFlow.Settings.cs` |
-| 페이지와 인물 목록, 자체 패널 제작 | 씬의 `SettingsPanel`과 `UI/Screens/<화면>/Presentation` |
+| 페이지와 인물별 음성 목록 | `Screens/Settings/Prefabs`와 `Overlays/VoiceDialog` |
 | 퀵메뉴 배속과 기록 탭 음성 연동 | `Runtime/Flow/KedUIFlow.Play.cs`, `Runtime/Flow/KedUIFlow.Record.cs` |
 
-현재 Classic은 네 탭을 모두 사용합니다. 탭을 숨겨도 설정을 읽고 적용하는 코드와 재생 단축키는 유지됩니다. 특정 설정 자체를 빼려면 `ApplySettings`와 해당 입력 연결도 함께 조정합니다. 기본 화면의 슬라이더는 `KedSettingRanges`를 사용하며 배속 버튼과 개별 음성 행은 각각 최대 3개입니다. 추가 탭이나 다른 범위가 필요하면 템플릿에서 자체 화면과 동작을 작성합니다.
+Classic은 텍스트, 재생, 사운드, 화면, 조작 순서로 탭을 표시합니다. `Screens/Settings/Prefabs/SettingsPanel.prefab` 아래에 각 페이지를 배치하고 화면과 조작은 `DisplaySettingsPage`에서 전환합니다. 텍스트의 실제 크기 미리보기는 같은 입력 컨트롤을 옮겨서 사용합니다. 대화창 불투명도와 서술 배경 어둡기를 따로 조정할 수 있습니다. 텍스트, 재생, 사운드에서 기본값을 복원하면 현재 탭만 초기화됩니다.
 
-기존 설정은 PlayerPrefs의 `KedUI.*`에 보관합니다. 채널 음량은 런타임의 `AudioVolumeSettings`가 `Volume_BGM`, `Volume_SFX`, `Volume_Voice`에 별도로 저장합니다. 개별 음성은 기본 목록이 비어 있으며 현재 UI 값 저장과 기록 탭 연동까지만 지원합니다. 실제 인물별 오디오 출력은 별도 연결이 필요합니다.
+기본 설정은 PlayerPrefs의 `KedUI.*`에 보관하고 채널 음량은 런타임의 `AudioVolumeSettings`에서 저장합니다. `KedUIFlow.Voices.cs`가 대본과 사운드 파일을 대조해 미리 들을 항목을 찾습니다. 음성이 없는 작품에서는 음성 항목을 숨기고, 인물별 목록과 음성 미리 듣기는 읽은 대사만 사용합니다.
 
-Unity EditMode의 `SettingsTemplateTests`는 설정 탭을 일부만 사용하는 조합과 독립적인 음성 목록을 검사합니다.
+창 모드와 해상도는 빌드에서 변경합니다. 적용 후 15초 안에 확정하지 않으면 기존 설정으로 돌아갑니다. 조작 탭은 현재 단축키 안내용입니다. 키 동작을 바꿀 때는 해당 입력 처리와 `Texts/KedUITexts.csv`의 안내를 함께 수정합니다.
+
+Unity EditMode의 `ClassicSettingsTests`에서 설정 프리팹을 열어 실제 크기 미리보기, 두 배경 값의 독립성, 음성 유무에 따른 항목 표시와 화면·조작 전환을 검사합니다.
 
 ## 본편 화면 편집과 검사
 

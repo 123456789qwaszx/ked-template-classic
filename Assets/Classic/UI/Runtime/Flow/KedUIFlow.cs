@@ -16,6 +16,7 @@ namespace Ked.Samples.UI
         // 재생 쪽 — 조립 결과 · 재생 모드 · 씬 부품(타자기 · 오디오 · 무대).
         private PresentationRuntime _runtime;
         private PlaybackRuntimeState _playbackState;
+        private AutoAdvanceScheduler _autoAdvance;
         private EllipsisBreathTypewriter _typewriter;
         private AudioSystem _audio;
         private PresentationUIRoot _stage;
@@ -50,6 +51,7 @@ namespace Ked.Samples.UI
             PlaybackRuntimeState playbackState,
             AdvanceInputPoller inputPoller,
             EllipsisBreathTypewriter typewriter,
+            AutoAdvanceScheduler autoAdvance,
             AudioSystem audio,
             IScriptLineLookup scriptLines,
             PresentationUIRoot stage,
@@ -65,6 +67,7 @@ namespace Ked.Samples.UI
 
             _runtime = runtime;
             _playbackState = playbackState;
+            _autoAdvance = autoAdvance;
             _typewriter = typewriter;
             _audio = audio;
             _stage = stage;

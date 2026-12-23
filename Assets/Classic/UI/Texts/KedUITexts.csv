@@ -45,45 +45,55 @@ RecordPanel.RecordTabText_2,팁,Tips
 RecordPanel.RecordTabText_3,캐릭터,Characters
 CharactersPage.CharactersHint,여기서 켜고 끈 음성은 설정 › 음량 › 캐릭터별 음성과 같은 값입니다.,Voice switches here are the same as Settings › Sound › By character.
 SettingsPanel.SettingsTitle,설정,Settings
-SettingsPanel.SettingsTabText_0,음량,Sound
-SettingsPanel.SettingsTabText_1,대사,Text
+SettingsPanel.SettingsTabText_0,사운드,Sound
+SettingsPanel.SettingsTabText_1,텍스트,Text
 SettingsPanel.SettingsTabText_2,재생,Playback
-SettingsPanel.SettingsTabText_3,화면 · 조작,Display & Keys
-SettingsPanel.ApplyNote,변경한 설정은 즉시 적용되고 저장됩니다.,Changes apply immediately and are saved.
-SettingsPanel.ResetSettingsLabel,기본값 복원,Restore defaults
-SettingsPanel.SettingsCloseLabel,닫기,Close
-AudioSettingsPage.AudioHeading,음량,Sound
-AudioSettingsPage.AudioDescription,이야기에 집중할 수 있도록 소리를 조절하세요.,Adjust the sound so you can focus on the story.
+SettingsPanel.SettingsTabText_3,화면,Display
+SettingsPanel.SettingsTabText_4,조작,Controls
+SettingsPanel.ResetSettingsLabel,이 탭 초기화,Reset tab
+SettingsPanel.SettingsCloseLabel,뒤로,Back
+SettingsPanel.SettingsSaveLabel,저장,Save
+SettingsPanel.SettingsLoadLabel,불러오기,Load
+SettingsPanel.SettingsCurrentLabel,설정,Settings
+SettingsPanel.KeyboardHint,Tab   그룹 이동      ↑ ↓   항목 이동      ← →   조절      Enter   결정      Esc   뒤로,Tab   Groups      ↑ ↓   Navigate      ← →   Adjust      Enter   Select      Esc   Back
+AudioSettingsPage.AudioHeading,채널별 음량,Channel volume
 AudioSettingsPage.AudioLabel_0,전체 음량,Master
 AudioSettingsPage.AudioLabel_1,배경음,Music
 AudioSettingsPage.AudioLabel_2,효과음,Effects
 AudioSettingsPage.AudioLabel_3,음성,Voice
-AudioSettingsPage.CharactersToggleLabel,캐릭터별,By character
-AudioSettingsPage.MuteLabel,음소거,Mute
+AudioSettingsPage.CharactersToggleLabel,화자별 음량,Voice levels
+AudioSettingsPage.MuteLabel,전체 음소거,Mute all
 TextSettingsPage.TextHeading,대사 표시,Dialogue text
-TextSettingsPage.TextDescription,편안하게 읽을 수 있는 크기와 속도를 선택하세요.,Choose a size and speed that are comfortable to read.
 TextSettingsPage.TextLabel_0,글자 크기,Text size
 TextSettingsPage.TextLabel_1,글자 출력 속도,Text speed
 TextSettingsPage.TextLabel_2,대사창 불투명도,Box opacity
-TextSettingsPage.TextPreviewCaption,미리보기,Preview
-TextSettingsPage.TextPreviewText,이야기가 화면이 되는 순간. 함께 시작해 볼까요?,The moment a story becomes the screen. Shall we begin?
-PlaybackSettingsPage.PlaybackHeading,재생,Playback
-PlaybackSettingsPage.PlaybackDescription,자동 진행과 빠르게 재생할 때의 동작을 설정합니다.,Set how auto mode and fast playback behave.
-PlaybackSettingsPage.AutoDelayLabel,자동 진행 대기,Auto delay
-PlaybackSettingsPage.SpeedLabel,빠르게 재생,Fast playback
-PlaybackSettingsPage.PlaybackHelp,"Ctrl을 누르고 있으면 이미 읽은 대사를 넘깁니다. 처음 보는 대사와 선택지에서 멈춥니다. 이 옵션을 끄면 미독 대사도 넘깁니다. S는 글자와 연출의 재생 속도를 바꿉니다.","Hold Ctrl to skip read lines. Stop at unread lines and choices. Turn this option off to skip unread lines too. S changes playback speed."
-DisplaySettingsPage.DisplayHeading,화면 · 조작,Display & Keys
-DisplaySettingsPage.DisplayDescription,실행 환경에 맞는 화면 모드와 조작 방법을 확인합니다.,Choose a window mode and check the keyboard controls.
-DisplaySettingsPage.WindowModeLabel,화면 모드,Window mode
+TextSettingsPage.TextPreviewCaption,본문 미리보기,Reading preview
+TextSettingsPage.TextPreviewText,"잠깐, 마이크 켜지 마. 방금 저 라디오에서 네 목소리가 들렸어.",Wait. Don't turn on the mic. I just heard your voice on that radio.
+TextSettingsPage.PreviewSpeaker,서하,Seoha
+TextSettingsPage.PriorLine,서하가 헤드폰 한쪽을 내 귀에 대 주었다.,Seoha held one of the headphones to my ear.
+TextSettingsPage.CurrentLine,파도 소리 사이로 누군가 숨을 들이켰다. 내가 긴장하면 꼭 내는 소리였다.,Someone drew a breath between the waves. I always made that sound when I was nervous.
+TextSettingsPage.DialogueModeLabel,대화,Dialogue
+TextSettingsPage.NarrationModeLabel,서술,Narration
+TextSettingsPage.PreviewReplayLabel,다시 보기,Replay
+TextSettingsPage.EnlargeLabel,실제 크기로 조절,Adjust at full size
+TextSettingsPage.InstantLabel,대사 즉시 표시,Instant text
+TextSettingsPage.OutlineLabel,글자 외곽선 강화,Stronger outline
+TextSettingsPage.ActualSize,실제 크기,Full size
+TextSettingsPage.ClosePreviewLabel,설정으로 돌아가기,Back to settings
+TextSettingsPage.EscapeHint,Esc 키로 설정 화면에 돌아갑니다.,Press Esc to return to settings.
+PlaybackSettingsPage.PlaybackHeading,자동 진행,Auto mode
+PlaybackSettingsPage.PlaybackDescription,빠른 재생과 스킵,Fast playback and skip
+PlaybackSettingsPage.AutoDelayLabel,다음 대사까지 대기,Next line delay
+PlaybackSettingsPage.SpeedLabel,재생 배율,Speed
+PlaybackSettingsPage.SpeedHint,S 키로 빠른 재생을 켜고 끕니다.,Press S to toggle fast playback.
+PlaybackSettingsPage.WaitVoiceLabel,음성이 끝날 때까지 기다리기,Wait for voice to finish
+PlaybackSettingsPage.ResumeAutoLabel,선택 후 자동 진행 재개,Resume auto after choices
+PlaybackSettingsPage.ReadOnlyLabel,읽은 대사만 스킵,Skip only read lines
+PlaybackSettingsPage.PlaybackPreview,자동 진행 미리보기,Auto mode preview
+PlaybackSettingsPage.NoVoice,글자가 모두 표시된 뒤 대기 시간이 시작됩니다.,The delay begins when the line is fully visible.
+PlaybackSettingsPage.PreviewLine,"잠깐, 마이크 켜지 마. 방금 저 라디오에서 네 목소리가 들렸어.",Wait. Don't turn on the mic. I just heard your voice on that radio.
 DisplaySettingsPage.WindowedLabel,창 모드,Windowed
 DisplaySettingsPage.FullscreenLabel,전체 화면,Fullscreen
-DisplaySettingsPage.ShortcutHeading,키보드 조작,Keyboard
-DisplaySettingsPage.Shortcut_0,다음 대사,Next line
-DisplaySettingsPage.Shortcut_1,누르는 동안 빨리 넘기기,Skip while held
-DisplaySettingsPage.Shortcut_2,자동 진행 켜고 끄기,Toggle auto mode
-DisplaySettingsPage.Shortcut_3,빠르게 재생 켜고 끄기,Toggle fast playback
-DisplaySettingsPage.Shortcut_4,한 줄 되감기,Rewind one line
-DisplaySettingsPage.Shortcut_5,메뉴 열기 · 닫기 · 숨긴 UI 다시 보기,Menu / back / restore UI
 EpisodeEndPanel.EndResultHeading,결과,Result
 EpisodeEndPanel.EndTitleReturnLabel,타이틀로,Return to title
 ExtraPanel.ExtraTitle,감상,Extras

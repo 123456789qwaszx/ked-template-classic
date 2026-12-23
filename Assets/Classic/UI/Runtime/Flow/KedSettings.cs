@@ -16,8 +16,10 @@ namespace Ked.Samples.UI
     /// | 음량 | 캐릭터별 음성(음량 · 켜기) | VoicePlayer.SpeakerGain으로 적용한다. 기록 › 캐릭터의 켜기/끄기도 같은 값 |
     /// | 대사 | 글자 크기 | UIPF UIContext.TextScale → 대사·선택지·백로그·팝업 본문 |
     /// | 대사 | 글자 출력 속도 | EllipsisBreathTypewriter.unitsPerSecond |
+    /// | 대사 | 글자 외곽선 | 대화창과 누적 서술의 본문, 환경설정 미리보기 |
     /// | 대사 | 대사창 불투명도 | 대사창·이름표 그림의 투명도(0–100%, 0이면 그림 없이 글자만). 글자는 그대로 |
     /// | 재생 | 자동 진행 대기 | PlaybackSettings.autoModeDelaySeconds |
+    /// | 재생 | 음성 종료 대기 · 선택 후 자동 진행 | AutoAdvanceScheduler · PlayScreenControls |
     /// | 재생 | 빠르게 재생 배속 | PlaybackSettings.speedupModeMultiplier (본체 하한 2배) |
     /// | 화면 | 창 모드 · 전체 화면 | Screen.fullScreenMode — 엔진이 스스로 기억한다. 에디터에서는 바뀌지 않는다 |
     ///
@@ -37,8 +39,12 @@ namespace Ked.Samples.UI
         public float TextScale = 1f;
         public float TypeSpeed = 30f;
         public float BoxOpacity = 1f;
+        public float NarrationShade = 1f;
+        public bool Outline;
 
         public float AutoDelay = 1.5f;
+        public bool WaitForVoice = true;
+        public bool ResumeAutoAfterChoice;
         public float SpeedUpMultiplier = 12f;
 
         // 인물 id → 음성. 없는 인물은 기본(음량 1 · 켜짐).
@@ -73,8 +79,12 @@ namespace Ked.Samples.UI
             s.TextScale = PlayerPrefs.GetFloat(Key("TextScale"), defaults.TextScale);
             s.TypeSpeed = PlayerPrefs.GetFloat(Key("TypeSpeed"), defaults.TypeSpeed);
             s.BoxOpacity = PlayerPrefs.GetFloat(Key("BoxOpacity"), defaults.BoxOpacity);
+            s.NarrationShade = PlayerPrefs.GetFloat(s.Prefix + "NarrationShade", defaults.NarrationShade);
+            s.Outline = PlayerPrefs.GetInt(s.Prefix + "Outline", defaults.Outline ? 1 : 0) != 0;
 
             s.AutoDelay = PlayerPrefs.GetFloat(Key("AutoDelay"), defaults.AutoDelay);
+            s.WaitForVoice = PlayerPrefs.GetInt(s.Prefix + "WaitForVoice", defaults.WaitForVoice ? 1 : 0) != 0;
+            s.ResumeAutoAfterChoice = PlayerPrefs.GetInt(s.Prefix + "ResumeAutoAfterChoice", defaults.ResumeAutoAfterChoice ? 1 : 0) != 0;
             s.SpeedUpMultiplier = PlayerPrefs.GetFloat(Key("SpeedUpMultiplier"), defaults.SpeedUpMultiplier);
 
             if (PlayerPrefs.HasKey(Key("CharacterVoices")))
@@ -95,8 +105,12 @@ namespace Ked.Samples.UI
             PlayerPrefs.SetFloat(Prefix + "TextScale", TextScale);
             PlayerPrefs.SetFloat(Prefix + "TypeSpeed", TypeSpeed);
             PlayerPrefs.SetFloat(Prefix + "BoxOpacity", BoxOpacity);
+            PlayerPrefs.SetFloat(Prefix + "NarrationShade", NarrationShade);
+            PlayerPrefs.SetInt(Prefix + "Outline", Outline ? 1 : 0);
 
             PlayerPrefs.SetFloat(Prefix + "AutoDelay", AutoDelay);
+            PlayerPrefs.SetInt(Prefix + "WaitForVoice", WaitForVoice ? 1 : 0);
+            PlayerPrefs.SetInt(Prefix + "ResumeAutoAfterChoice", ResumeAutoAfterChoice ? 1 : 0);
             PlayerPrefs.SetFloat(Prefix + "SpeedUpMultiplier", SpeedUpMultiplier);
 
             PlayerPrefs.SetString(Prefix + "CharacterVoices", WriteCharacterVoices(CharacterVoices));

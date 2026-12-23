@@ -14,13 +14,9 @@ namespace Ked.Samples.UI
         public KedSettings Defaults { get; private set; } = new();
         public KedSettings Values { get; private set; } = new();
         public IReadOnlyList<float> SpeedChoices => _speedChoices;
-        public SettingsPanel.Tab Tab { get; set; }
+        public SettingsPanel.Tab Tab { get; set; } = SettingsPanel.Tab.Text;
 
-        // 음량 탭의 캐릭터별 음성을 펼쳤는가. 저장하지 않는다.
-        public bool CharacterVoicesExpanded { get; set; } = true;
-
-        // 화면 탭은 되돌릴 값이 없다(창 모드는 엔진이 기억한다).
-        public bool CanResetTab => Tab != SettingsPanel.Tab.Display;
+        public bool CanResetTab => Tab is SettingsPanel.Tab.Text or SettingsPanel.Tab.Playback or SettingsPanel.Tab.Audio;
 
         // 기본값은 씬 · 본체에 적힌 값(출력 속도 · 자동 대기 · 배속)이다 — 여기서 새 기본을 만들지 않는다.
         // 배속 보기는 2 · 4 · 8배(재생 화면의 배속 버튼과 같은 셋), 본체가 허용하는 범위(하한 · 상한) 안으로.
@@ -64,6 +60,10 @@ namespace Ked.Samples.UI
             Values.Scope = saved.Scope;
             Values.ReadOnlySkip = saved.ReadOnlySkip;
             Values.InstantText = saved.InstantText;
+            Values.Outline = saved.Outline;
+            Values.NarrationShade = Math.Clamp(saved.NarrationShade, 0f, 1f);
+            Values.WaitForVoice = saved.WaitForVoice;
+            Values.ResumeAutoAfterChoice = saved.ResumeAutoAfterChoice;
             SetMasterVolume(saved.MasterVolume);
             SetMuted(saved.Muted);
             SetTextScale(saved.TextScale);
@@ -152,29 +152,24 @@ namespace Ked.Samples.UI
                 case SettingsPanel.Tab.Text:
                     Values.TextScale = Defaults.TextScale;
                     Values.TypeSpeed = Defaults.TypeSpeed;
-                    Values.InstantText = false;
+                    Values.InstantText = Defaults.InstantText;
+                    Values.Outline = Defaults.Outline;
+                    Values.NarrationShade = Defaults.NarrationShade;
                     Values.BoxOpacity = Defaults.BoxOpacity;
                     break;
 
                 case SettingsPanel.Tab.Playback:
                     Values.AutoDelay = Defaults.AutoDelay;
                     Values.SpeedUpMultiplier = Defaults.SpeedUpMultiplier;
-                    Values.ReadOnlySkip = true;
+                    Values.ReadOnlySkip = Defaults.ReadOnlySkip;
+                    Values.WaitForVoice = Defaults.WaitForVoice;
+                    Values.ResumeAutoAfterChoice = Defaults.ResumeAutoAfterChoice;
                     break;
             }
         }
 
-        // 채널 음량은 본체가 들고 있어 흐름이 넘긴다. 인물은 Page가 보이는 순서(characterIds)대로.
-        public AudioSettingsPage.Model AudioModel(float bgm, float sfx, float voice, IReadOnlyList<string> characterIds)
+        public AudioSettingsPage.Model AudioModel(float bgm, float sfx, float voice)
         {
-            var characters = new AudioSettingsPage.CharacterVoice[characterIds.Count];
-
-            for (int i = 0; i < characters.Length; i++)
-            {
-                KedSettings.CharacterVoice v = VoiceOf(characterIds[i]);
-                characters[i] = new AudioSettingsPage.CharacterVoice { Volume = v.Volume, On = v.On };
-            }
-
             return new AudioSettingsPage.Model
             {
                 Master = Values.MasterVolume,
@@ -182,8 +177,6 @@ namespace Ked.Samples.UI
                 Sfx = sfx,
                 Voice = voice,
                 Muted = Values.Muted,
-                CharactersExpanded = CharacterVoicesExpanded,
-                Characters = characters,
             };
         }
 
@@ -203,11 +196,18 @@ namespace Ked.Samples.UI
             TextScale = Values.TextScale,
             TypeSpeed = Values.TypeSpeed,
             BoxOpacity = Values.BoxOpacity,
+            Instant = Values.InstantText,
+            Outline = Values.Outline,
+            NarrationShade = Values.NarrationShade,
         };
 
         public PlaybackSettingsPage.Model PlaybackModel() => new()
         {
             AutoDelay = Values.AutoDelay,
+            WaitForVoice = Values.WaitForVoice,
+            ResumeAuto = Values.ResumeAutoAfterChoice,
+            OnlyRead = Values.ReadOnlySkip,
+            TypeSpeed = Values.InstantText ? 0 : Values.TypeSpeed,
             SpeedChoices = _speedChoices,
             SpeedUpMultiplier = Values.SpeedUpMultiplier,
         };

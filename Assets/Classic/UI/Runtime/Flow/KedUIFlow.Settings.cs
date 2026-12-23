@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 
 namespace Ked.Samples.UI
@@ -18,6 +19,7 @@ namespace Ked.Samples.UI
         // 기본값은 씬 · 본체에 적힌 값(출력 속도 · 자동 대기 · 배속)을 읽어 쓴다. 저장된 값이 있으면 그것을 적용한다.
         private void ConfigureSettings()
         {
+            RestoreInterruptedDisplay();
             PlaybackSettings playback = _playbackState?.PlaybackSettings;
 
             _settings.SetDefaults(
@@ -37,6 +39,7 @@ namespace Ked.Samples.UI
             PushPanel<SettingsPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
+                panel.Present(SettingsArt(true), Library?.Title, _saves?.CanSave == true && IsRunning, _saves != null);
                 if (panel.IsTabVisible(_settings.Tab))
                 {
                     SelectTab(_settings.Tab);
@@ -95,6 +98,7 @@ namespace Ked.Samples.UI
                         },
                         afterClosed: Unbind);
                     break;
+                case SettingsPanel.Tab.Controls:
                 case SettingsPanel.Tab.Display:
                     _ui.SwitchPage<DisplaySettingsPage>(
                         owner,
@@ -103,11 +107,22 @@ namespace Ked.Samples.UI
                         {
                             BindView(page, ApplyBindings);
                             RefreshDisplayPage(page, Screen.fullScreen);
+                            page.SetPreview(SettingsArt(false));
                             DisplayControls(page);
                         },
                         afterClosed: Unbind);
                     break;
             }
+        }
+
+        private static Sprite SettingsArt(bool cover)
+        {
+            var backgrounds = ProjectPictures.Files.Where(path => path.StartsWith("backgrounds/",
+                System.StringComparison.OrdinalIgnoreCase));
+            string file = backgrounds.OrderBy(path => path.EndsWith("/cover.png",
+                System.StringComparison.OrdinalIgnoreCase) == cover ? 0 : 1)
+                .ThenBy(path => path, System.StringComparer.Ordinal).FirstOrDefault();
+            return file == null ? null : ProjectPictures.ResolveFile(file);
         }
 
         private void ApplyBindings(SettingsPanel panel)
@@ -121,8 +136,10 @@ namespace Ked.Samples.UI
                 p => p.TabClicked -= SelectTab);
 
             AddBinding(panel,
-                p => p.ResetClicked += ResetTab,
-                p => p.ResetClicked -= ResetTab);
+                p => p.ResetClicked += ConfirmReset,
+                p => p.ResetClicked -= ConfirmReset);
+            AddBinding(panel, p => p.SaveClicked += SettingsSave, p => p.SaveClicked -= SettingsSave);
+            AddBinding(panel, p => p.LoadClicked += SettingsLoad, p => p.LoadClicked -= SettingsLoad);
         }
 
         private void ApplyBindings(AudioSettingsPage page)
@@ -134,18 +151,6 @@ namespace Ked.Samples.UI
             AddBinding(page,
                 p => p.MuteChanged += HandleMuteChanged,
                 p => p.MuteChanged -= HandleMuteChanged);
-
-            AddBinding(page,
-                p => p.CharactersToggleClicked += HandleCharactersToggleClicked,
-                p => p.CharactersToggleClicked -= HandleCharactersToggleClicked);
-
-            AddBinding(page,
-                p => p.CharacterVolumeChanged += HandleCharacterVolumeChanged,
-                p => p.CharacterVolumeChanged -= HandleCharacterVolumeChanged);
-
-            AddBinding(page,
-                p => p.CharacterVoiceToggled += HandleCharacterVoiceToggled,
-                p => p.CharacterVoiceToggled -= HandleCharacterVoiceToggled);
         }
 
         private void ApplyBindings(TextSettingsPage page)
@@ -161,6 +166,13 @@ namespace Ked.Samples.UI
             AddBinding(page,
                 p => p.BoxOpacityChanged += HandleBoxOpacityChanged,
                 p => p.BoxOpacityChanged -= HandleBoxOpacityChanged);
+
+            AddBinding(page, p => p.ShadeChanged += SetNarrationShade, p => p.ShadeChanged -= SetNarrationShade);
+            AddBinding(page, p => p.InstantChanged += SetInstant, p => p.InstantChanged -= SetInstant);
+            AddBinding(page, p => p.OutlineChanged += SetOutline, p => p.OutlineChanged -= SetOutline);
+            var owner = _ui.GetUI<SettingsPanel>();
+            AddBinding(page, p => p.ExpandedChanged += owner.SetReadingPreview,
+                p => p.ExpandedChanged -= owner.SetReadingPreview);
         }
 
         private void ApplyBindings(PlaybackSettingsPage page)
@@ -172,19 +184,60 @@ namespace Ked.Samples.UI
             AddBinding(page,
                 p => p.SpeedChoiceClicked += HandleSpeedChoiceClicked,
                 p => p.SpeedChoiceClicked -= HandleSpeedChoiceClicked);
+
+            AddBinding(page, p => p.SkipChanged += SetReadOnly, p => p.SkipChanged -= SetReadOnly);
+            AddBinding(page, p => p.VoiceChanged += SetWaitForVoice, p => p.VoiceChanged -= SetWaitForVoice);
+            AddBinding(page, p => p.ResumeChanged += SetResumeAuto, p => p.ResumeChanged -= SetResumeAuto);
         }
 
         private void ApplyBindings(DisplaySettingsPage page)
         {
             AddBinding(page,
-                p => p.WindowModeClicked += HandleWindowModeClicked,
-                p => p.WindowModeClicked -= HandleWindowModeClicked);
+                p => p.DisplayRequested += TryDisplay,
+                p => p.DisplayRequested -= TryDisplay);
         }
 
         #region Handlers
 
+        private void CycleSettings(SettingsPanel panel)
+        {
+            bool reverse = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            if (_settings.Tab == SettingsPanel.Tab.Text && _ui.GetUI<TextSettingsPage>().Expanded)
+                _ui.GetUI<TextSettingsPage>().CyclePreview(reverse);
+            else
+                panel.CycleGroup(reverse);
+        }
+
+        private void SettingsSave()
+        {
+            if (!IsRunning || _saves?.CanSave != true) return;
+            StopSettingsPreview();
+            OpenSave();
+        }
+
+        private void SettingsLoad()
+        {
+            if (_saves == null) return;
+            StopSettingsPreview();
+            OpenLoad();
+        }
+
+        private void StopSettingsPreview()
+        {
+            if (_settings.Tab == SettingsPanel.Tab.Audio)
+                _ui.GetUI<AudioSettingsPage>()?.GetComponent<SettingsAudioPreview>()?.Stop();
+            if (_settings.Tab == SettingsPanel.Tab.Playback)
+                _ui.GetUI<PlaybackSettingsPage>()?.StopPreview();
+        }
+
         private void CloseSettings()
         {
+            if (_settings.Tab == SettingsPanel.Tab.Text && _ui.GetUI<TextSettingsPage>().Expanded)
+            {
+                _ui.GetUI<TextSettingsPage>().Expand(false);
+                return;
+            }
+            StopSettingsPreview();
             SettingsValues.Store();
             PlayerPrefs.Save();
             ClosePanel();
@@ -194,15 +247,33 @@ namespace Ked.Samples.UI
         {
             SettingsPanel panel = _ui.GetUI<SettingsPanel>();
 
+            if (_settings.Tab != tab) StopSettingsPreview();
             _settings.Tab = tab;
-            panel.SetSelectedTab(tab);
-            panel.SetResetAvailable(_settings.CanResetTab);
+            string note = tab switch
+            {
+                SettingsPanel.Tab.Text => T("실제 크기로 조절하면 본문과 같은 크기로 확인할 수 있습니다.", "Use full size to adjust text at its in-game scale."),
+                SettingsPanel.Tab.Playback => T("텍스트 설정에서 글자 속도를 바꾸면 한 줄을 읽는 시간도 달라집니다.", "Text speed changes how long each line takes to play."),
+                SettingsPanel.Tab.Audio => T("작품에 사용된 소리로 채널별 음량을 확인할 수 있습니다.", "Preview each channel with sounds from this story."),
+                SettingsPanel.Tab.Display => T("변경 후 15초 안에 유지하지 않으면 원래 화면으로 돌아갑니다.", "Confirm within 15 seconds or the previous display will be restored."),
+                _ => T("항목을 선택하면 해당 키의 사용법을 확인할 수 있습니다.", "Select a shortcut to see how it works.")
+            };
+            string scope = tab == SettingsPanel.Tab.Controls ? T("조작 도움말", "Guide") :
+                tab == SettingsPanel.Tab.Display ? T("모든 작품에 적용", "All stories") : T("즉시 적용", "Applies now");
+            panel.SetSelectedTab(tab, _settings.CanResetTab, note, scope);
             ShowTabPage();
             panel.FocusTab(tab);
         }
 
         // 값은 상태가 기본값으로 되돌린다. 채널 음량만 본체가 들고 있어 여기서 되돌린다.
         // 바뀐 값은 모두 다시 적용하고(같은 값은 그대로다) 지금 Page를 다시 그린다.
+        private void ConfirmReset()
+        {
+            if (!_settings.CanResetTab) return;
+            StopSettingsPreview();
+            Ask(T("이 탭 초기화", "Reset tab"), T("현재 탭의 설정을 기본값으로 되돌릴까요?",
+                "Restore the defaults for this tab?"), T("초기화", "Reset"), ResetTab);
+        }
+
         private void ResetTab()
         {
             _settings.ResetTab();
@@ -221,6 +292,7 @@ namespace Ked.Samples.UI
             ApplySettings();
             SettingsValues.Store();
             ShowTabPage();
+            _ui.GetUI<SettingsPanel>().FocusTab(_settings.Tab);
         }
 
         private void HandleVolumeChanged(AudioSettingsPage.Channel channel, float value)
@@ -253,26 +325,44 @@ namespace Ked.Samples.UI
             SettingsValues.Store();
         }
 
-        private void HandleCharactersToggleClicked()
+        private void SetNarrationShade(float value)
         {
-            _settings.CharacterVoicesExpanded = !_settings.CharacterVoicesExpanded;
-            RefreshAudioPage(_ui.GetUI<AudioSettingsPage>());
-        }
-
-        // 설정 및 기록의 캐릭터 음량은 같은 재생 채널에 즉시 적용한다.
-        private void HandleCharacterVolumeChanged(string characterId, float volume)
-        {
-            _settings.SetCharacterVolume(characterId, volume);
-            _audio?.Voice?.RefreshVolume();
+            SettingsValues.NarrationShade = Mathf.Clamp01(value);
+            _playScreen.SetNarrationShade(SettingsValues.NarrationShade);
             SettingsValues.Store();
         }
 
-        private void HandleCharacterVoiceToggled(string characterId, bool on)
+        private void SetInstant(bool value)
         {
-            _settings.SetCharacterVoiceOn(characterId, on);
-            _audio?.Voice?.RefreshVolume();
+            SettingsValues.InstantText = value;
+            ApplyTypeSpeed();
             SettingsValues.Store();
-            RefreshAudioPage(_ui.GetUI<AudioSettingsPage>());
+        }
+
+        private void SetOutline(bool value)
+        {
+            SettingsValues.Outline = value;
+            ApplyReadingOptions();
+            SettingsValues.Store();
+        }
+
+        private void SetWaitForVoice(bool value)
+        {
+            SettingsValues.WaitForVoice = value;
+            ApplyReadingOptions();
+            SettingsValues.Store();
+        }
+
+        private void SetResumeAuto(bool value)
+        {
+            SettingsValues.ResumeAutoAfterChoice = value;
+            SettingsValues.Store();
+        }
+
+        private void SetReadOnly(bool value)
+        {
+            SettingsValues.ReadOnlySkip = value;
+            SettingsValues.Store();
         }
 
         private void HandleTextScaleChanged(float scale)
@@ -313,17 +403,6 @@ namespace Ked.Samples.UI
             RefreshPlaybackPage(_ui.GetUI<PlaybackSettingsPage>());
         }
 
-        private void HandleWindowModeClicked(bool fullscreen)
-        {
-            var desktop = Screen.currentResolution;
-            if (fullscreen) TryDisplay(desktop.width, desktop.height, true);
-            else
-            {
-                int height = Mathf.Min(720, desktop.height - 48, desktop.width * 9 / 16);
-                TryDisplay(height * 16 / 9, height, false);
-            }
-        }
-
         #endregion
 
         #region Refresh
@@ -335,23 +414,18 @@ namespace Ked.Samples.UI
             page.Present(_settings.AudioModel(
                 volume != null ? volume.BgmVolume : DefaultChannelVolume,
                 volume != null ? volume.SfxVolume : DefaultChannelVolume,
-                volume != null ? volume.VoiceVolume : DefaultChannelVolume,
-                page.CharacterIds));
+                volume != null ? volume.VoiceVolume : DefaultChannelVolume));
             VoiceOptions(page);
         }
 
         private void RefreshTextPage(TextSettingsPage page)
         {
-            page.Present(_settings.TextModel());
-            ToggleOption(page.InstantText, T("대사 즉시 표시", "Instant text"),
-                SettingsValues.InstantText, on => { SettingsValues.InstantText = on; ApplyTypeSpeed(); });
+            page.Present(_settings.TextModel(), SettingsArt(false));
         }
 
         private void RefreshPlaybackPage(PlaybackSettingsPage page)
         {
-            page.Present(_settings.PlaybackModel());
-            ToggleOption(page.SkipRead, T("Ctrl · 읽은 대사만 넘기기", "Ctrl · Skip read lines only"),
-                SettingsValues.ReadOnlySkip, on => SettingsValues.ReadOnlySkip = on);
+            page.Present(_settings.PlaybackModel(), HasVoiceAudio);
         }
 
         // 창 모드는 바꾼 그 프레임에 Screen.fullScreen이 아직 옛 값일 수 있어 값을 받아 그린다.
@@ -373,7 +447,9 @@ namespace Ked.Samples.UI
             ApplyTextScale();
             ApplyTypeSpeed();
             ApplyBoxOpacity();
+            _playScreen.SetNarrationShade(SettingsValues.NarrationShade);
             ApplyPlaybackSettings();
+            ApplyReadingOptions();
         }
 
         private void ApplyMasterVolume()

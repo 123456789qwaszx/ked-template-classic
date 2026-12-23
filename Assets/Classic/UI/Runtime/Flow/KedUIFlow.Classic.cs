@@ -154,6 +154,11 @@ namespace Ked.Samples.UI
                 HandleCancel();
                 return;
             }
+            if (_ui.TopPanel is SettingsPanel settings && Input.GetKeyDown(KeyCode.Tab))
+            {
+                CycleSettings(settings);
+                return;
+            }
             if (IsPlayRoot && _ui.TopPanel is SystemMenuPanel menu && !_launcher.IsTransitioning)
                 menu.ReadShortcut();
             if (!IsPlayRoot || _ui.HasPanel || _launcher.IsTransitioning) return;

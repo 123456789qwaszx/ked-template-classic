@@ -30,6 +30,7 @@ namespace Ked.Samples.UI
         public Func<string> ChapterLabel { get; set; }
         public Func<bool> IsTransitioning { get; set; }
         public Func<bool> OnlyRead { get; set; }
+        public Func<bool> ResumeAutoAfterChoice { get; set; }
         public Func<bool> CanSave { get; set; }
 
         public PlayScreenControls(UIManager ui, PresentationRuntime runtime, PlaybackRuntimeState state,
@@ -299,7 +300,9 @@ namespace Ked.Samples.UI
             var features = _runtime.Features;
             if (_screen.Options.IsShowing)
             {
-                if (_state.IsAutoMode) features.ToggleAuto();
+                // 선택 중에는 IsInputBlocked가 자동 진행도 정지한다. 재개 설정은 이미 켜 둔 자동만 유지한다.
+                if (_state.IsAutoMode && ResumeAutoAfterChoice?.Invoke() != true)
+                    features.ToggleAuto();
                 if (_state.IsRapidSkipMode) features.EndRapidSkip();
                 if (!_pinned && !_quickFolded) ToggleFold();
             }
