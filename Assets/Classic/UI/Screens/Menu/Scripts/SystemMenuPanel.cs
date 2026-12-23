@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace Ked.Samples.UI
 {
@@ -17,6 +18,8 @@ namespace Ked.Samples.UI
             Dim,
             MenuPanel,
             MenuTitle,
+            MenuChapter,
+            MenuHint,
 
             MenuActions,
             MenuContinue,
@@ -27,6 +30,8 @@ namespace Ked.Samples.UI
             MenuLoadLabel,
             MenuSettings,
             MenuSettingsLabel,
+            MenuBacklog,
+            MenuBacklogLabel,
             MenuSkipEpisode,
             MenuSkipEpisodeLabel,
             MenuTitleReturn,
@@ -35,10 +40,12 @@ namespace Ked.Samples.UI
 
         public sealed class Model
         {
+            public string Chapter;
             public bool ShowContinue = true;
             public bool ShowSave;
             public bool ShowLoad;
             public bool ShowSettings = true;
+            public bool ShowBacklog = true;
             public bool ShowSkipEpisode = true;
             public bool ShowTitle = true;
 
@@ -60,6 +67,7 @@ namespace Ked.Samples.UI
         public event Action SaveClicked;
         public event Action LoadClicked;
         public event Action SettingsClicked;
+        public event Action BacklogClicked;
         public event Action SkipEpisodeClicked;
         public event Action TitleClicked;
 
@@ -69,16 +77,33 @@ namespace Ked.Samples.UI
             KedUIUtil.OnClick(View.Button(Refs.MenuSave), () => SaveClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.MenuLoad), () => LoadClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.MenuSettings), () => SettingsClicked?.Invoke());
+            KedUIUtil.OnClick(View.Button(Refs.MenuBacklog), () => BacklogClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.MenuSkipEpisode), () => SkipEpisodeClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.MenuTitleReturn), () => TitleClicked?.Invoke());
         }
 
+        // 메뉴에 표시한 단축키도 클릭과 같은 활성 상태 및 이벤트를 사용한다.
+        public void ReadShortcut()
+        {
+            Refs key;
+            if (Input.GetKeyDown(KeyCode.F5)) key = Refs.MenuSave;
+            else if (Input.GetKeyDown(KeyCode.F9)) key = Refs.MenuLoad;
+            else if (Input.GetKeyDown(KeyCode.L)) key = Refs.MenuBacklog;
+            else return;
+
+            var button = View.Button(key);
+            if (button != null && button.isActiveAndEnabled && button.IsInteractable())
+                button.onClick.Invoke();
+        }
+
         public void Present(Model model)
         {
+            KedUIUtil.SetText(View.Text(Refs.MenuChapter), model.Chapter);
             KedUIUtil.SetButton(View.Button(Refs.MenuContinue), model.ShowContinue, true);
             KedUIUtil.SetButton(View.Button(Refs.MenuSave), model.ShowSave, model.CanSave);
             KedUIUtil.SetButton(View.Button(Refs.MenuLoad), model.ShowLoad, model.CanLoad);
             KedUIUtil.SetButton(View.Button(Refs.MenuSettings), model.ShowSettings, model.CanOpenSettings);
+            KedUIUtil.SetButton(View.Button(Refs.MenuBacklog), model.ShowBacklog, true);
             KedUIUtil.SetButton(View.Button(Refs.MenuSkipEpisode), model.ShowSkipEpisode, model.CanSkipEpisode);
             KedUIUtil.SetButton(View.Button(Refs.MenuTitleReturn), model.ShowTitle, model.CanReturnToTitle);
 

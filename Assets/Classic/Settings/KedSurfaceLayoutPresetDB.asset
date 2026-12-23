@@ -18,27 +18,27 @@ MonoBehaviour:
     overrideImage: 0
     image: {fileID: 0}
     kind: 5
-    lineAnchorMin: {x: 0.0975, y: 0.112222224}
-    lineAnchorMax: {x: 0.86625, y: 0.23}
-    linePivot: {x: 0.5, y: 0.5}
-    lineAnchoredPosition: {x: 0, y: 0}
-    lineSizeDelta: {x: 0, y: 0}
-    lineAlignment: 257
-    lineFontSize: 27
-    lineSpacing: 18
+    lineAnchorMin: {x: 0, y: 1}
+    lineAnchorMax: {x: 0, y: 1}
+    linePivot: {x: 0, y: 1}
+    lineAnchoredPosition: {x: 528, y: -688}
+    lineSizeDelta: {x: 820, y: 132}
+    lineAlignment: 513
+    lineFontSize: 30
+    lineSpacing: 8
     paragraphSpacing: 0
     lineMargin: {x: 0, y: 0, z: 0, w: 0}
     lineOverflowMode: 0
     lineTextWrappingMode: 1
     useName: 1
     clearNameWhenHidden: 1
-    nameAnchorMin: {x: 0.0975, y: 0.2777778}
-    nameAnchorMax: {x: 0.25375, y: 0.32222223}
-    namePivot: {x: 0.5, y: 0.5}
-    nameAnchoredPosition: {x: 0, y: 0}
-    nameSizeDelta: {x: 0, y: 0}
+    nameAnchorMin: {x: 0, y: 1}
+    nameAnchorMax: {x: 0, y: 1}
+    namePivot: {x: 0, y: 1}
+    nameAnchoredPosition: {x: 556, y: -603}
+    nameSizeDelta: {x: 169, y: 50}
     nameAlignment: 514
-    nameFontSize: 26
+    nameFontSize: 30
     nameMargin: {x: 0, y: 0, z: 0, w: 0}
     nameOverflowMode: 0
     nameTextWrappingMode: 0
@@ -47,27 +47,27 @@ MonoBehaviour:
     overrideImage: 0
     image: {fileID: 0}
     kind: 1
-    lineAnchorMin: {x: 0.0975, y: 0.112222224}
-    lineAnchorMax: {x: 0.86625, y: 0.23}
-    linePivot: {x: 0.5, y: 0.5}
-    lineAnchoredPosition: {x: 0, y: 0}
-    lineSizeDelta: {x: 0, y: 0}
-    lineAlignment: 257
-    lineFontSize: 27
-    lineSpacing: 18
+    lineAnchorMin: {x: 0, y: 1}
+    lineAnchorMax: {x: 0, y: 1}
+    linePivot: {x: 0, y: 1}
+    lineAnchoredPosition: {x: 528, y: -688}
+    lineSizeDelta: {x: 820, y: 132}
+    lineAlignment: 513
+    lineFontSize: 30
+    lineSpacing: 8
     paragraphSpacing: 0
     lineMargin: {x: 0, y: 0, z: 0, w: 0}
     lineOverflowMode: 0
     lineTextWrappingMode: 1
     useName: 1
     clearNameWhenHidden: 1
-    nameAnchorMin: {x: 0.0975, y: 0.2777778}
-    nameAnchorMax: {x: 0.25375, y: 0.32222223}
-    namePivot: {x: 0.5, y: 0.5}
-    nameAnchoredPosition: {x: 0, y: 0}
-    nameSizeDelta: {x: 0, y: 0}
+    nameAnchorMin: {x: 0, y: 1}
+    nameAnchorMax: {x: 0, y: 1}
+    namePivot: {x: 0, y: 1}
+    nameAnchoredPosition: {x: 556, y: -603}
+    nameSizeDelta: {x: 169, y: 50}
     nameAlignment: 514
-    nameFontSize: 26
+    nameFontSize: 30
     nameMargin: {x: 0, y: 0, z: 0, w: 0}
     nameOverflowMode: 0
     nameTextWrappingMode: 0
@@ -77,14 +77,14 @@ MonoBehaviour:
     image: {fileID: 0}
     usePortrait: 1
     kind: 0
-    lineAnchorMin: {x: 0.32, y: 0.112222224}
-    lineAnchorMax: {x: 0.86625, y: 0.23}
-    linePivot: {x: 0.5, y: 0.5}
-    lineAnchoredPosition: {x: 0, y: 0}
-    lineSizeDelta: {x: 0, y: 0}
-    lineAlignment: 257
-    lineFontSize: 26
-    lineSpacing: 18
+    lineAnchorMin: {x: 0, y: 1}
+    lineAnchorMax: {x: 0, y: 1}
+    linePivot: {x: 0, y: 1}
+    lineAnchoredPosition: {x: 838, y: -688}
+    lineSizeDelta: {x: 510, y: 132}
+    lineAlignment: 513
+    lineFontSize: 30
+    lineSpacing: 8
     paragraphSpacing: 0
     lineMargin: {x: 0, y: 0, z: 0, w: 0}
     lineOverflowMode: 0
@@ -202,14 +202,14 @@ MonoBehaviour:
     overrideLineColor: 1
     lineColor: {r: 1, g: 1, b: 1, a: 1}
     kind: 6
-    lineAnchorMin: {x: 0.32, y: 0.112222224}
-    lineAnchorMax: {x: 0.86625, y: 0.23}
-    linePivot: {x: 0.5, y: 0.5}
-    lineAnchoredPosition: {x: 0, y: 0}
-    lineSizeDelta: {x: 0, y: 0}
-    lineAlignment: 257
-    lineFontSize: 26
-    lineSpacing: 18
+    lineAnchorMin: {x: 0, y: 1}
+    lineAnchorMax: {x: 0, y: 1}
+    linePivot: {x: 0, y: 1}
+    lineAnchoredPosition: {x: 838, y: -688}
+    lineSizeDelta: {x: 510, y: 132}
+    lineAlignment: 513
+    lineFontSize: 30
+    lineSpacing: 8
     paragraphSpacing: 0
     lineMargin: {x: 0, y: 0, z: 0, w: 0}
     lineOverflowMode: 0

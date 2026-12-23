@@ -16,16 +16,19 @@ namespace Ked.Samples.UI
             {
                 CanJumpToPast = entry => _saves != null && _saves.CanForkFrom(entry),
                 RequestPastJump = entry => _modals.Confirm(ConfirmPanel.Question.Fork, () => ForkFromBacklog(entry)),
-                PastJumpHint = "되감기 버튼으로 그 대사로 돌아갑니다. 이미 지난 장면에서는 그 지점부터 새 회차가 시작됩니다.",
             };
         }
 
         private void OpenBacklog()
         {
+            StopFastForward();
             PushPanel<BacklogPanel>(panel =>
             {
                 Unbind(panel);
                 AddCleanup(panel, _backlog.Unbind);
+                panel.SetChapter(ReadingChapter());
+                _backlog.PastJumpHint = Text("backlog.past");
+                _backlog.CurrentJumpHint = Text("backlog.hint");
                 _backlog.Present(panel, ClosePanel);
             });
         }

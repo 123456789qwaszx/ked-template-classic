@@ -8,9 +8,12 @@ namespace Ked.Samples.UI
     // StackSurface 소유의 문맥에서 현재 면을 고른다. 타자기는 항상 현재 대사 전체를 받는다.
     public sealed class PlayStackPanel
     {
-        private const float FontRatio = 0.038f;
-        private const float RowRatio = 0.059f;
+        private const float RowHeight = 1.55f;
         private readonly RectTransform _root;
+        private readonly RectTransform _next;
+        private readonly RectTransform _more;
+        private readonly RectTransform _accent;
+        private readonly float _baseSize;
         private readonly CanvasGroup _group;
         private readonly TMP_Text _previous;
         private readonly TMP_Text _line;
@@ -31,10 +34,14 @@ namespace Ked.Samples.UI
             _group = group;
             _previous = previous;
             _line = line;
+            _baseSize = line.fontSize;
+            _next = root.Find("StackNext") as RectTransform;
+            _more = root.Find("StackMore") as RectTransform;
+            _accent = line.rectTransform.Find("StackAccent") as RectTransform;
             if (!line.TryGetComponent(out PlayLineScroll pages))
                 pages = line.gameObject.AddComponent<PlayLineScroll>();
             Pages = pages;
-            Pages.Bind(null, line, null, root.Find("StackMore") as RectTransform, advance, root.Find("StackNext")?.gameObject);
+            Pages.Bind(null, line, null, _more, advance, _next?.gameObject);
         }
 
         public CanvasGroup Group => _group;
@@ -116,7 +123,7 @@ namespace Ked.Samples.UI
             Vector2 area = _previous.rectTransform.rect.size;
             if (_measured != area) _measuredLines = 0;
             _measured = area;
-            float size = _root.rect.height * FontRatio * _scale;
+            float size = _baseSize * _scale;
             if (area.x <= 0 || area.y <= 0 || size <= 0)
             {
                 _measured = Vector2.zero;
@@ -162,8 +169,9 @@ namespace Ked.Samples.UI
                     // 긴 문장의 마지막 면만 남긴다. 원문을 잘라 TMP 서식 태그를 유실하지 않는다.
                     int firstRow = info.characterInfo[last.firstCharacterIndex].lineNumber;
                     int lastRow = info.characterInfo[last.lastCharacterIndex].lineNumber;
-                    down = (lastRow - firstRow + 1) * _root.rect.height * RowRatio * _scale;
+                    down = (lastRow - firstRow + 1) * size * RowHeight;
                 }
+                down += size * .55f;
                 float required = _line.GetPreferredValues(_current, area.x, float.PositiveInfinity).y;
                 if (down + required > area.y)
                 {
@@ -179,8 +187,27 @@ namespace Ked.Samples.UI
             {
                 _previous.text = string.Empty;
                 _line.rectTransform.offsetMax = Vector2.zero;
+                down = 0;
                 Pages.Fit(size, anchor);
             }
+
+            // 현재 문단의 첫 줄과 마지막 줄을 따라간다. 여러 면이면 표시는 본문 아래에 고정한다.
+            if (_accent != null)
+            {
+                _accent.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size);
+                _accent.anchoredPosition = new Vector2(_accent.anchoredPosition.x, -size * .72f);
+            }
+            float bottom = Pages.IsOverflowing ? area.y :
+                Mathf.Min(area.y, down + _line.GetPreferredValues(_current, area.x, float.PositiveInfinity).y);
+            PlaceMarker(_next, bottom);
+            PlaceMarker(_more, bottom);
+        }
+
+        private void PlaceMarker(RectTransform marker, float bottom)
+        {
+            if (marker == null) return;
+            marker.anchorMin = marker.anchorMax = _previous.rectTransform.anchorMax;
+            marker.anchoredPosition = new Vector2(marker.anchoredPosition.x, -bottom - 32f);
         }
 
         private int Measure(string text)
@@ -214,7 +241,7 @@ namespace Ked.Samples.UI
             TMP_FontAsset asset = _previous.font;
             if (asset == null || size <= 0f || asset.faceInfo.pointSize <= 0f) return 0f;
             float natural = size * asset.faceInfo.lineHeight / asset.faceInfo.pointSize;
-            return (_root.rect.height * RowRatio * _scale - natural) / (size * 0.01f);
+            return (size * RowHeight - natural) / (size * 0.01f);
         }
     }
 }

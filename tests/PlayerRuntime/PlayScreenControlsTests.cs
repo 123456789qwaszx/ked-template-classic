@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Ked.Presentation.Core;
@@ -31,7 +30,7 @@ public sealed class PlayScreenControlsTests
         _ui.CurrentRoot = Screen;
         _runtime = new PresentationRuntime();
         _poller = new AdvanceInputPoller();
-        _controls = CreateControls(2f, 4f, 8f);
+        _controls = CreateControls();
         _controls.Present(true);
     }
 
@@ -67,23 +66,22 @@ public sealed class PlayScreenControlsTests
         Assert.AreEqual(1, _runtime.Advances);
     }
 
-    [Test]
-    public void SpeedCyclesAndKeepsLastChoiceWhenOff()
+    [TestCase(2f)]
+    [TestCase(4f)]
+    [TestCase(8f)]
+    public void ToolbarAndKeyboardToggleTheSameConfiguredSpeed(float multiplier)
     {
-        var saved = new List<float>();
-        _controls.SaveSpeed = saved.Add;
-        foreach (float multiplier in new[] { 2f, 4f, 8f })
-        {
-            Screen.Speed();
-            _controls.RefreshModes();
-            Assert.AreEqual((false, true, multiplier), Screen.Modes);
-        }
+        _runtime.Features.SetSpeedUpMultiplier(multiplier);
+        Screen.Speed();
+        _controls.RefreshModes();
+        Assert.AreEqual((false, true, multiplier), Screen.Modes);
+        _runtime.Features.ToggleSpeedUpMode();
+        _controls.RefreshModes();
+        Assert.AreEqual((false, false, multiplier), Screen.Modes);
+        _runtime.Features.ToggleSpeedUpMode();
         Screen.Speed();
         Assert.IsFalse(_runtime.State.IsSpeedUpMode);
-        Assert.AreEqual(8f, _runtime.State.PlaybackSettings.speedupModeMultiplier);
-        CollectionAssert.AreEqual(new[] { 2f, 4f, 8f }, saved);
-        Screen.Speed();
-        Assert.AreEqual(2f, saved[3]);
+        Assert.AreEqual(multiplier, _runtime.State.PlaybackSettings.speedupModeMultiplier);
     }
 
     [Test]
@@ -91,20 +89,30 @@ public sealed class PlayScreenControlsTests
     {
         _runtime.Record("one");
         _runtime.Record("two");
+        _controls.RefreshModes();
+        Assert.IsFalse(Screen.CanRollback);
         Screen.Rollback();
         var host = new Host();
         _runtime.Host = host;
+        _controls.RefreshModes();
+        Assert.IsFalse(Screen.CanRollback);
         Screen.Rollback();
         Assert.IsFalse(_runtime.Seek.IsSeeking);
         _runtime.History.ClearRollbackPoints();
         _runtime.History.AddRollbackPoint(new LineMeta("one", null, "one body"));
         host.IsRunning = true;
+        _controls.RefreshModes();
+        Assert.IsFalse(Screen.CanRollback, "Backlog from earlier scenes does not supply a rollback target.");
         Screen.Rollback();
         Assert.AreEqual(0, host.Replays);
         _runtime.History.AddRollbackPoint(new LineMeta("two", null, "two body"));
+        _controls.RefreshModes();
+        Assert.IsTrue(Screen.CanRollback);
         Screen.Rollback();
         Assert.AreEqual(SeekKind.Rollback, _runtime.Seek.Kind);
         Assert.AreEqual(1, host.Replays);
+        _controls.RefreshModes();
+        Assert.IsFalse(Screen.CanRollback);
     }
 
     [Test]
@@ -146,6 +154,76 @@ public sealed class PlayScreenControlsTests
     }
 
     [Test]
+    public void TrayClosesOnAdvanceUnlessPinnedAndEscapeClearsThePin()
+    {
+        Assert.True(Screen.Folded);
+        Screen.Fold();
+        Assert.False(Screen.Folded);
+        BeginPages();
+        Assert.True(Screen.Folded);
+        Screen.Fold();
+        Screen.Pin();
+        BeginPages();
+        Assert.True(Screen.Pinned);
+        Assert.False(Screen.Folded);
+        Screen.Options.IsShowing = true;
+        Assert.False(_controls.TryCloseTray());
+        Screen.Options.IsShowing = false;
+        Assert.True(_controls.TryCloseTray());
+        Assert.False(Screen.Pinned);
+        Assert.True(Screen.Folded);
+        Assert.False(_controls.TryCloseTray());
+    }
+
+    [Test]
+    public void ToolbarHonorsReadOnlySkipAndStopsAtChoice()
+    {
+        bool read = false;
+        _runtime.Features.AllowRapidSkip = () => read;
+        _controls.CanSave = () => true;
+        _controls.RefreshModes();
+        Assert.True(Screen.CanSave);
+        Assert.False(Screen.CanSkip);
+        Screen.Auto();
+        Screen.Skip();
+        Assert.True(_runtime.State.IsAutoMode);
+        Assert.False(_runtime.State.IsRapidSkipMode);
+        read = true;
+        Screen.Skip();
+        _controls.RefreshModes();
+        Assert.True(Screen.Skipping);
+        Assert.False(_runtime.State.IsAutoMode);
+        Screen.Options.IsShowing = true;
+        _controls.RefreshModes();
+        Assert.False(Screen.Skipping);
+        Assert.False(Screen.CanSave);
+        Assert.False(Screen.CanSkip);
+        Screen.Options.IsShowing = false;
+        Screen.Auto();
+        Screen.Options.IsShowing = true;
+        _controls.RefreshModes();
+        Assert.False(_runtime.State.IsAutoMode);
+    }
+
+    [Test]
+    public void StopAndUnbindKeepAllPlaybackButtonsInSync()
+    {
+        Screen.Speed();
+        Screen.Skip();
+        Screen.Auto();
+        Assert.False(_runtime.State.IsRapidSkipMode);
+        Screen.Stop();
+        Assert.False(_runtime.State.IsAutoMode);
+        Assert.False(_runtime.State.IsSpeedUpMode);
+        Screen.Skip();
+        Screen.Stop();
+        Assert.False(_runtime.State.IsRapidSkipMode);
+        _controls.Unbind();
+        Screen.Skip();
+        Assert.False(_runtime.State.IsRapidSkipMode);
+    }
+
+    [Test]
     public void DisposeReleasesOnlyItsOwnInputHook()
     {
         _controls.Dispose();
@@ -163,8 +241,8 @@ public sealed class PlayScreenControlsTests
         Assert.IsNull(_poller.InputBlocked);
     }
 
-    private PlayScreenControls CreateControls(params float[] speeds) =>
-        new(_ui, _runtime, _runtime.State, _poller, speeds, _runtime.Typewriter);
+    private PlayScreenControls CreateControls() =>
+        new(_ui, _runtime, _runtime.State, _poller, _runtime.Typewriter);
 
     private ILineRevealHandler Reveal => _runtime.Typewriter.RevealHandlers[0];
 

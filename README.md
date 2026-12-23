@@ -118,17 +118,24 @@ Classic의 설정 코드는 `Assets/Classic/UI`에 있습니다. 설정 페이�
 
 Unity EditMode의 `SettingsTemplateTests`는 설정 탭을 일부만 사용하는 조합과 독립적인 음성 목록을 검사합니다.
 
-## 재생 화면 검사
+## 본편 화면 편집과 검사
 
-Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다. 화면 구성 요소로 대사창과 누적형 텍스트, 메신저와 이미지 조회 함수, 선택지의 잠금과 중복 제출을 확인합니다. 같은 테스트에서 퀵메뉴 접기와 HUD 숨기기·복원, 재진입 후 중복 구독 및 해제도 검사합니다.
+[PlayScreen](Assets/Classic/UI/Screens/Play/Prefabs/PlayScreen.prefab)의 `SafeAreaRoot/HudRoot`에서 본편을 편집합니다. 씬에 펼쳐 둔 화면과 기존 Presentation을 그대로 사용합니다.
 
-공통 `PlayScreenControls`가 진행, 자동, 배속, 한 줄 롤백, HUD, 입력 차단을 처리합니다. Classic은 배속 설정을 저장하고 챕터 이름과 타이틀 전환 상태를 제공하며 메뉴와 백로그를 엽니다. `dotnet test tests/PlayerRuntime -c Release`는 화면과 호스트 대역으로 조작 및 입력 시점을 검사합니다.
+| 대상 | 편집할 곳 | 확인할 동작 |
+|---|---|---|
+| 대화창과 이름표 | `DialogueFrame`과 [대사 배치](Assets/Classic/Settings/KedSurfaceLayoutPresetDB.asset)의 `bottom`, `speaker_bottom` | 본문과 화자의 위치·글자 크기를 양쪽에 맞춥니다. 이름표 여백은 프리팹의 판과 화자 영역에서 읽습니다. |
+| 누적 서술 | `StackRoot` | `#stack`으로 문장을 쌓고 `#nvlpage`에서 비웁니다. 청록색 표시와 다음 표시는 현재 문단을 따라갑니다. |
+| 빠른 조작 | `QuickMenu` | 고정하면 다음 대사에서도 펼친 상태를 유지합니다. 저장은 수동 슬롯 화면을 엽니다. |
+| 선택지 | `OptionsRoot/ChoiceViewport`와 Classic 씬의 `KedUICanvas/KedOptionItem` | 목록이 길면 스크롤됩니다. 메뉴를 열었다가 닫아도 선택 위치가 유지되어야 합니다. |
+
+Unity Test Runner의 EditMode에서 `ClassicReadingTests`, `ClassicChoiceTests`, `ClassicReadingPanelTests`를 실행합니다. 실제 글꼴과 프리팹으로 페이지 넘김, 선택지 잠금과 포커스, 메뉴와 대화 기록 상태를 확인합니다. `dotnet test tests/PlayerRuntime -c Release`는 화면과 호스트 대역으로 조작 및 입력 시점을 검사합니다.
 
 ## 시스템 메뉴와 모달
 
 `KedUIFlow.Menu.cs`에서 메뉴 항목별 표시·활성 조건과 버튼 동작을 결정합니다. Classic은 저장 서비스가 있으면 저장과 불러오기를 함께 표시하고, 저장 가능한 시점과 에피소드 건너뛰기 가능 여부를 따로 판단합니다. 파생 템플릿에서는 `ShowSave`와 `ShowLoad` 등을 독립적으로 바꿀 수 있습니다. 단축키와 편집기 기능은 별도로 관리합니다.
 
-확인·안내창은 공통 `ModalControls`를 사용합니다. 새 패널은 `KedUIFlow.PushPanel<T>`로 열어 기존 화면으로 복귀할 때도 구독이 정리되도록 합니다. 저장·로드, 과거 분기, 타이틀 전환 등 수락 이후의 동작은 Classic이 맡습니다. Unity EditMode의 `MenuModalTests`로 버튼 표시와 창이 겹치는 경우를 검사합니다.
+확인·안내창은 공통 `ModalControls`를 사용합니다. 새 패널은 `KedUIFlow.PushPanel<T>`로 열어 기존 화면으로 복귀할 때도 구독이 정리되도록 합니다. 저장·로드, 과거 분기, 타이틀 전환 등 수락 이후의 동작은 Classic이 맡습니다. 메뉴 버튼은 `ClassicReadingPanelTests`, 확인·안내창은 `ModalControlsTests`로 검사합니다.
 
 ## 백로그 이동 범위
 
@@ -142,7 +149,7 @@ Unity Test Runner의 EditMode에서 `PlayScreenAdaptersTests`를 실행합니다
 
 과거 장면을 선택하면 Classic이 확인을 받은 뒤 `ManualSaveFlow`로 회차를 분기합니다. 취소하면 백로그에 머뭅니다. 편집기의 현재 장면 이동은 `TryJumpInCurrentSceneAsync`로 요청할 수 있습니다. Story Tools의 줄 이동과 시간 미리 보기는 기존 `GoTo`와 `TrySeekPreview`를 사용합니다.
 
-.NET의 `BacklogControlsTests`는 실제 재생 제어기, 백로그, 롤백 기록과 시크를 사용합니다. Unity EditMode의 `BacklogPanelTests`는 실제 프리팹에서 행을 재사용할 때 이동 버튼과 음성 버튼을 독립적으로 표시하는지 검사합니다.
+.NET의 `BacklogControlsTests`는 실제 재생 제어기, 백로그, 롤백 기록과 시크를 사용합니다. Unity EditMode의 `ClassicReadingPanelTests`는 실제 프리팹에서 행을 재사용할 때 이동 버튼과 음성 버튼을 검사합니다.
 
 ## 저장·불러오기
 

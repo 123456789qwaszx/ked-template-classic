@@ -19,6 +19,8 @@ namespace Ked.Samples.UI
             RowJump,
             RowJumpBase,
             RowJumpIcon,
+            RowJumpLabel,
+            RowCurrentLabel,
             RowVoice,
             RowVoiceBase,
             RowVoiceIcon,
@@ -42,6 +44,8 @@ namespace Ked.Samples.UI
         public int Index { get; set; }
 
         private KedButton _voiceLook;
+        private string _speaker;
+        private string _narration;
 
         protected override void OnInitialize()
         {
@@ -55,16 +59,26 @@ namespace Ked.Samples.UI
 
         public void SetVoicePlaying(bool playing) => _voiceLook?.SetSelectedLook(playing);
 
+        public void Relocalize(Localizer texts)
+        {
+            _narration = KedUIUtil.Text(texts, "backlog.narrator");
+            KedUIUtil.SetText(View.Text(Refs.RowJumpLabel), KedUIUtil.Text(texts, "backlog.rewind"));
+            KedUIUtil.SetText(View.Text(Refs.RowCurrentLabel), KedUIUtil.Text(texts, "backlog.current"));
+            if (string.IsNullOrWhiteSpace(_speaker)) KedUIUtil.SetText(SpeakerText, _narration);
+        }
+
         public void Present(Model model)
         {
-            KedUIUtil.SetText(View.Text(Refs.RowSpeaker), model.Speaker);
+            _speaker = model.Speaker;
+            KedUIUtil.SetText(SpeakerText, string.IsNullOrWhiteSpace(_speaker) ? _narration : _speaker);
             KedUIUtil.SetText(View.Text(Refs.RowText), model.Text);
 
             KedUIUtil.SetActive(View.Rect(Refs.RowHighlight), model.IsCurrent);
             KedUIUtil.SetActive(View.Rect(Refs.RowDivider), model.ShowDivider && !model.IsCurrent);
 
             // 갈 수 없는 줄은 버튼을 숨긴다. 글자 칸은 폭이 정해져 있어 버튼이 빠져도 줄이 흔들리지 않는다.
-            KedUIUtil.SetButton(View.Button(Refs.RowJump), model.CanJump, model.CanJump);
+            bool canJump = model.CanJump && !model.IsCurrent;
+            KedUIUtil.SetButton(View.Button(Refs.RowJump), canJump, canJump);
 
             // 보이스 버튼은 자리를 지킨 채 감춘다 — 꺼 버리면 레이아웃이 이동 버튼을 당겨 줄마다 위치가 달라진다.
             // 버튼 자신의 CanvasGroup은 KedButton이 막힘 모양으로 덮어쓰므로, 바깥 자리의 것을 쓴다.

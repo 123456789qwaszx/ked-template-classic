@@ -10,16 +10,13 @@ namespace Ked.Samples.UI
 
         private void ConfigurePlay(AdvanceInputPoller inputPoller)
         {
-            _controls = new PlayScreenControls(_ui, _runtime, _playbackState, inputPoller, _settings.SpeedChoices, _typewriter)
+            _controls = new PlayScreenControls(_ui, _runtime, _playbackState, inputPoller, _typewriter)
             {
                 ChapterLabel = ChapterLabel,
+                OnlyRead = () => OnlyRead,
+                CanSave = () => _saves?.CanSave == true,
                 BlockLocalInput = () => !UnityEngine.Application.isFocused,
                 IsTransitioning = () => _exiting || Blocked || _launcher.IsTransitioning,
-                SaveSpeed = multiplier =>
-                {
-                    _settings.SetSpeedUp(multiplier);
-                    SettingsValues.Store();
-                }
             };
         }
 
@@ -44,12 +41,23 @@ namespace Ked.Samples.UI
         private void ApplyBindings(PlayScreen root)
         {
             AddBinding(root,
+                r => r.SaveClicked += OpenPlaySave,
+                r => r.SaveClicked -= OpenPlaySave);
+
+            AddBinding(root,
                 r => r.BacklogClicked += OpenBacklog,
                 r => r.BacklogClicked -= OpenBacklog);
 
             AddBinding(root,
                 r => r.MenuClicked += OpenMenu,
                 r => r.MenuClicked -= OpenMenu);
+        }
+
+        private void OpenPlaySave()
+        {
+            if (_controls.UiOwnsInput || _playScreen.Options.IsShowing || _saves?.CanSave != true) return;
+            StopFastForward();
+            OpenSave();
         }
 
         private string ChapterLabel() =>

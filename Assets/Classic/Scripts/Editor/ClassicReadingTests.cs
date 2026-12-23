@@ -36,6 +36,53 @@ namespace Ked.Classic.Tests
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_root.gameObject);
 
+        [TestCase("bottom")]
+        [TestCase("speaker_bottom")]
+        public void BoxedPresetKeepsTheAuthoredReadingLayout(string key)
+        {
+            var db = AssetDatabase.LoadAssetAtPath<DialogueSurfaceLayoutPresetDBSO>(
+                "Assets/Classic/Settings/KedSurfaceLayoutPresetDB.asset");
+            Assert.That(db.Contains(key), Is.True);
+            var preset = db.FindOrDefault(key);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Classic/UI/Screens/Play/Prefabs/PlayScreen.prefab");
+            var frame = prefab.transform.Find("SafeAreaRoot/HudRoot/DialogueFrame");
+            var box = (RectTransform)frame.Find("DialogueBox");
+            var viewport = (RectTransform)frame.Find("DialogueTextViewport");
+            var speaker = (RectTransform)frame.Find("Speaker");
+            Assert.That(viewport.anchorMin, Is.EqualTo(preset.lineAnchorMin));
+            Assert.That(viewport.anchorMax, Is.EqualTo(preset.lineAnchorMax));
+            Assert.That(viewport.pivot, Is.EqualTo(preset.linePivot));
+            Assert.That(viewport.anchoredPosition, Is.EqualTo(preset.lineAnchoredPosition));
+            Assert.That(viewport.sizeDelta, Is.EqualTo(preset.lineSizeDelta));
+            Assert.That(viewport.GetComponentInChildren<TMP_Text>(true).fontSize, Is.EqualTo(preset.lineFontSize));
+            Assert.That(speaker.anchoredPosition, Is.EqualTo(preset.nameAnchoredPosition));
+            Assert.That(speaker.sizeDelta, Is.EqualTo(preset.nameSizeDelta));
+            Assert.That(speaker.GetComponent<TMP_Text>().fontSize, Is.EqualTo(preset.nameFontSize));
+            Assert.That(viewport.offsetMin.x, Is.GreaterThan(box.offsetMin.x));
+            Assert.That(viewport.offsetMax.x, Is.LessThan(box.offsetMax.x));
+            Assert.That(viewport.offsetMin.y, Is.GreaterThan(box.offsetMin.y));
+            Assert.That(viewport.offsetMax.y, Is.LessThan(box.offsetMax.y));
+        }
+
+        [Test]
+        public void StackMarkersFollowTheTextAndReturnOnPageBreak()
+        {
+            const string current = "파도 소리가 들렸다.";
+            var marker = (RectTransform)_next.transform;
+            _stack.Render(Array.Empty<string>(), current);
+            _stack.SetShown(true);
+            float initial = marker.anchoredPosition.y;
+            var history = new[] { "마이크를 켰다." };
+            _stack.Render(history, current);
+            Assert.That(marker.anchoredPosition.y, Is.LessThan(initial));
+            Assert.That(((RectTransform)_more.transform).anchoredPosition.y,
+                Is.EqualTo(marker.anchoredPosition.y));
+            _stack.ObserveLine(new[] { "stack", "nvlpage" });
+            _stack.Render(history, current);
+            Assert.That(marker.anchoredPosition.y, Is.EqualTo(initial).Within(.01f));
+        }
+
         private RectTransform Child(string name)
         {
             var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();

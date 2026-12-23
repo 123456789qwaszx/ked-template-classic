@@ -16,11 +16,12 @@ namespace Ked.Samples.UI
     /// </summary>
     public sealed class PlayDialogueBox
     {
-        // 시안: 이름표 332×58, 이름 글자 250×40 — 글자 둘레의 판 여백(왼쪽·아래·오른쪽·위).
-        private static readonly Vector2 PlatePadMin = new(26f, 13f);
-        private static readonly Vector2 PlatePadMax = new(56f, 5f);
+        // 이름과 판 사이의 여백은 프리팹의 두 RectTransform에서 최초 한 번 읽는다.
+        private readonly Vector2 _platePadMin;
+        private readonly Vector2 _platePadMax;
+        private readonly Image _wave;
 
-        // 이름표가 늘어나는 상한 — 판 전체 폭이 대사창 그림 폭의 이 비율까지. 그보다 긴 이름은 글자를 줄인다.
+        // 판이 대사창 폭의 절반까지 늘어나면 긴 이름을 다음 줄에 표시한다.
         private const float PlateMaxWidthOfBox = 0.5f;
         // 대사창 그림이 없을 때의 상한(시안 px — 대사창 그림 1400의 절반).
         private const float PlateMaxWidthFallback = 700f;
@@ -96,6 +97,13 @@ namespace Ked.Samples.UI
             _box = box;
             _plate = plate;
             _plateImage = plate != null ? plate.GetComponent<Image>() : null;
+            if (plate != null && name != null)
+            {
+                var label = name.rectTransform;
+                _platePadMin = label.offsetMin - plate.offsetMin;
+                _platePadMax = plate.offsetMax - label.offsetMax;
+                _wave = plate.Find("SpeakerWave")?.GetComponent<Image>();
+            }
             _line = line;
             _name = name;
             _nextMarker = nextMarker;
@@ -198,6 +206,7 @@ namespace Ked.Samples.UI
             _opacity = Mathf.Clamp01(opacity);
             ApplyOpacity(_box);
             ApplyOpacity(_plateImage);
+            ApplyOpacity(_wave);
         }
 
         public void SetNextMarkerVisible(bool visible)
@@ -539,7 +548,7 @@ namespace Ked.Samples.UI
 
                 if (needed > baseWidth)
                 {
-                    float maxWidth = Mathf.Max(baseWidth, MaxPlateWidth() - PlatePadMin.x - PlatePadMax.x);
+                    float maxWidth = Mathf.Max(baseWidth, MaxPlateWidth() - _platePadMin.x - _platePadMax.x);
                     float width = Mathf.Min(needed, maxWidth);
 
                     rect.offsetMax = _nameBaseOffsetMax + new Vector2(width - baseWidth, 0f);
@@ -580,8 +589,8 @@ namespace Ked.Samples.UI
             _plate.anchoredPosition = nameRect.anchoredPosition;
             _plate.sizeDelta = nameRect.sizeDelta;
 
-            _plate.offsetMin -= PlatePadMin;
-            _plate.offsetMax += PlatePadMax;
+            _plate.offsetMin -= _platePadMin;
+            _plate.offsetMax += _platePadMax;
 
             // 9분할 그림은 그림의 높이가 판 높이에 맞는 배율로 그린다 — 양 끝(기운 변 · 무늬)이 찌그러지지 않는다.
             if (_plateImage != null && _plateImage.type == Image.Type.Sliced && _plateImage.sprite != null)

@@ -30,7 +30,7 @@ namespace Ked.Samples.UI
             ChapterTag,
             ChapterTagText,
 
-            // 퀵메뉴: 접고 펴는 판(QuickBar — 자동 ~ 숨기기) + 늘 보이는 원 둘(접기 · 메뉴).
+            // 퀵메뉴의 크기와 배치는 모두 프리팹에서 정한다.
             QuickMenu,
             QuickBar,
             Quick_auto,
@@ -59,6 +59,22 @@ namespace Ked.Samples.UI
             Quick_menu,
             Quick_menuBase,
             Quick_menuIcon,
+            QuickLabel_menu,
+            QuickLabel_fold,
+            QuickClose,
+            QuickPin,
+            QuickPinIcon,
+            QuickLabel_pin,
+            QuickPause,
+            QuickDetail_speed,
+            Quick_skip,
+            Quick_skipIcon,
+            QuickLabel_skip,
+            QuickDetail_skip,
+            Quick_save,
+            QuickLabel_save,
+            QuickStop,
+            QuickLabel_stop,
 
             DialogueFrame,
             DialogueBox,
@@ -71,6 +87,7 @@ namespace Ked.Samples.UI
             DialogueMoreMarker,
             DialogueTextInput,
             NextMarker,
+            AdvanceHintPlate,
             AdvanceHint,
 
             // 판 없는 대사(틀 Rule) — 글 뒤의 그늘과 이름 아래의 가는 선.
@@ -108,6 +125,10 @@ namespace Ked.Samples.UI
         public event Action BacklogClicked;
         public event Action HideClicked;
         public event Action FoldClicked;
+        public event Action PinClicked;
+        public event Action SkipClicked;
+        public event Action StopClicked;
+        public event Action SaveClicked;
         public event Action MenuClicked;
         public event Action RestoreClicked;
 
@@ -115,11 +136,12 @@ namespace Ked.Samples.UI
         private PlayOptionsBox _optionsBox;
         private PlayStackPanel _stack;
         private PlayMessengerPanel _messenger;
-        private KedButton _autoButton;
-        private KedButton _speedButton;
-        private float _shownSpeed = -1f;     // 이름에 보인 배속(0 = 끔). 매 프레임 같은 글자를 다시 쓰지 않게.
+        private bool _folded = true, _pinned, _auto, _speedUp, _skipping, _onlyRead = true;
+        private float _multiplier = -1f;
+        private bool _lineReady;
         private bool _hudHidden;
         private GameObject _focusBeforeHide;
+        private GameObject _lastOption;
         private string _chapterLabel;
         private Localizer _texts;
 
@@ -166,7 +188,7 @@ namespace Ked.Samples.UI
         protected override void OnInitialize()
         {
             // 대사창 틀을 챕터 표지 · 퀵메뉴보다 뒤에 그린다 — 틀 안에 서는 화면 크기의 층(자막의 띠 · 메신저의 바탕 같은 것)이
-            // 조작 버튼을 덮지 않게. 선택지(OptionsRoot)는 그대로 맨 위다.
+            // 조작 버튼을 덮지 않게 한다. 선택지 위에는 메뉴 진입 버튼만 남긴다.
             RectTransform chapterTag = View.Rect(Refs.ChapterTag);
             RectTransform dialogueFrame = View.Rect(Refs.DialogueFrame);
 
@@ -222,8 +244,11 @@ namespace Ked.Samples.UI
                     View.Component<PlayMessengerAvatar>(Refs.MessengerAvatarTemplate));
             }
 
-            _autoButton = Look(Refs.Quick_auto);
-            _speedButton = Look(Refs.Quick_speed);
+            _optionsBox.VisibilityChanged += visible =>
+            {
+                if (!visible) _lastOption = null;
+                RefreshTray();
+            };
 
             KedUIUtil.OnClick(View.Button(Refs.AdvanceArea), () => AdvanceClicked?.Invoke());
             BindQuick(Refs.Quick_auto, () => AutoClicked?.Invoke());
@@ -232,6 +257,11 @@ namespace Ked.Samples.UI
             BindQuick(Refs.Quick_backlog, () => BacklogClicked?.Invoke());
             BindQuick(Refs.Quick_hide_ui, () => HideClicked?.Invoke());
             BindQuick(Refs.QuickFold, () => FoldClicked?.Invoke());
+            BindQuick(Refs.QuickClose, () => FoldClicked?.Invoke());
+            BindQuick(Refs.QuickPin, () => PinClicked?.Invoke());
+            BindQuick(Refs.Quick_skip, () => SkipClicked?.Invoke());
+            BindQuick(Refs.QuickStop, () => StopClicked?.Invoke());
+            BindQuick(Refs.Quick_save, () => SaveClicked?.Invoke());
             BindQuick(Refs.Quick_menu, () => MenuClicked?.Invoke());
             KedUIUtil.OnClick(View.Button(Refs.RestoreArea), () => RestoreClicked?.Invoke());
 
@@ -249,6 +279,7 @@ namespace Ked.Samples.UI
             _optionsBox.SetInputEnabled(false);
 
             SetHudHidden(false);
+            RefreshTray();
         }
 
         protected override void OnPresented(in UIAppliedTheme theme)
@@ -257,37 +288,46 @@ namespace Ked.Samples.UI
             _dialogueBox?.RefreshProjectDialogue();
             _dialogueBox?.SetTextScale(theme.TextScale);
             _stack?.SetTextScale(theme.TextScale);
+            _optionsBox?.RefreshLayout();
         }
 
         public void Relocalize(Localizer localizer)
         {
             _texts = localizer;
             RedrawChapterTag();
-            RedrawSpeed();
+            RedrawTray();
         }
 
-        // 자동 진행 · 빠르게 재생의 켜짐 표시. 배속 버튼 이름은 켜졌을 때 "2배속"처럼 지금 배속.
-        public void SetModes(bool auto, bool speedUp, float multiplier)
+        public void SetModes(bool auto, bool speedUp, float multiplier, bool skipping, bool onlyRead)
         {
-            _autoButton?.SetSelectedLook(auto);
-            _speedButton?.SetSelectedLook(speedUp);
+            if (_auto == auto && _speedUp == speedUp && _skipping == skipping &&
+                _onlyRead == onlyRead && Mathf.Approximately(_multiplier, multiplier)) return;
+            _auto = auto;
+            _speedUp = speedUp;
+            _multiplier = multiplier;
+            _skipping = skipping;
+            _onlyRead = onlyRead;
+            RedrawTray();
+        }
 
-            float shown = speedUp ? multiplier : 0f;
-            if (!Mathf.Approximately(shown, _shownSpeed))
+        public void SetQuickFolded(bool folded, bool pinned)
+        {
+            _folded = folded;
+            _pinned = pinned;
+            RedrawTray();
+        }
+
+        public void SetQuickAvailability(bool canSave, bool canSkip, bool canRollback)
+        {
+            void Enable(Refs key, bool on)
             {
-                _shownSpeed = shown;
-                RedrawSpeed();
+                var button = View.Button(key);
+                if (button != null && button.interactable != on) button.interactable = on;
             }
-        }
-
-        // 접으면 판(자동 ~ 숨기기)을 감추고 접기 원의 화살표를 뒤집는다(› 접기 · ‹ 펴기).
-        public void SetQuickFolded(bool folded)
-        {
-            KedUIUtil.SetActive(View.Rect(Refs.QuickBar), !folded);
-
-            RectTransform icon = View.Rect(Refs.QuickFoldIcon);
-            if (icon != null)
-                icon.localScale = new Vector3(folded ? -1f : 1f, 1f, 1f);
+            Enable(Refs.Quick_save, canSave);
+            Enable(Refs.Quick_skip, canSkip);
+            Enable(Refs.Quick_rollback, canRollback);
+            ShowAdvanceHint();
         }
 
         public void SetHudHidden(bool hidden)
@@ -321,7 +361,9 @@ namespace Ked.Samples.UI
             }
         }
 
-        /// <summary>떠 있는 선택지가 있으면 첫 항목에 포커스(Panel이 닫히거나 UI가 다시 보일 때). 없으면 포커스를 비운다.</summary>
+        internal void RememberOption(CustomOptionItem item) => _lastOption = item.gameObject;
+
+        /// <summary>선택지의 마지막 포커스를 복구한다. 해당 항목이 사라졌거나 잠겼으면 첫 선택 가능 항목으로 돌아간다.</summary>
         public void RestoreFocus()
         {
             CanvasGroup options = View.CanvasGroup(Refs.OptionsRoot);
@@ -329,6 +371,9 @@ namespace Ked.Samples.UI
 
             if (options != null && options.alpha > 0f && options.interactable && container != null)
             {
+                if (_lastOption != null && _lastOption.transform.IsChildOf(container) && KedUIUtil.TryFocus(_lastOption))
+                    return;
+
                 foreach (Selectable item in container.GetComponentsInChildren<Selectable>())
                 {
                     if (KedUIUtil.TryFocus(item.gameObject))
@@ -351,6 +396,23 @@ namespace Ked.Samples.UI
 
         public void SetNextMarkerVisible(bool visible)
         {
+            _lineReady = visible;
+            ShowAdvanceHint();
+            RefreshMarkers();
+        }
+
+        private void ShowAdvanceHint()
+        {
+            // 자막과 메신저에는 대화창 전용 키 안내를 겹치지 않는다.
+            bool reader = _stack?.Pages.IsShown == true ||
+                (_dialogueBox.Group.alpha > 0f && View.Image(Refs.DialogueBox).enabled);
+            KedUIUtil.SetActive(View.Rect(Refs.AdvanceHintPlate),
+                reader && _lineReady && _folded && !_optionsBox.IsShowing && ReadingPages?.MoreBelow != true);
+        }
+
+        private void RefreshMarkers()
+        {
+            bool visible = _lineReady && !_optionsBox.IsShowing;
             _dialogueBox?.SetNextMarkerVisible(visible && _stack?.Pages.IsShown != true);
             _stack?.Pages.SetCompleted(visible && _stack.Pages.IsShown);
         }
@@ -359,30 +421,64 @@ namespace Ked.Samples.UI
 
         private void RedrawChapterTag()
         {
-            bool has = !string.IsNullOrEmpty(_chapterLabel);
-            Image tag = View.Image(Refs.ChapterTag);
-
-            if (tag != null)
-                KedUIUtil.SetActive(tag, has);
-
+            // 기본 프리팹에서는 챕터명은 메뉴에만 보인다.
             KedUIUtil.SetText(View.Text(Refs.ChapterTagText), _chapterLabel);
         }
 
-        private void RedrawSpeed()
+        private void RefreshTray()
         {
-            string label = _shownSpeed > 0f
-                ? KedUIUtil.Format(_texts, "play.speed.on", _shownSpeed.ToString("0", System.Globalization.CultureInfo.InvariantCulture))
-                : KedUIUtil.Text(_texts, "play.speed.off");
+            bool choice = _optionsBox.IsShowing;
+            KedUIUtil.SetActive(View.Rect(Refs.QuickFold), !choice && _folded);
+            KedUIUtil.SetActive(View.Rect(Refs.QuickClose), !choice && !_folded);
+            KedUIUtil.SetActive(View.Rect(Refs.QuickBar), !choice && !_folded);
+            KedUIUtil.SetActive(View.Rect(Refs.QuickPin), !choice && !_folded);
+            KedUIUtil.SetActive(View.Rect(Refs.QuickStop), !choice && _folded && (_auto || _speedUp || _skipping));
+            RefreshMarkers();
+            ShowAdvanceHint();
+        }
 
-            KedUIUtil.SetText(View.Text(Refs.QuickLabel_speed), label);
+        private void RedrawTray()
+        {
+            if (_optionsBox == null) return;
+            RefreshTray();
+            if (_texts == null) return;
+            string T(string key) => KedUIUtil.Text(_texts, key);
+            void Mode(Refs key, Refs icon, bool selected)
+            {
+                Look(key)?.SetSelectedLook(selected);
+                View.Image(icon).color = selected ? new Color32(39, 215, 234, 255) : new Color32(10, 91, 159, 255);
+            }
+            Mode(Refs.QuickPin, Refs.QuickPinIcon, _pinned);
+            Mode(Refs.Quick_speed, Refs.Quick_speedIcon, _speedUp);
+            Mode(Refs.Quick_skip, Refs.Quick_skipIcon, _skipping);
+            Look(Refs.Quick_auto)?.SetSelectedLook(_auto);
+            KedUIUtil.SetActive(View.Rect(Refs.Quick_autoIcon), !_auto);
+            KedUIUtil.SetActive(View.Rect(Refs.QuickPause), _auto);
+
+            string rate = _multiplier.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "×";
+            KedUIUtil.SetText(View.Text(Refs.QuickLabel_pin), T(_pinned ? "play.unpin" : "play.pin"));
+            KedUIUtil.SetText(View.Text(Refs.QuickLabel_speed), _speedUp ? rate : T("play.speed.off"));
+            KedUIUtil.SetText(View.Text(Refs.QuickDetail_speed), _speedUp ?
+                T("play.speed.active") : KedUIUtil.Format(_texts, "play.speed.rate", rate));
+            KedUIUtil.SetText(View.Text(Refs.QuickDetail_skip), T(_onlyRead ? "play.skip.read" : "play.skip.all"));
+            Color blue = new Color32(10, 91, 159, 255);
+            View.Text(Refs.QuickDetail_speed).color = _speedUp ? Color.white : blue;
+            View.Text(Refs.QuickDetail_skip).color = _skipping ? Color.white : blue;
+
+            string status = _skipping ? T("PlayScreen.QuickLabel_skip") : _auto ? T("PlayScreen.QuickLabel_auto") : "";
+            if (_speedUp) status = (status + "  " + rate).Trim();
+            KedUIUtil.SetText(View.Text(Refs.QuickLabel_stop), status);
         }
 
         private void BindQuick(Refs key, Action action)
         {
             KedUIUtil.OnClick(View.Button(key), () =>
             {
-                // 누른 퀵메뉴 버튼에 포커스를 남기지 않는다 — 남으면 Space(다음 대사)가 그 버튼을 다시 누른다.
-                KedUIUtil.ClearFocus();
+                // 메뉴를 누르는 순간 선택지에서 포커스가 빠진다. UIPF가 패널을 열기 전에 원래 항목을 돌려놓는다.
+                if (key == Refs.Quick_menu && _optionsBox.IsShowing)
+                    RestoreFocus();
+                else
+                    KedUIUtil.ClearFocus();
                 action();
             });
         }

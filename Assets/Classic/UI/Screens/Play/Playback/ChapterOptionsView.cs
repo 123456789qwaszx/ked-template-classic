@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Ked.Progression;
 using UnityEngine;
+using UnityEngine.UI;
 
 // Progression 계층의 에피소드 선택지 화면 — 에피소드 끝에서 다음 에피소드를 고른다.
 public sealed class ChapterOptionsView : IChapterOptionsView
@@ -85,6 +86,7 @@ public sealed class ChapterOptionsView : IChapterOptionsView
     {
         DestroyItems();
 
+        CustomOptionItem previous = null;
         for (int i = 0; i < options.Count; i++)
         {
             ResolvedOption resolved = options[i];
@@ -99,9 +101,21 @@ public sealed class ChapterOptionsView : IChapterOptionsView
             item.Bind(
                 LabelOf(resolved),
                 resolved.IsSelectable,
-                EffectTextOf(resolved.Option));
+                EffectTextOf(resolved.Option),
+                i + 1);
 
-            item.SetRevealAlpha(1f);
+            // 화면 밖의 행도 방향키로 접근한다. 잠긴 행과 뒤쪽 HUD로 포커스가 새지 않게 한다.
+            if (resolved.IsSelectable)
+            {
+                item.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = previous };
+                if (previous != null)
+                {
+                    var navigation = previous.navigation;
+                    navigation.selectOnDown = item;
+                    previous.navigation = navigation;
+                }
+                previous = item;
+            }
 
             _activeItems.Add(item);
         }
@@ -178,6 +192,7 @@ public sealed class ChapterOptionsView : IChapterOptionsView
                 continue;
 
             item.ResetView();
+            item.gameObject.SetActive(false);
             UnityEngine.Object.Destroy(item.gameObject);
         }
 

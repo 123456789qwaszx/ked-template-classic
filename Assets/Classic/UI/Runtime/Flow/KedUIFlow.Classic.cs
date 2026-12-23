@@ -149,13 +149,21 @@ namespace Ked.Samples.UI
             if (Input.GetKeyDown(KeyCode.Escape) || Input.GetMouseButtonDown(1))
             {
                 _lastInputFrame = Time.frameCount;
+                if (Input.GetKeyDown(KeyCode.Escape) && IsPlayRoot && !_ui.HasPanel && _controls.TryCloseTray())
+                    return;
                 HandleCancel();
                 return;
             }
+            if (IsPlayRoot && _ui.TopPanel is SystemMenuPanel menu && !_launcher.IsTransitioning)
+                menu.ReadShortcut();
             if (!IsPlayRoot || _ui.HasPanel || _launcher.IsTransitioning) return;
             if (_playScreen.Options.IsShowing)
             {
                 if (Skipping) Features.EndRapidSkip();
+                // 선택지 바깥을 눌러 포커스가 빠진 뒤에도 방향키로 다시 고를 수 있다.
+                if (_playScreen.Options.Group.interactable && KedUIUtil.CurrentFocus() == null &&
+                    (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow)))
+                    _playScreen.RestoreFocus();
                 return;
             }
             if (_playScreen.IsHudHidden)
@@ -172,8 +180,12 @@ namespace Ked.Samples.UI
                 _playScreen.TurnPage(Input.GetKeyDown(KeyCode.PageUp) ? -1 : 1);
             }
             else if (Input.GetKeyDown(KeyCode.L)) OpenBacklog();
-            else if (Input.GetKeyDown(KeyCode.H)) _playScreen.SetHudHidden(true);
-            else if (Input.GetKeyDown(KeyCode.F5) && _saves?.CanSave == true) OpenSave();
+            else if (Input.GetKeyDown(KeyCode.H))
+            {
+                StopFastForward();
+                _playScreen.SetHudHidden(true);
+            }
+            else if (Input.GetKeyDown(KeyCode.F5)) OpenPlaySave();
             else if (Input.GetKeyDown(KeyCode.F9) && _saves != null) OpenLoad();
         }
     }

@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Ked.Samples.UI
 {
     /// <summary>
-    /// 그림 없이 그리는 세로 그라디언트(시안의 상단 그림자 TopGradient). 사각형 하나의 위·아래 꼭짓점 색만 바꾼다.
+    /// 이미지의 꼭짓점에 그라디언트를 입힌다. 가로 방향이면 왼쪽이 bottom, 오른쪽이 top이다.
     /// 이미지 위에 얹는 메시 효과라 늘려도 계단이 생기지 않는다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -13,6 +13,7 @@ namespace Ked.Samples.UI
     {
         [SerializeField] private Color top = new(0.075f, 0.149f, 0.231f, 0.333f);
         [SerializeField] private Color bottom = new(0.075f, 0.149f, 0.231f, 0f);
+        [SerializeField] private bool horizontal;
 
         private readonly List<UIVertex> _vertices = new();
 
@@ -33,22 +34,23 @@ namespace Ked.Samples.UI
             _vertices.Clear();
             vh.GetUIVertexStream(_vertices);
 
-            float minY = float.MaxValue;
-            float maxY = float.MinValue;
+            int axis = horizontal ? 0 : 1;
+            float start = float.MaxValue;
+            float end = float.MinValue;
 
             for (int i = 0; i < _vertices.Count; i++)
             {
-                float y = _vertices[i].position.y;
-                if (y < minY) minY = y;
-                if (y > maxY) maxY = y;
+                float position = _vertices[i].position[axis];
+                if (position < start) start = position;
+                if (position > end) end = position;
             }
 
-            float height = Mathf.Max(0.0001f, maxY - minY);
+            float length = Mathf.Max(0.0001f, end - start);
 
             for (int i = 0; i < _vertices.Count; i++)
             {
                 UIVertex vertex = _vertices[i];
-                float t = (vertex.position.y - minY) / height;
+                float t = (vertex.position[axis] - start) / length;
                 vertex.color = Color.Lerp(bottom, top, t) * (Color)vertex.color;
                 _vertices[i] = vertex;
             }

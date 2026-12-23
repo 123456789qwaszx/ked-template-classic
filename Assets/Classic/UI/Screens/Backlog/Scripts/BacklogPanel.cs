@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Ked.Samples.UI
@@ -11,7 +12,7 @@ namespace Ked.Samples.UI
     /// 지금 줄은 옅은 청록 바탕으로 표시한다.
     /// </summary>
     [UIViewKey("Ked.BacklogPanel")]
-    public sealed class BacklogPanel : UIPanel<BacklogPanel.Refs>
+    public sealed class BacklogPanel : UIPanel<BacklogPanel.Refs>, ILocalizedView
     {
         public enum Refs
         {
@@ -19,6 +20,7 @@ namespace Ked.Samples.UI
             LogDim,
             LogPanel,
             BacklogTitle,
+            BacklogChapter,
 
             LogScroll,
             LogViewport,
@@ -38,6 +40,8 @@ namespace Ked.Samples.UI
         private readonly List<BacklogRow> _rows = new();
         private BacklogRow _template;
         private bool _scrollToEndPending;
+        private GameObject _lastSelection;
+        private Localizer _texts;
 
         protected override void OnInitialize()
         {
@@ -49,6 +53,14 @@ namespace Ked.Samples.UI
         }
 
         public void SetHint(string hint) => KedUIUtil.SetText(View.Text(Refs.BacklogHint), hint);
+
+        public void SetChapter(string chapter) => KedUIUtil.SetText(View.Text(Refs.BacklogChapter), chapter);
+
+        public void Relocalize(Localizer localizer)
+        {
+            _texts = localizer;
+            foreach (var row in _rows) row.Relocalize(localizer);
+        }
 
         public void Present(IReadOnlyList<BacklogRow.Model> rows)
         {
@@ -70,6 +82,7 @@ namespace Ked.Samples.UI
 
             // 레이아웃이 줄 높이를 계산한 뒤에 맨 아래로 — 같은 프레임에 바로 내리면 높이가 0이라 안 내려간다.
             _scrollToEndPending = true;
+            _lastSelection = null;
             if (content != null)
                 LayoutRebuilder.ForceRebuildLayoutImmediate(content);
             ScrollToEnd();
@@ -88,6 +101,22 @@ namespace Ked.Samples.UI
         {
             if (_scrollToEndPending)
                 ScrollToEnd();
+
+            // 키보드로 이동한 버튼이 뷰포트 바깥에 있을 때만 스크롤한다.
+            var selected = EventSystem.current?.currentSelectedGameObject;
+            if (selected == _lastSelection) return;
+            _lastSelection = selected;
+            var scroll = View.Component<ScrollRect>(Refs.LogScroll);
+            if (selected == null || scroll == null || !selected.transform.IsChildOf(scroll.content)) return;
+
+            var clip = scroll.viewport.rect;
+            float range = scroll.content.rect.height - clip.height;
+            if (range <= 0f) return;
+            var bounds = RectTransformUtility.CalculateRelativeRectTransformBounds(scroll.viewport, selected.transform);
+            float overflow = Mathf.Max(0f, bounds.max.y - clip.yMax) + Mathf.Min(0f, bounds.min.y - clip.yMin);
+            if (overflow == 0f) return;
+            scroll.StopMovement();
+            scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition + overflow / range);
         }
 
         private void ScrollToEnd()
@@ -97,6 +126,7 @@ namespace Ked.Samples.UI
                 return;
 
             Canvas.ForceUpdateCanvases();
+            scroll.StopMovement();
             scroll.verticalNormalizedPosition = 0f;
             _scrollToEndPending = false;
         }
@@ -112,6 +142,7 @@ namespace Ked.Samples.UI
                 row.name = "LogRow_" + _rows.Count;
                 row.gameObject.SetActive(true);
                 row.EnsureInitialized();
+                row.Relocalize(_texts);
                 row.Index = _rows.Count;
                 row.JumpClicked += r => JumpClicked?.Invoke(r.Index);
                 row.VoiceClicked += r => VoiceClicked?.Invoke(r.Index);

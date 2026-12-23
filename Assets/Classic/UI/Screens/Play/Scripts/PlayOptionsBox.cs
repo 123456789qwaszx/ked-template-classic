@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Ked.Samples.UI
 {
@@ -12,19 +14,31 @@ namespace Ked.Samples.UI
         private readonly RectTransform _root;
         private readonly CanvasGroup _group;
         private readonly RectTransform _itemContainer;
+        private readonly ScrollRect _scroll;
 
         public PlayOptionsBox(RectTransform root, CanvasGroup group, RectTransform itemContainer)
         {
             _root = root;
             _group = group;
             _itemContainer = itemContainer;
+            _scroll = itemContainer != null ? itemContainer.GetComponentInParent<ScrollRect>(true) : null;
         }
 
         public RectTransform Root => _root;
         public CanvasGroup Group => _group;
         public RectTransform ItemContainer => _itemContainer;
 
-        public bool IsShowing => _group != null && _group.alpha > 0f;
+        public bool IsShowing { get; private set; }
+        public event Action<bool> VisibilityChanged;
+
+        // 설정에서 글자 크기를 바꾼 뒤에도 항목의 높이와 포커스를 다시 맞춘다.
+        public void RefreshLayout()
+        {
+            if (!IsShowing || _itemContainer == null) return;
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_itemContainer);
+            foreach (var item in _itemContainer.GetComponentsInChildren<CustomOptionItem>())
+                item.RefreshStyle();
+        }
 
         public void ResetTransform()
         {
@@ -65,6 +79,16 @@ namespace Ked.Samples.UI
             _group.alpha = visible ? 1f : 0f;
             _group.interactable = visible;
             _group.blocksRaycasts = visible;
+            if (visible == IsShowing) return;
+
+            IsShowing = visible;
+            if (_scroll != null && visible)
+            {
+                _scroll.StopMovement();
+                RefreshLayout();
+                _scroll.verticalNormalizedPosition = 1f;
+            }
+            VisibilityChanged?.Invoke(visible);
         }
     }
 }

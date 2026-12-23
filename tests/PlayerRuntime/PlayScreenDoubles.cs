@@ -38,6 +38,10 @@ namespace Ked.Samples.UI
     {
         public event Action AdvanceClicked, AutoClicked, SpeedClicked, RollbackClicked;
         public event Action HideClicked, RestoreClicked, FoldClicked;
+        public event Action PinClicked, StopClicked, SkipClicked;
+        public void Pin() => PinClicked?.Invoke();
+        public void Stop() => StopClicked?.Invoke();
+        public void Skip() => SkipClicked?.Invoke();
         public void Advance() => AdvanceClicked?.Invoke();
         public void Auto() => AutoClicked?.Invoke();
         public void Speed() => SpeedClicked?.Invoke();
@@ -61,9 +65,17 @@ namespace Ked.Samples.UI
         public string Label;
         public int Markers;
         public (bool, bool, float) Modes;
-        public void SetModes(bool auto, bool fast, float speed) => Modes = (auto, fast, speed);
+        public bool Pinned, Skipping, OnlyRead, CanSave, CanSkip, CanRollback;
+        public void SetModes(bool auto, bool fast, float speed, bool skipping, bool onlyRead)
+        {
+            Modes = (auto, fast, speed);
+            Skipping = skipping;
+            OnlyRead = onlyRead;
+        }
+        public void SetQuickAvailability(bool canSave, bool canSkip, bool canRollback) =>
+            (CanSave, CanSkip, CanRollback) = (canSave, canSkip, canRollback);
         public void SetHudHidden(bool value) => IsHudHidden = value;
-        public void SetQuickFolded(bool value) => Folded = value;
+        public void SetQuickFolded(bool value, bool pinned) => (Folded, Pinned) = (value, pinned);
         public void SetChapterLabel(string label) => Label = label;
         public void SetNextMarkerVisible(bool visible)
         {
@@ -83,6 +95,9 @@ namespace Ked.Samples.UI
         public IPlaybackHost Host;
         public readonly PlaybackRuntimeState State = new();
         public PresentationRuntime LineFlow => this;
+        public PresentationRuntime Unit => this;
+        public int LastHistoryIndex => History.LastHistoryIndex;
+        public bool IsSeeking => Seek.IsSeeking;
         public PresentationRuntime AdvanceDispatcher => this;
         public readonly BacklogRecorder Log = new();
         public readonly SeekState Seek = new();

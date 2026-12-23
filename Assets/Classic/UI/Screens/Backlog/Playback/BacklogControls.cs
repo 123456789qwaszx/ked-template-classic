@@ -26,6 +26,7 @@ namespace Ked.Samples.UI
         public Func<DialogueLogEntry, bool> CanJumpToPast { get; set; }
         public Action<DialogueLogEntry> RequestPastJump { get; set; }
         public string PastJumpHint { get; set; }
+        public string CurrentJumpHint { get; set; }
 
         public BacklogControls(PresentationRuntime runtime, IScriptLineLookup script, Action closeAll,
             BacklogJumpScope playerJumps = BacklogJumpScope.CurrentScene)
@@ -75,7 +76,7 @@ namespace Ked.Samples.UI
             panel.JumpClicked += OnJump;
             panel.VoiceClicked += OnVoice;
             panel.SetHint(hasPast ? PastJumpHint ?? "이동 버튼으로 해당 대사로 돌아갑니다."
-                : hasCurrent ? "되감기 버튼으로 현재 장면의 이전 대사로 돌아갑니다." : string.Empty);
+                : hasCurrent ? CurrentJumpHint ?? "되감기 버튼으로 현재 장면의 이전 대사로 돌아갑니다." : string.Empty);
             panel.Present(models);
         }
 

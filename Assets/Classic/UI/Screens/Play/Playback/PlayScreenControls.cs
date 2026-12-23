@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using Ked.Presentation.Core;
 using UnityEngine;
@@ -18,10 +17,10 @@ namespace Ked.Samples.UI
         private readonly PlaybackRuntimeState _state;
         private readonly AdvanceInputPoller _poller;
         private readonly Func<bool> _previousBlock;
-        private readonly IReadOnlyList<float> _speedChoices;
         private bool _bound;
         private bool _disposed;
-        private bool _quickFolded;
+        private bool _quickFolded = true;
+        private bool _pinned;
         private int _uiInputFrame = -1;
         private int _readFrame = -1;
         private readonly EllipsisBreathTypewriter _typewriter;
@@ -30,11 +29,11 @@ namespace Ked.Samples.UI
 
         public Func<string> ChapterLabel { get; set; }
         public Func<bool> IsTransitioning { get; set; }
-        public Action<float> SaveSpeed { get; set; }
+        public Func<bool> OnlyRead { get; set; }
+        public Func<bool> CanSave { get; set; }
 
         public PlayScreenControls(UIManager ui, PresentationRuntime runtime, PlaybackRuntimeState state,
-            AdvanceInputPoller poller, IReadOnlyList<float> speedChoices,
-            EllipsisBreathTypewriter typewriter)
+            AdvanceInputPoller poller, EllipsisBreathTypewriter typewriter)
         {
             _ui = ui ?? throw new ArgumentNullException(nameof(ui));
             _screen = ui.GetUI<PlayScreen>();
@@ -43,7 +42,6 @@ namespace Ked.Samples.UI
 
             _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
             _state = state ?? throw new ArgumentNullException(nameof(state));
-            _speedChoices = speedChoices ?? throw new ArgumentNullException(nameof(speedChoices));
             _typewriter = typewriter ?? throw new ArgumentNullException(nameof(typewriter));
             // 다음 면의 첫 앵커보다 먼저 대기한다. 줄 완료·자동 진행·읽음 기록은 마지막 면 뒤에 한 번만 온다.
             _typewriter.RevealHandlers.Insert(0, this);
@@ -94,20 +92,28 @@ namespace Ked.Samples.UI
             {
                 _screen.AdvanceClicked += Advance;
                 _screen.AutoClicked += ToggleAuto;
-                _screen.SpeedClicked += CycleSpeed;
+                _screen.SpeedClicked += ToggleSpeed;
                 _screen.RollbackClicked += Rollback;
                 _screen.HideClicked += HideHud;
                 _screen.RestoreClicked += RestoreHud;
                 _screen.FoldClicked += ToggleFold;
+                _screen.PinClicked += TogglePin;
+                _screen.SkipClicked += ToggleSkip;
+                _screen.StopClicked += StopPlaybackModes;
                 if (_runtime.LineFlow != null)
                     _runtime.LineFlow.LineDisplayed += OnLineDisplayed;
                 _bound = true;
             }
 
             if (entering)
+            {
                 RestoreHud();
-            _screen.SetQuickFolded(_quickFolded);
+                _quickFolded = true;
+                _pinned = false;
+            }
+            _screen.SetQuickFolded(_quickFolded, _pinned);
             _screen.SetChapterLabel(ChapterLabel?.Invoke());
+            RefreshModes();
         }
 
         public void Unbind()
@@ -117,11 +123,14 @@ namespace Ked.Samples.UI
 
             _screen.AdvanceClicked -= Advance;
             _screen.AutoClicked -= ToggleAuto;
-            _screen.SpeedClicked -= CycleSpeed;
+            _screen.SpeedClicked -= ToggleSpeed;
             _screen.RollbackClicked -= Rollback;
             _screen.HideClicked -= HideHud;
             _screen.RestoreClicked -= RestoreHud;
             _screen.FoldClicked -= ToggleFold;
+            _screen.PinClicked -= TogglePin;
+            _screen.SkipClicked -= ToggleSkip;
+            _screen.StopClicked -= StopPlaybackModes;
             if (_runtime.LineFlow != null)
                 _runtime.LineFlow.LineDisplayed -= OnLineDisplayed;
             _bound = false;
@@ -143,6 +152,8 @@ namespace Ked.Samples.UI
 
         private void OnLineEntering(EpisodeLine line, bool normal)
         {
+            if (_bound && !_pinned && !_quickFolded)
+                ToggleFold();
             _typing = null;
             _pages = null;
             _screen.Stack?.ObserveLine(line.Tags);
@@ -185,6 +196,7 @@ namespace Ked.Samples.UI
 
         private bool ReadMore()
         {
+            if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
             if (_state.IsAutoMode) _runtime.Features.ToggleAuto();
             return _screen.TurnPage(1);
         }
@@ -196,49 +208,63 @@ namespace Ked.Samples.UI
             _readFrame = Time.frameCount;
             if (!ReadMore()) _runtime.AdvanceDispatcher?.DispatchAdvance();
         }
-        private void ToggleAuto() => _runtime.Features?.ToggleAuto();
-        private void HideHud() => _screen.SetHudHidden(true);
+        private void ToggleAuto()
+        {
+            if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
+            _runtime.Features.ToggleAuto();
+        }
+
+        private void ToggleSkip()
+        {
+            if (UiOwnsInput || _screen.Options.IsShowing || _state.IsTimePreview) return;
+            if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
+            else
+            {
+                _runtime.Features.BeginRapidSkip();
+                if (_state.IsRapidSkipMode && _state.IsAutoMode) _runtime.Features.ToggleAuto();
+            }
+        }
+
+        private void StopPlaybackModes()
+        {
+            var features = _runtime.Features;
+            if (_state.IsRapidSkipMode) features.EndRapidSkip();
+            if (_state.IsAutoMode) features.ToggleAuto();
+            if (!_state.IsSpeedUpMode) return;
+            features.EndSpeedUpMode();
+            if (_state.IsSpeedUpMode) features.ToggleSpeedUpMode();
+        }
+
+        private void HideHud()
+        {
+            if (_state.IsRapidSkipMode) _runtime.Features.EndRapidSkip();
+            _screen.SetHudHidden(true);
+        }
         public void RestoreHud() => _screen.SetHudHidden(false);
 
         private void ToggleFold()
         {
             _quickFolded = !_quickFolded;
-            _screen.SetQuickFolded(_quickFolded);
+            _pinned = false;
+            _screen.SetQuickFolded(_quickFolded, _pinned);
         }
 
-        // 끔 → 첫 배속 → … → 마지막 배속 → 끔. 끌 때 마지막 설정값은 유지한다.
-        private void CycleSpeed()
+        private void TogglePin()
         {
-            var features = _runtime.Features;
-            if (features == null || _speedChoices.Count == 0)
-                return;
-
-            bool on = _state.IsSpeedUpMode;
-            int next = 0;
-            if (on)
-            {
-                float current = _state.PlaybackSettings.speedupModeMultiplier;
-                for (int i = 0; i < _speedChoices.Count; i++)
-                {
-                    if (_speedChoices[i] != current)
-                        continue;
-                    next = i + 1;
-                    break;
-                }
-            }
-
-            if (next == _speedChoices.Count)
-            {
-                features.ToggleSpeedUpMode();
-                return;
-            }
-
-            float multiplier = _speedChoices[next];
-            SaveSpeed?.Invoke(multiplier);
-            features.SetSpeedUpMultiplier(multiplier);
-            if (!on)
-                features.ToggleSpeedUpMode();
+            if (_quickFolded) return;
+            _pinned = !_pinned;
+            _screen.SetQuickFolded(false, _pinned);
         }
+
+        public bool TryCloseTray()
+        {
+            if (_quickFolded || _screen.Options.IsShowing || _screen.IsHudHidden) return false;
+            ToggleFold();
+            return true;
+        }
+
+        // S 키와 같은 동작. 배율은 환경설정이 관리한다.
+        private void ToggleSpeed() => _runtime.Features.ToggleSpeedUpMode();
 
         private async void Rollback()
         {
@@ -270,7 +296,21 @@ namespace Ked.Samples.UI
             _screen.Stack?.Pages.AllowInput(allowInput);
             _screen.Dialogue.Pages?.RefreshSize();
             _screen.Stack?.RefreshSize();
-            _screen.SetModes(_state.IsAutoMode, _state.IsSpeedUpMode, _state.PlaybackSettings.speedupModeMultiplier);
+            var features = _runtime.Features;
+            if (_screen.Options.IsShowing)
+            {
+                if (_state.IsAutoMode) features.ToggleAuto();
+                if (_state.IsRapidSkipMode) features.EndRapidSkip();
+                if (!_pinned && !_quickFolded) ToggleFold();
+            }
+            _screen.SetModes(_state.IsAutoMode, _state.IsSpeedUpMode, _state.PlaybackSettings.speedupModeMultiplier,
+                _state.IsRapidSkipMode, OnlyRead?.Invoke() != false);
+            // 백로그에는 이전 장면도 남는다. 현재 장면의 롤백 좌표는 첫 줄이 0이다.
+            bool canRollback = allowInput && _runtime.Host?.IsRunning == true && !_state.IsTimePreview &&
+                               !_runtime.Unit.IsSeeking && _runtime.Unit.LastHistoryIndex > 0;
+            _screen.SetQuickAvailability(allowInput && CanSave?.Invoke() == true,
+                allowInput && (_state.IsRapidSkipMode || features.AllowRapidSkip?.Invoke() != false),
+                canRollback);
         }
     }
 }

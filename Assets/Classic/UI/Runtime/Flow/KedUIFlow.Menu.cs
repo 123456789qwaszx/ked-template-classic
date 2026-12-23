@@ -4,6 +4,7 @@ namespace Ked.Samples.UI
     {
         private void OpenMenu()
         {
+            StopFastForward();
             PushPanel<SystemMenuPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
@@ -30,6 +31,10 @@ namespace Ked.Samples.UI
                 p => p.SettingsClicked -= OpenSettings);
 
             AddBinding(panel,
+                p => p.BacklogClicked += HandleMenuBacklog,
+                p => p.BacklogClicked -= HandleMenuBacklog);
+
+            AddBinding(panel,
                 p => p.SkipEpisodeClicked += HandleSkipEpisodeClicked,
                 p => p.SkipEpisodeClicked -= HandleSkipEpisodeClicked);
 
@@ -39,6 +44,13 @@ namespace Ked.Samples.UI
         }
 
         #region Handlers
+
+        private void HandleMenuBacklog()
+        {
+            // 대화 기록에서 '본문으로'를 누르면 읽던 장면으로 바로 돌아간다.
+            ClosePanel();
+            OpenBacklog();
+        }
 
         private void HandleSkipEpisodeClicked()
         {
@@ -62,10 +74,21 @@ namespace Ked.Samples.UI
 
         #region Refresh
 
+        private string ReadingChapter()
+        {
+            var chapter = _launcher?.CurrentChapter;
+            if (_story != null && chapter != null)
+                for (int i = 0; i < _story.Chapters.Count; i++)
+                    if (_story.Chapters[i].ChapterId == chapter.ChapterId)
+                        return KedUIUtil.Format(_texts, "reading.chapter", i + 1, ChapterName(chapter));
+            return ChapterLabel();
+        }
+
         private void RefreshMenu(SystemMenuPanel panel)
         {
             panel.Present(new SystemMenuPanel.Model
             {
+                Chapter = ReadingChapter(),
                 ShowContinue = true,
                 ShowSave = _saves != null,
                 ShowLoad = _saves != null,

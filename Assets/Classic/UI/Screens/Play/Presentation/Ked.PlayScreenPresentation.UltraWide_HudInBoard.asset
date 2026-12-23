@@ -36,6 +36,6 @@ MonoBehaviour:
       overridePivot: 0
       pivot: {x: 0, y: 0}
       overrideAnchoredPosition: 1
-      anchoredPosition: {x: 748, y: -26}
+      anchoredPosition: {x: 754, y: -37}
       overrideSizeDelta: 0
       sizeDelta: {x: 0, y: 0}
