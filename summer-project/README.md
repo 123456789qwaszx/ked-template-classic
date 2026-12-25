@@ -4,7 +4,7 @@
 
 ## 실행
 
-Classic 씬에서 **Play → 처음부터**를 누른다. 기본 Project Folder는 `summer-project`다. 기존 플레이어로 열 때는 실행 파일에 `--project`와 이 폴더의 절대 경로를 전달한다. 기존 `sample-project`와 저장 기록을 공유하지 않는다.
+Launcher에서 이 견본으로 프로젝트를 만든 후 게임 홈에서 **처음부터**를 누른다. 원고는 story/project.vnproject.json에 있다.
 
 ## 장면 확인
 
@@ -25,9 +25,9 @@ Classic 씬에서 **Play → 처음부터**를 누른다. 기본 Project Folder�
 
 ## 작품 수정
 
-- **대사와 분기**는 Story Director에서 [summer_frequency.vnproject.json](stories/summer_frequency/summer_frequency.vnproject.json)을 열어 수정한다. 대사를 다듬을 때 기존 대사 ID를 유지한다.
-- **연출과 표시 형식**은 Story Tools에서 [연출 대본](stories/summer_frequency/staging/summer_frequency_01_booth.yarn)을 연다. 2번째 줄의 `#nvlpage`는 새 페이지를 시작하고 2~4번째 줄의 `#stack`은 문장을 누적한다.
-- **합성**은 Director에서 내보낸 뒤 Story Tools에서 실행한다. CLI를 쓸 때는 이 폴더에서 `st compose stories/summer_frequency/staging --dry-run`으로 변경을 살핀 다음 `--dry-run`을 빼고 실행한다. `exported`와 `game/story`는 도구가 갱신한다.
+- **대사와 분기**는 Story Director에서 [summer_frequency.vnproject.json](story/project.vnproject.json)을 열어 수정한다. 대사를 다듬을 때 기존 대사 ID를 유지한다.
+- **연출과 표시 형식**은 Story Tools에서 [연출 대본](story/staging/summer_frequency_01_booth.yarn)을 연다. 2번째 줄의 `#nvlpage`는 새 페이지를 시작하고 2~4번째 줄의 `#stack`은 문장을 누적한다.
+- **합성**은 Director에서 내보낸 뒤 Story Tools에서 실행한다. CLI를 쓸 때는 이 폴더에서 `st compose story/staging --dry-run`으로 변경을 살핀 다음 `--dry-run`을 빼고 실행한다. `exported`와 `game/script`는 도구가 갱신한다.
 - **그림**은 `assets/backgrounds`에 있다. 표지는 `cover.png`, 첫 장면은 `booth_listen.png`, 마지막 두 컷은 `booth.png`와 `evening.png`다. 본편에서 본 방송실 그림 세 장이 감상 앨범에 열린다. 방송실 그림을 다른 크기로 교체하면 첫 줄의 `bg_scale`과 라디오 구도를 함께 확인한다.
 - **타이틀 로고**는 `assets/title/logo.png`다. 다른 작품을 만들 때에는 로고를 교체하거나 이 파일을 빼서 작품명을 표시한다. **타이틀 음악**은 버튼을 누르면 `assets/audio/shore.wav`를 재생한다. 별도 곡을 쓰려면 `assets/audio/title.wav`를 둔다.
 - **소리**는 `assets/audio`의 WAV 네 개를 사용한다. 감상 → 음악에서는 처음부터 파도와 피아노가 섞인 타이틀 곡을 들을 수 있다. 첫 생방송을 끝까지 읽으면 엔딩곡 ‘답장이 왔어요’(`reply.wav`)가 열린다. `python art-src/make_sounds.py`를 실행하면 네 파일을 합성해 다시 쓴다. 직접 교체한 소리가 있으면 실행 전에 따로 보관한다. 녹음 대사는 포함하지 않는다.

@@ -1,0 +1,7 @@
+{
+  "format": "ked-script/1",
+  "startChapterId": "dune_bazaar_01",
+  "chapters": [
+    "dune_bazaar_01.progression.json"
+  ]
+}

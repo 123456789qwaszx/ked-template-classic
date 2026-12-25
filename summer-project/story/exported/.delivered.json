@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "format": "ScriptIndex",
+      "folder": "../../game/script",
+      "name": "index.json",
+      "sha256": "578adfafe97cc76acb4bbfa3f145f290156c67cd51f7dca6ec581996c06884c5"
+    },
+    {
+      "format": "Progression",
+      "folder": "../../game/script",
+      "name": "summer_frequency_01.progression.json",
+      "sha256": "90dc047e7f06c5e92838c4d520ded853d6213c3f2a3fab66168a826d93f290b9"
+    }
+  ]
+}

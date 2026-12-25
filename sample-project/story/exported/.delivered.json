@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "format": "ScriptIndex",
+      "folder": "../../game/script",
+      "name": "index.json",
+      "sha256": "f9ca0a79c5a133ca46bac538185304ce237ee883b90bcaa65bbc1158d352a6a7"
+    },
+    {
+      "format": "Progression",
+      "folder": "../../game/script",
+      "name": "dune_bazaar_01.progression.json",
+      "sha256": "bd71d2215a26a0597ced086d87b810f53b8a673304988c20fce9ba1b0d5ac90c"
+    }
+  ]
+}
