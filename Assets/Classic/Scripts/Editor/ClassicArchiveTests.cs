@@ -31,7 +31,7 @@ namespace Ked.Classic.Tests
             _folder = Path.Combine(Path.GetTempPath(), "classic-archive-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_folder);
             _game = Path.Combine(Application.dataPath, "..", "summer-project", "game");
-            string scene = Path.Combine(_game, "story", "summer_frequency", "summer_frequency_01");
+            string scene = Path.Combine(_game, "script", "summer_frequency_01");
             string source = scene + "_booth.yarn";
             _asset = DialogueScriptAsset.FromSource(source, File.ReadAllText(source), new List<string>(), new List<string>());
             var chapter = ProgressionLoader.Load(JsonConvert.DeserializeObject<ChapterProgressionDto>(

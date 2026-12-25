@@ -44,7 +44,7 @@ public sealed class ProgressionLauncher : IProgressionSaveHost
 
     public bool IsRunning => _driver.IsRunning;
 
-    private enum PreviewKind { None, Stand, Line }
+    private enum PreviewKind { None, Stand, Line, Start }
     private PreviewKind _preview;
 
     // 미리 보기에서는 저장하는 쪽(ProgressionSaveBridge · ActiveResumeSaveFlow ·
@@ -240,7 +240,7 @@ public sealed class ProgressionLauncher : IProgressionSaveHost
     // 챕터는 부르는 쪽이 메모리에서 지은 장면 하나다(시나리오에 없다). 재생 중이면 먼저 멈춘다.
     // 회차를 새로 세우지 않고(BeginNewPlaythrough를 부르지 않는다) 저장하는 쪽은 IsPreview를 보고 쓰지 않는다 —
     // 이어하기 저장 · 슬롯은 세워 보기 앞의 그대로다. 되감기 · 지금 줄 다시 틀기는 여느 회차처럼 돈다(이 챕터를 다시 연다).
-    public async Task StartPreviewAsync(ChapterDefinition chapterDef)
+    public async Task StartPreviewAsync(ChapterDefinition chapterDef, bool stand = true)
     {
         if (_isTransitioning)
             return;
@@ -251,7 +251,7 @@ public sealed class ProgressionLauncher : IProgressionSaveHost
         {
             await _driver.StopAsync();
 
-            SetPreview(PreviewKind.Stand);
+            SetPreview(stand ? PreviewKind.Stand : PreviewKind.Start);
             CurrentChapter = chapterDef;
 
             Memory.Forget();

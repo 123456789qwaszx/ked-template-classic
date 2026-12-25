@@ -6,11 +6,13 @@ public sealed class StudioDisplayTests
 {
     private const string Request = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
     private const string Id = "line:db01_005";
-    private static StudioDisplay Create() => new("session", "project", Request);
+    private static StudioDisplay Create() => new("session", "project", Request, 123, true);
 
     private static JObject Edit(StudioDisplay display, string body = "새 문구")
     {
         var message = JObject.FromObject(display.Snapshot());
+        message.Remove("editable");
+        message.Remove("result");
         message["edit"] = 1;
         message["text"] = body;
         return message;
@@ -21,12 +23,12 @@ public sealed class StudioDisplayTests
     {
         var display = Create();
         var line = new object();
-        display.Observe(line, "story", Id, false, true);
+        display.Observe(line, Id, "play", true);
         var packet = Edit(display);
         int count = 0;
         bool Apply(string text) { count++; return text == "새 문구"; }
         display.Apply(packet, Apply);
-        display.Observe(line, "story", Id, false, true);
+        display.Observe(line, Id, "play", true);
         display.Apply(packet, Apply);
         Assert.That(count, Is.EqualTo(1));
         var state = JObject.FromObject(display.Snapshot());
@@ -35,15 +37,15 @@ public sealed class StudioDisplayTests
     }
 
     [TestCase("session")]
-    [TestCase("project")]
+    [TestCase("projectId")]
     [TestCase("request")]
-    [TestCase("story")]
+    [TestCase("pid")]
     [TestCase("line")]
     [TestCase("mode")]
     public void 지난_요청과_다른_대상은_무시한다(string field)
     {
         var display = Create();
-        display.Observe(new object(), "story", Id, true, true);
+        display.Observe(new object(), Id, "previewLine", true);
         var packet = Edit(display);
         packet[field] = "old";
         display.Apply(packet, _ => throw new Exception());
@@ -55,19 +57,19 @@ public sealed class StudioDisplayTests
     {
         var display = Create();
         var line = new object();
-        display.Observe(line, "story", Id, false, true);
+        display.Observe(line, Id, "play", true);
         var old = Edit(display);
         display.Begin(Guid.NewGuid().ToString("N"));
-        display.Observe(line, "story", Id, true, true);
+        display.Observe(line, Id, "previewLine", true);
         Assert.That((string)JObject.FromObject(display.Snapshot())["mode"], Is.EqualTo("idle"));
-        display.Observe(new object(), "story", Id, true, true);
+        display.Observe(new object(), Id, "previewLine", true);
         var first = Edit(display);
-        display.Observe(new object(), "story", Id, true, true);
+        display.Observe(new object(), Id, "previewLine", true);
         display.Apply(first, _ => throw new Exception());
         display.Apply(old, _ => throw new Exception());
         Assert.That((long)Edit(display)["revision"], Is.GreaterThan((long)first["revision"]));
         display.Begin(null);
-        display.Observe(new object(), "story", Id, false, true);
+        display.Observe(new object(), Id, "play", true);
         Assert.That((string)JObject.FromObject(display.Snapshot())["mode"], Is.EqualTo("idle"));
     }
 
@@ -78,7 +80,7 @@ public sealed class StudioDisplayTests
     public void 구조가_바뀌는_본문을_거절한다(string text)
     {
         var display = Create();
-        display.Observe(new object(), "story", Id, false, true);
+        display.Observe(new object(), Id, "play", true);
         display.Apply(Edit(display, text), _ => throw new Exception());
         Assert.That((string)JObject.FromObject(display.Snapshot())["result"], Is.EqualTo("rejected"));
     }
@@ -87,25 +89,19 @@ public sealed class StudioDisplayTests
     public void 표시할_수_없는_줄과_거절한_요청은_반영하지_않는다()
     {
         var display = Create();
-        display.Observe(new object(), "story", Id, false, false);
+        display.Observe(new object(), Id, "play", false);
         display.Apply(Edit(display), _ => throw new Exception());
         display.Reject();
-        display.Observe(new object(), "story", Id, false, true);
+        display.Observe(new object(), Id, "play", true);
         var state = JObject.FromObject(display.Snapshot());
         Assert.That((string)state["mode"], Is.EqualTo("error"));
         Assert.That((string)state["line"], Is.Null);
     }
 
     [Test]
-    public void 일반_요청과_미리보기는_추가_식별자만_받는다()
+    public void RejectLegacyRequests()
     {
-        Assert.That(PlayerRequestFile.TryRead("{\"story\":\"s\",\"studioRequest\":\"id\"}", out var play, out _));
-        Assert.That(play.StudioRequest, Is.EqualTo("id"));
-        Assert.That(PlayerRequestFile.TryRead("{\"previewLine\":\"x\",\"studioRequest\":\"p\"}", out var preview, out _));
-        Assert.That(preview.StudioRequest, Is.EqualTo("p"));
-        Assert.That(preview.Line, Is.Null);
-        Assert.That(PlayerRequestFile.TryRead("{\"line\":\"x\"}", out var legacy, out _));
-        Assert.That(legacy.StudioRequest, Is.Null);
-        Assert.That(PlayerRequestFile.TryRead("{\"previewLine\":\"x\",\"trace\":true,\"atUs\":5}", out _, out _), Is.False);
+        foreach (string key in new[] { "line", "story", "previewLine" })
+            Assert.IsFalse(PlayerRequestFile.TryRead(new JObject { [key] = "x" }.ToString(), out _, out _));
     }
 }

@@ -53,10 +53,7 @@ namespace Ked.Samples.UI
         private void HandleStartClicked()
         {
             if (_launcher == null || _launcher.IsTransitioning || Blocked) return;
-            if (_story?.Chapters.Count == 1)
-                HandleStoryChapterClicked(0);
-            else
-                OpenStory();
+            if (_story != null) BeginChapter(_story.StartChapterId);
         }
 
         private void HandleContinueClicked()

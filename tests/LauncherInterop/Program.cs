@@ -10,17 +10,24 @@ void Require(bool ok, string step)
 {
     if (!ok) throw new InvalidDataException(step);
 }
-var pin = new TemplateBinding(TemplateBinding.Protocol, Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"),
-    "ked-template-classic", "0.7.1", new string('0', 64), 1, 1, "dune_bazaar");
+string NewId() => Guid.NewGuid().ToString("N");
+var info = JObject.FromObject(new {
+    format = "ked-project/2", projectId = NewId(), name = "모래 시장",
+    template = new { id = "ked-template-classic", version = "0.7.2", fingerprint = new string('a', 64),
+        contentVersion = 1, saveVersion = 1 }
+});
+File.WriteAllText(Path.Combine(root, "ked-project.json"), info.ToString());
 int received = 0;
 const string line = "line:db01_005";
-var request = new ReadingRequest(Guid.NewGuid().ToString("N"), pin.Story, line, null, pin, "previewLine", true,
-    _ => Interlocked.Increment(ref received));
+var request = new ReadingRequest(NewId(), null, line, null, Intent: "previewLine", Replace: true,
+    OnDialogue: _ => Interlocked.Increment(ref received));
 using var channel = new ReadingChannel(root, request);
 channel.Attach(new TestProcess());
-var ticket = channel.Ticket.Split(':');
-var display = new StudioDisplay(ticket[1], LivePreviewServer.ProjectKey(root), ticket[2], Environment.ProcessId);
-using var player = new StudioConnection(int.Parse(ticket[0]), display);
+var launch = TemplateLaunch.Resolve(new[] { "--project", root, "--ked-launch", "previewLine", "--preview-line", line },
+    "ked-template-classic", "0.7.2", new[] { "studioHome", "distributionHome", "previewLine", "display", "replaceText" });
+Environment.SetEnvironmentVariable("KED_STUDIO_READING", channel.Ticket);
+using var player = StudioConnection.Open(launch) ?? throw new InvalidDataException("StudioConnection");
+var display = player.Display;
 var scene = JObject.Parse(File.ReadAllText(Fixture("scene.json")));
 var samples = new JArray();
 DisplayReport Send(Design input, bool rendered, JObject frame)
@@ -29,7 +36,8 @@ DisplayReport Send(Design input, bool rendered, JObject frame)
     display.Report(frame, design);
     var before = Volatile.Read(ref received);
     player.Tick(_ => false);
-    Require(SpinWait.SpinUntil(() => Volatile.Read(ref received) > before, 3000), "ReadingChannel timeout");
+    Require(SpinWait.SpinUntil(() => Volatile.Read(ref received) > before || player.Closed, 3000), "ReadingChannel timeout");
+    Require(!player.Closed, "Launcher ReadingChannel rejected L08 display (version, projectId, request, pid).");
     var report = channel.Read().Report;
     Require(report?.Design?.Digest == input.Digest && report.Design.State == (string)design["state"] &&
         report.Design.Property == input.Property && report.Design.Reason == input.Reason, "feedback");
@@ -40,7 +48,7 @@ DisplayReport Send(Design input, bool rendered, JObject frame)
 }
 
 Require(Send(Design.Read(Fixture("inherit")), false, null).Mode == "idle", "idle");
-display.Observe(new object(), pin.Story, line, true, true);
+display.Observe(new object(), line, "previewLine", true);
 long revision = display.Revision;
 foreach (var name in new[] {"inherit", "all", "reset-size", "reject"})
 {

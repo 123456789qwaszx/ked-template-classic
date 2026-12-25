@@ -17,7 +17,7 @@ using Debug = UnityEngine.Debug;
 ///
 ///   1. Windows로 빌드한다                      → Builds/Player/KedPlayer/KedPlayer.exe
 ///   2. 견본 프로젝트를 실행 파일 곁에 둔다        → Builds/Player/KedPlayer/sample-project/
-///      (--project 없이 켠 플레이어가 그것을 튼다 — ClassicBootstrap.Project.cs)
+///      (제작 재료만 포함하며 실행에는 별도 작품 명세와 인수가 필요하다)
 ///   3. 그 폴더를 zip으로 묶는다                  → Builds/Player/ked-player-v&lt;판&gt;-win-x64.zip
 ///   4. 저장소 뿌리의 release.json(바탕)에 판 번호 · zip의 이름과 지문을 채운다 → Builds/Player/release.json
 ///
@@ -41,7 +41,7 @@ public static class PlayerPackager
 
     // 견본 프로젝트에서 묶음에 넣지 않는 것 — 플레이어와 툴이 주고받는 파일(PC마다의 것)과 그림을 내는 스크립트(저장소 안에서만 뜻이 있다).
     private static readonly string[] SkippedSampleFiles = { "player.log", "player-request.json", "player-trace.json", "player.lock" };
-    private static readonly string[] SkippedSampleFolders = { "art-src" };
+    private static readonly string[] SkippedSampleFolders = { "art-src", ".ked" };
     private const string TemporarySuffix = ".tmp";
 
     // 검사 빌드는 릴리스 출력과 분리한다. 명령줄에서 실패하면 Unity가 0이 아닌 코드로 끝나야 한다.

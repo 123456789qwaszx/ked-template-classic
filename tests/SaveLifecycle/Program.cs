@@ -389,6 +389,10 @@ internal static class Program
                 var store = new LocalFileSaveStore(Dir());
                 var launcher = Launcher(store, new ProgressionDriver(), new PresentationRig());
                 var chapter = Scenario().StartChapter;
+                await launcher.StartPreviewAsync(chapter, stand: false);
+                Check(launcher.IsRunning && launcher.IsPreview && !launcher.IsStandPreview && !launcher.IsLinePreview,
+                    "목차 미리보기 상태");
+                Check(store.LoadActive() == null, "미리보기가 이어하기를 만들었다");
                 await launcher.StartPreviewAsync(chapter);
                 try
                 {

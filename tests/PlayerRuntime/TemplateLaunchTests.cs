@@ -6,157 +6,117 @@ using NUnit.Framework;
 
 public sealed class TemplateLaunchTests
 {
-    private const string Game = "ked-template-cycle";
+    private const string Game = "ked-template-classic";
     private const string Project = "11111111111111111111111111111111";
-    private const string Target = "22222222222222222222222222222222";
-    private string _folder;
-    private string Selection => Path.Combine(_folder, "ked-player.json");
-    private string[] Args(string intent) => new[] { "--project",_folder,"--ked-launch",intent,
-        "--project-id",Project,"--target-id",Target,"--template-id",Game,"--template-version","1.0.0",
-        "--target-story","cycle","--content-version","1","--save-version","1" };
+    private static readonly string[] Features = { "studioHome", "distributionHome", "previewLine",
+        "previewStart", "seek", "stand", "display", "replaceText" };
+    private static string Fixtures => Path.Combine(TestContext.CurrentContext.TestDirectory, "L08");
+    private string _root;
+    private string Script => Path.Combine(_root, "game", "script");
+
+    internal static void Prepare(string root, bool common)
+    {
+        string source = Path.Combine(common ? Fixtures : TestContext.CurrentContext.TestDirectory, "game", "script");
+        if (!Directory.Exists(source) && common) Assert.Ignore("ked-launcher/docs/L08 필요");
+        string folder = Directory.CreateDirectory(Path.Combine(root, "game", "script")).FullName;
+        foreach (string file in Directory.GetFiles(source))
+            File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        Manifest(root, false);
+    }
+
+    private static void Manifest(string root, bool distribution)
+    {
+        var info = JObject.FromObject(new {
+            format = "ked-project/2", projectId = Project, name = "야간 열차",
+            template = new { id = Game, version = "0.7.2", fingerprint = new string('b',64),
+                contentVersion = 1, saveVersion = 1 }
+        });
+        if (distribution) info["distribution"] = true;
+        File.WriteAllText(Path.Combine(root, "ked-project.json"), info.ToString());
+    }
+
+    internal static TemplateLaunch Resolve(string root, string mode, params string[] extra) =>
+        TemplateLaunch.Resolve(new[] { "--project", root, "--ked-launch", mode }.Concat(extra).ToArray(),
+            Game, "0.7.2", Features);
 
     [SetUp]
     public void Setup()
     {
-        _folder = Directory.CreateTempSubdirectory("ked-작품 ").FullName;
-        Directory.CreateDirectory(Path.Combine(_folder,"game","story","cycle"));
-        File.WriteAllText(Path.Combine(_folder,"ked-project.json"),"{\"format\":\"ked-project/1\",\"player\":\"0.6\"}");
-        File.WriteAllText(Selection, JObject.FromObject(new {
-            format=TemplateLaunch.Selection, projectId=Project, targetId=Target, templateId=Game,
-            version="1.0.0",fingerprint=new string('b',64),contentVersion=1,saveVersion=1,story="cycle"
-        }).ToString());
+        _root = Directory.CreateTempSubdirectory("Classic 작품 ").FullName;
+        Prepare(_root, true);
     }
 
     [TearDown]
-    public void Cleanup() => Directory.Delete(_folder, true);
+    public void Cleanup() => Directory.Delete(_root, true);
 
     [Test]
-    public void HomeIsNotNewGameAndDistributionHasSameSaves()
+    public void CommonCliAndDisplay()
     {
-        var args=Args("studioHome");
-        var studio=TemplateLaunch.Resolve(args,_folder,Game,"1.0.0");
-        Assert.That(studio.Home && studio.AcceptStart(args));
-        Assert.That(studio.AcceptStart(args.Concat(new[]{"--story","cycle"}).ToArray()), Is.False);
-        Assert.That(studio.SaveRoot("user"), Is.EqualTo(Path.Combine("user","saves",Game,Project,Target)));
-        Assert.Throws<InvalidDataException>(()=>TemplateLaunch.Resolve(Array.Empty<string>(),_folder,Game,"1.0.0"));
-        File.Delete(Selection);
-        var player=TemplateLaunch.Resolve(Args("distributionHome"),_folder,Game,"1.0.0");
-        Assert.That(player.Home && player.Distribution && !player.First(Target));
-        Assert.That(player.SaveRoot("user"),Is.EqualTo(studio.SaveRoot("user")));
-        File.WriteAllText(Path.Combine(_folder,"ked-template.required"),TemplateLaunch.Selection);
-        Assert.Throws<InvalidDataException>(()=>TemplateLaunch.Resolve(Array.Empty<string>(),_folder,Game,"1.0.0"));
-    }
-
-    [Test]
-    public void StandaloneSampleIsWritableWithoutModifyingPackageOrOverwritingEdits()
-    {
-        var source=Directory.CreateDirectory(Path.Combine(_folder,"sample-project")).FullName;
-        var player=Directory.CreateDirectory(Path.Combine(_folder,"Player")).FullName;
-        var user=Path.Combine(_folder,"user");
-        File.WriteAllText(Path.Combine(source,"script"),"original");
-        string Copy() => TemplateLaunch.SampleCopy(player,user,Game,"1.0.0");
-        File.WriteAllText(Path.Combine(Copy(),"script"),"edit");
-        Assert.That(File.ReadAllText(Path.Combine(Copy(),"script")), Is.EqualTo("edit"));
-        Assert.That(File.ReadAllText(Path.Combine(source,"script")), Is.EqualTo("original"));
-    }
-
-    [TestCase("--save-version","2")]
-    [TestCase("--template-id","ked-template-classic")]
-    [TestCase("--content-version","01")]
-    [TestCase("--target-id",Project)]
-    [TestCase("--target-story","../cycle")]
-    [TestCase("--project-id","../project")]
-    public void MismatchedBindingsStopBeforePlayback(string option,string value)
-    {
-        var args=Args("studioHome");
-        args[Array.IndexOf(args,option)+1]=value;
-        Assert.Throws<InvalidDataException>(()=>TemplateLaunch.Resolve(args,_folder,Game,"1.0.0"));
-    }
-
-    [Test]
-    public void ReplayedAndUnsupportedRequestsCannotStartAStory()
-    {
-        var args=Args("seek").Concat(new[]{"--preview-line","line:item","--at-us","0"}).ToArray();
-        var launch=TemplateLaunch.Resolve(args,_folder,Game,"1.0.0");
-        Assert.That(launch.AcceptStart(args) && !launch.Home);
-        Assert.That(!launch.AcceptStart(Args("seek")));
-        Assert.That(launch.First(Target) && !launch.First(Target) && !launch.First(null));
-        Assert.That(!launch.Accept(new PlayerRequestFile { KedLaunch="story", Story="cycle" }));
-        Assert.That(!launch.Accept(new PlayerRequestFile { KedLaunch="previewLine", Line="line:item" }));
-        Assert.That(PlayerRequestFile.TryRead("{\"kedLaunch\":\"previewLine\",\"previewLine\":\"line:item\"}", out var preview,out _));
-        Assert.That(launch.Accept(preview) && launch.Intent=="previewLine");
-    }
-
-    [Test, NonParallelizable]
-    public void StudioTcpReportsHomeThenAcknowledgesTextWithoutRevisingTheLine()
-    {
-        const string key="KED_STUDIO_READING";
-        string original=Environment.GetEnvironmentVariable(key);
-        using var server=new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback,0);
-        server.Start();
-        try
+        foreach (var item in JArray.Parse(File.ReadAllText(Path.Combine(Fixtures, "cli.json"))))
         {
-            int port=((System.Net.IPEndPoint)server.LocalEndpoint).Port;
-            Environment.SetEnvironmentVariable(key,$"{port}:{Target}:{Project}");
-            var launch=TemplateLaunch.Resolve(Args("studioHome"),_folder,Game,"1.0.0");
-            using var studio=StudioConnection.Open(_folder,launch);
-            Assert.That(studio,Is.Not.Null);
-            Assert.That(System.Threading.SpinWait.SpinUntil(server.Pending,3000));
-            using var client=server.AcceptTcpClient();
-            client.ReceiveTimeout=3000;
-            using var stream=client.GetStream();
-            studio.Display.Surface("home");
-            studio.Tick(_=>false);
-            var home=LivePreviewServer.Read(stream);
-            Assert.That((string)home["mode"]=="home" && (int)home["v"]==2 && (int)home["pid"]==Environment.ProcessId &&
-                (string)home["project"]==LivePreviewServer.ProjectKey(_folder) && !launch.First(Project));
-            LivePreviewServer.Write(stream, new {});
-            studio.Display.Begin(Target);
-            studio.Display.Observe(new object(),"cycle","line:cy_meet_004",true,true);
-            studio.Tick(_=>false);
-            var packet=LivePreviewServer.Read(stream);
-            Assert.That((string)packet["mode"],Is.EqualTo("preview"));
-            packet["edit"]=1;
-            packet["text"]="짧은 봄";
-            LivePreviewServer.Write(stream,packet);
-            Assert.That(System.Threading.SpinWait.SpinUntil(() =>
-            {
-                studio.Tick(body=>body=="짧은 봄");
-                return studio.Display.Edit==1;
-            },2000));
-            var applied=LivePreviewServer.Read(stream);
-            Assert.That((string)applied["result"]=="applied" && (int)applied["edit"]==1 &&
-                        (long)applied["revision"]==(long)packet["revision"]);
-            LivePreviewServer.Write(stream,new {});
+            Manifest(_root, (bool)item["distribution"]);
+            var args = item["argv"].Values<string>().Select(x => x == @"D:\KED\야간 열차" ? _root : x).ToArray();
+            TestDelegate call = () => TemplateLaunch.Resolve(args, Game, "0.7.2", Features);
+            if ((bool)item["accept"]) Assert.DoesNotThrow(call, item.ToString());
+            else Assert.Throws<InvalidDataException>(call, item.ToString());
         }
-        finally { Environment.SetEnvironmentVariable(key,original); }
+        var data = JObject.Parse(File.ReadAllText(Path.Combine(Fixtures, "display.json")));
+        foreach (var item in data["cases"])
+        {
+            bool consumed = (bool)item["consumed"];
+            Assert.AreEqual((bool)item["accept"],
+                StudioDisplay.TryConsume((JObject)data["pending"], (JObject)item["reply"], ref consumed));
+            Assert.False(StudioDisplay.TryConsume((JObject)data["pending"], (JObject)item["reply"], ref consumed));
+        }
     }
 
     [Test]
-    public void VersionTwoReportsRealPidAndOnlyEditsCurrentRevision()
+    public void IndexedStartAndSecondChapter()
     {
-        var d=new StudioDisplay(Project,"path",Target,Environment.ProcessId);
-        JObject Read() => JObject.FromObject(d.Snapshot());
-        d.Surface("home");
-        var home=Read();
-        Assert.That((int)home["pid"],Is.EqualTo(Environment.ProcessId));
-        Assert.That((int)home["v"]==2 && (string)home["mode"]=="home" && !(bool)home["editable"]);
-        d.Surface("home");
-        Assert.That(JToken.DeepEquals(Read(),home));
-        d.Begin(Project);
-        d.Surface("stand");
-        Assert.That((string)Read()["mode"],Is.EqualTo("stand"));
-        d.Begin(Target);
-        d.Observe(new object(),"cycle","line:a",true,true);
-        var edit=Read();
-        edit["edit"]=1;
-        edit["text"]="편지";
-        d.Apply(edit, text=>text=="편지");
-        Assert.That((string)Read()["result"]=="applied" && (int)Read()["edit"]==1 &&
-                    (long)Read()["revision"]==(long)edit["revision"]);
-        d.Apply(edit,_=>throw new Exception("duplicate"));
-        d.Reject();
-        d.Surface("home");
-        Assert.That((string)Read()["mode"],Is.EqualTo("error"));
+        var start = Resolve(_root, "previewStart");
+        Assert.AreEqual("z_depart", start.Script.StartChapterId);
+        CollectionAssert.AreEqual(new[] { "z_depart", "a_arrive" }, start.Script.Chapters);
+        Assert.True(start.Script.HasLine("line:demo_001"));
+        Assert.IsNull(start.SaveRoot("user"));
+        var seek = Resolve(_root, "seek", "--preview-line", "line:demo_002", "--at-us", "600000");
+        Assert.AreEqual(600000L, seek.AtUs);
+        Assert.IsNull(seek.SaveRoot("user"));
+        var request = JObject.FromObject(new { studioRequest = Guid.NewGuid().ToString("N"),
+            kedLaunch = "previewLine", previewLine = "line:demo_002" });
+        Assert.True(PlayerRequestFile.TryRead(request.ToString(), out var next, out _));
+        Assert.True(start.Accept(next));
+        Assert.False(start.Accept(next));
+        Manifest(_root, true);
+        next.StudioRequest = Guid.NewGuid().ToString("N");
+        Assert.False(start.Accept(next));
+    }
+
+    [Test]
+    public void SeparateHomes()
+    {
+        var home = Resolve(_root, "studioHome");
+        Assert.AreEqual(Path.Combine("user","saves","studio",Project,Game,"1"), home.SaveRoot("user"));
+        Manifest(_root, true);
+        var release = Resolve(_root, "distributionHome");
+        Assert.AreEqual(Path.Combine("user","saves","release",Project,Game,"1"), release.SaveRoot("user"));
+        Assert.IsNull(release.StudioFolder);
+        Assert.IsNull(LivePreviewServer.Open(release));
+        Assert.IsNull(StudioConnection.Open(release));
+    }
+
+    [TestCase("missing")]
+    [TestCase("duplicate")]
+    [TestCase("parent")]
+    public void RejectDamagedScript(string cause)
+    {
+        var path = Directory.GetFiles(Script, "a*.yarn").Single();
+        if (cause == "missing") File.Delete(path);
+        if (cause == "duplicate") File.WriteAllText(path, File.ReadAllText(path).Replace("demo_002", "demo_001"));
+        if (cause == "parent")
+        {
+            path = Path.Combine(Script, "index.json");
+            File.WriteAllText(path, File.ReadAllText(path).Replace("a_arrive.", "../a_arrive."));
+        }
+        Assert.Throws<InvalidDataException>(() => Resolve(_root, "studioHome"));
     }
 }

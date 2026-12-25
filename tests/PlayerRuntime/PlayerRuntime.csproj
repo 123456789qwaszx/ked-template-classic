@@ -16,12 +16,15 @@
   <ItemGroup>
     <None Include="../../sample-project/game/**/*.yarn" Link="game/%(RecursiveDir)%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../summer-project/game/story/summer_frequency/*.yarn;../../summer-project/game/story/summer_frequency/*.progression.json"
+    <None Include="../../summer-project/game/script/*.yarn;../../summer-project/game/script/*.progression.json"
           Link="summer-project/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../summer-project/assets/audio/**/*.wav"
           Link="summer-project/assets/audio/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../summer-project/assets/backgrounds/**/*.png"
           Link="summer-project/assets/backgrounds/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../sample-project/game/script/*.json" Link="game/script/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Siblings)ked-launcher/docs/L08/fixtures/classic/game/script/*" Link="L08/game/script/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(Siblings)ked-launcher/docs/L08/examples/cli.json;$(Siblings)ked-launcher/docs/L08/examples/display.json" Link="L08/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
     <None Update="GE03/**/*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Assets/Classic/UI/Screens/Play/Sprites/choice_normal.png"
@@ -72,6 +75,7 @@
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/LivePreviewServer.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/LivePreviewPump.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/StudioDisplay.cs" />
+    <Compile Include="$(Presentation)/Playback/Studio/ScriptIndex.cs" />
     <Compile Include="$(Presentation)/Playback/Studio/TemplateLaunch.cs" />
     <Compile Include="$(Siblings)ked-presentation-runtime/Assets/Ked.Presentation/Playback/Studio/StudioConnection.cs" />
     <Compile Include="$(Presentation)/Playback/CommandBridge/CommandPlaybackDriver.cs" />

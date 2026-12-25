@@ -11,7 +11,7 @@ using NUnit.Framework;
 public class LivePreviewTests
 {
     private LivePreviewServer _server;
-    private string _file;
+    private string _file, _root;
     private JObject _endpoint;
     private TcpClient _client;
     private NetworkStream Stream => _client.GetStream();
@@ -20,7 +20,9 @@ public class LivePreviewTests
     public void Start()
     {
         string root = Path.Combine(Path.GetTempPath(), "프로젝트 " + Guid.NewGuid());
-        _server = new LivePreviewServer(root);
+        _root = root;
+        TemplateLaunchTests.Prepare(root, false);
+        _server = LivePreviewServer.Open(TemplateLaunchTests.Resolve(root, "studioHome"));
         _file = LivePreviewServer.DiscoveryFile(root + Path.DirectorySeparatorChar);
         _endpoint = JObject.Parse(File.ReadAllText(_file));
     }
@@ -29,7 +31,8 @@ public class LivePreviewTests
     public void Stop()
     {
         _client?.Dispose();
-        _server.Dispose();
+        _server?.Dispose();
+        Directory.Delete(_root, true);
         Assert.That(File.Exists(_file), Is.False);
     }
 
@@ -67,7 +70,7 @@ public class LivePreviewTests
     private static void Until(Func<bool> condition) => Assert.That(SpinWait.SpinUntil(condition, 3000), Is.True);
 
     private void Seek(int id, int revision = 1) =>
-        Send(new { type = "seek", id, revision, line = "line:가", atUs = 400000L });
+        Send(new { type = "seek", id, revision, line = "line:db01_023", atUs = 400000L });
 
     [Test]
     public void ExternalPlaybackDiscardsQueuedSeekAndAllowsNewConnection()
@@ -125,14 +128,14 @@ public class LivePreviewTests
         Seek(1);
         Until(() => { pump.Tick(0); return pump.Pending; });
         pump.Applied("line:다", 400000, false);
-        pump.Applied("line:가", 399999, false);
+        pump.Applied("line:db01_023", 399999, false);
         Assert.That(pump.Pending, Is.True);
         Assert.That(_client.Available, Is.Zero);
-        pump.Applied("line:가", 400000, true);
+        pump.Applied("line:db01_023", 400000, true);
         JObject reply = Receive();
         Assert.That((string)reply["type"], Is.EqualTo("applied"));
         Assert.That((bool)reply["partial"], Is.True);
-        Assert.That((string)reply["line"], Is.EqualTo("line:가"));
+        Assert.That((string)reply["line"], Is.EqualTo("line:db01_023"));
         Assert.That((long)reply["atUs"], Is.EqualTo(400000));
         for (int id = 2; id <= 3; id++)
         {
@@ -187,7 +190,7 @@ public class LivePreviewTests
         Assert.That(exits, Is.EqualTo(1));
         Seek(1);
         Until(() => { pump.Tick(2); return pump.Pending; });
-        pump.Applied("line:가", 400000, false);
+        pump.Applied("line:db01_023", 400000, false);
         Assert.That((string)Receive()["type"], Is.EqualTo("applied"));
     }
 }

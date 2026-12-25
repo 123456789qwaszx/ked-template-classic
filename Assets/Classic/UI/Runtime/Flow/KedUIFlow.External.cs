@@ -57,7 +57,7 @@ namespace Ked.Samples.UI
 
         // 세워 보기(툴의 요청 · 명령줄 — ClassicBootstrap.Request.cs). 줄로 가기와 같은 차례로 열되, 저장하지 않는 미리 보기 회차다
         // (ProgressionLauncher.StartPreviewAsync). 챕터는 메모리에서 지은 장면 하나다.
-        public async void Stand(ChapterDefinition chapter)
+        public async void Preview(ChapterDefinition chapter, bool stand)
         {
             if (_launcher == null)
                 return;
@@ -67,7 +67,7 @@ namespace Ked.Samples.UI
                 StopFastForward();
                 CloseAllPanels();
 
-                await _launcher.StartPreviewAsync(chapter);
+                await _launcher.StartPreviewAsync(chapter, stand);
             }
             catch (Exception error)
             {

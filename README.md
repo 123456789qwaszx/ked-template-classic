@@ -1,9 +1,20 @@
 # KED Classic
 
-## VS 작업판
+## L08 단일 작품
 
-인계된 소스는 로컬 `work/vs00-vs05`의 파일과 형제 패키지를 함께 사용합니다. 아래 dev 복제 절차는 공개된 기준판용입니다. `python scripts/build-windows.py --check`로 작업판을 검증하고 Windows에서는 `--check`를 `--unity "Unity.exe의 절대 경로"`로 바꾸면 L03 패키지를 만듭니다. 기존 메뉴 패키징과 직접 실행 인수는 유지합니다. /2로 고정된 작품은 Studio 또는 KedStart로 여세요.
+한 작품의 원고는 `story/project.vnproject.json`과 `story/chapters/`에 있습니다. Player는 `game/script/index.json`의 순서와 시작점, 같은 폴더의 진행·대사·샷 모션을 읽습니다. 공용 모션과 이모지는 `game/`, 적용한 대화창은 `game/ui/`에 둡니다. 패키지의 Starter와 견본은 생성 재료입니다. Launcher가 작품마다 `ked-project/2` 명세와 ID를 발급합니다.
 
+```powershell
+python scripts/build-windows.py --check --output Builds/L08-check
+python scripts/build-windows.py --unity "C:/Program Files/Unity/Hub/Editor/6000.3.16f1/Editor/Unity.exe" --output Builds/L08 --capture
+python scripts/test-l08-player.py Builds/L08/templates/ked-template-classic/0.7.2/template Builds/L08/classic
+```
+
+실물 검사는 형제 저장소 `ked-launcher/docs/L08`의 classic 견본을 임시 폴더에 복사합니다. 같은 출력 위치에 기존 패키지가 있으면 새 출력 폴더를 지정합니다. 배포본에는 제작 원고와 `.ked/`를 넣지 않습니다.
+
+- 게임 홈은 `KedPlayer.exe --project "D:\KED\작품" --ked-launch studioHome`으로 엽니다. 배포 명세에서는 `distributionHome`만 허용합니다.
+- 시작 미리보기는 `previewStart`, 대사 이동은 `previewLine --preview-line line:sf01_005`, 시각 이동은 `seek --preview-line line:sf01_005 --at-us 600000`입니다. 인물 확인은 `stand --stand <인물 키>`입니다.
+- 제작 요청과 잠금은 `.ked/`에 둡니다. 영구 저장 위치는 사용자 데이터 아래 `saves/<studio|release>/<projectId>/<templateId>/<saveVersion>/`입니다. 미리보기로 시작한 프로세스와 Unity의 견본 재생은 임시 저장소를 씁니다.
 
 Unity 6000.3.16f1 · .NET 8. Git Bash에서 아래 명령으로 개발용 작업 폴더를 준비합니다.
 
@@ -19,9 +30,9 @@ Classic과 네 저장소(ked-command-executor, ked-progression-runtime, UIPresen
 
 ## 여름 주파수 재생
 
-Unity에서 [Classic 씬](Assets/Classic/Scenes/Classic.unity)을 열고 Play → **처음부터**를 누릅니다. [여름 주파수](summer-project/README.md)의 첫 장면인 등대 방송실이 열립니다. 챕터가 한 개면 처음부터 바로 재생하고, 여러 개면 챕터 선택 화면을 먼저 엽니다. 기존 회차가 있으면 새 게임을 시작하기 전에 확인을 받습니다.
+Unity에서 [Classic 씬](Assets/Classic/Scenes/Classic.unity)을 열고 Play → **처음부터**를 누릅니다. [여름 주파수](summer-project/README.md)의 첫 장면인 등대 방송실이 열립니다. 챕터 수와 관계없이 목차의 startChapterId에서 시작합니다. 기존 회차가 있으면 새 게임을 시작하기 전에 확인을 받습니다.
 
-기존 [모래 시장](sample-project/README.md)을 확인하려면 ClassicBootstrap의 Project Folder를 `sample-project`로 바꿉니다. 작품별 저장 폴더는 독립적입니다. Windows 패키지의 기본 작품과 검수 시나리오는 모래 시장을 유지합니다.
+기존 [모래 시장](sample-project/README.md)을 확인하려면 ClassicBootstrap의 Project Folder를 `sample-project`로 바꿉니다. Windows 패키지는 여름 주파수를 사용합니다.
 
 ## 여름 주파수 UI 견본
 
@@ -182,7 +193,7 @@ Unity Test Runner의 EditMode에서 `ClassicReadingTests`, `ClassicChoiceTests`,
 `classic/quick.json`은 작품별 빠른 기록 한 건입니다. `classic/thumbs`에는 본문 키에 대응하는 주 무대 배경을 보관합니다. 그림이 없더라도 장면 정보와 대사는 남습니다.
 
 - 이어하기는 활성 회차를 다시 엽니다. 슬롯 불러오기와 과거 장면 분기는 원본을 남겨 두고 새 회차를 만듭니다.
-- Classic은 추가 게임 상태를 사용하지 않습니다. 기존 저장 폴더, 콘텐츠 버전 및 연출 기억 문자열을 유지합니다.
+- Classic은 추가 게임 상태를 사용하지 않습니다. 콘텐츠 버전과 연출 기억 문자열을 검사합니다.
 - 저장 가능 시점을 제한하려면 `ManualSaveFlow.AllowManualSave`에 조건을 연결합니다. 저장 탭 및 메뉴 표시 여부는 템플릿이 결정합니다.
 - 변경 전후의 실제 호출 순서와 책임은 Presentation 패키지의 `Documentation~/T04-02B-4D-Saves.md`에 정리했습니다.
 
@@ -198,28 +209,28 @@ dotnet run --project tests/SaveLifecycle -c Release
 ## Unity에서 확인할 항목
 
 1. Console에서 컴파일 및 누락된 스크립트 오류를 확인한다. 빌드 목록의 기본 씬과 런타임 프리셋도 확인한다.
-2. 타이틀에서 이야기를 열고 챕터 선택 시 한 회차가 생성되는지 확인한다. 마지막 장면 저장 후 끝 카드가 한 번 열려야 한다.
+2. 타이틀에서 처음부터를 눌렀을 때 한 회차가 생성되는지 확인한다. 마지막 장면 저장 후 끝 카드가 한 번 열려야 한다.
 3. 중간 선택 직후 저장 및 재개, 롤백, 확정된 과거 장면에서 회차 분기를 확인한다.
 4. Studio에서 줄 미리보기 시 게임 저장이 변경되지 않는지 확인한다. Windows 빌드에서 동일 경로를 반복한다.
 
 기존 이관본에서 Unity 재생, Windows 검사 빌드, Story Tools 실시간 카메라 수정이 확인됐습니다. 변경 후에는 Unity 메뉴의 **Ked → Player → 실시간 시크 검증용 Player 빌드**로 새 검사본을 만들 수 있습니다. 이 빌드는 기본 Player 등록을 갱신하지 않으며 검사 폴더에 별도로 저장합니다.
 
-기존 KedPlayer 이름과 release.json의 도구 식별자를 유지했습니다. 독립적인 런처 배포 규격과 일반 릴리스 패키징은 별도 검증 대상입니다.
+설치 ZIP은 scripts/build-windows.py로 만듭니다.
 
 ## GE03 · Classic 0.7.1
 
-Launcher `219d4a1`과 편집 세대 1을 사용합니다. `Editor/dialogue.json`은 설치본의 대화 편집 명세입니다. 작품 루트의 `game/ui/overrides.json`만 읽으며 배포 실행에서는 시작할 때 한 번, 작업 중에는 포커스 복귀와 변경 시 확인합니다. 개인 설정·진행 저장과 독립적입니다.
+편집 세대 1을 사용합니다. `Editor/dialogue.json`은 설치본의 대화 편집 명세입니다. 작품 루트의 `game/ui/overrides.json`만 읽으며 배포 실행에서는 시작할 때 한 번, 작업 중에는 포커스 복귀와 변경 시 확인합니다. 개인 설정·진행 저장과 독립적입니다.
 
 - `dialogue.bottom`은 0~360, `size`는 16~60의 정수입니다. 시안 기준은 1600×900, 아래 여백 46, 본문 27입니다. 창이 없는 자막에는 적용하지 않습니다. 일반 창은 앵커에서 여백 차이만큼 이동합니다. 글자 배율은 한 번 곱하고 긴 줄은 기존 85% 하한과 스크롤을 따릅니다.
 - `image`는 작품 상대 경로 `game/ui/images/<소문자 SHA-256>.png`입니다. 최대 8 MiB, 4096×2048, 8비트 RGB/RGBA 단일 비인터레이스 PNG를 늘려 표시합니다. 키 제거로 상속하며 실패하면 세 속성 모두 직전 상태를 유지합니다.
 - `design`은 원문 지문에 귀속됩니다. 해석 성공 후 pending, 대사 표면의 렌더링 확인 후 displayed, 실패 시 rejected와 속성·사유가 옵니다. 원문 자체를 안전하게 읽을 수 없으면 로컬 경고를 남기고 지문을 추정하지 않습니다. 대사 편집은 타자기 완료 후에만 가능합니다.
-- `dotnet test tests/PlayerRuntime -c Release`로 공통 판독과 스탯·조건을 검사합니다. 형제 폴더의 ked-launcher를 `219d4a1`로 준비한 경우 .NET 10에서 `dotnet run --project tests/LauncherInterop -c Release -- fixture-reports.json`으로 실제 송수신기를 연결합니다. 이 시험의 장면과 렌더 완료 신호는 시험 입력입니다. 실화면 검사는 공통 패키지 `scripts/TEMPLATE-BUILD.md`를 따릅니다.
+- `dotnet test tests/PlayerRuntime -c Release`로 공통 판독과 스탯·조건을 검사합니다. L08 화면 응답을 지원하는 ked-launcher가 있으면 .NET 10에서 `dotnet run --project tests/LauncherInterop -c Release -- fixture-reports.json`으로 실제 송수신기를 연결합니다. 이 시험의 장면과 렌더 완료 신호는 시험 입력입니다. 실화면 검사는 공통 패키지 `scripts/TEMPLATE-BUILD.md`를 따릅니다.
 
 ## Classic 0.7.2 · 여름 주파수
 
-Unity 씬과 Windows 조립기는 `summer-project/`의 `summer_frequency`를 사용한다. 설치 ZIP은 `sample-project/`와 `Starter/`에 같은 원고와 재생본을 넣고 작품 이름을 구분한다. 저장소의 `sample-project/`는 모래 시장 회귀 검사용으로 남긴다. 기존 모래 시장 작품은 원래 설치판으로 연다.
+Unity 씬과 Windows 조립기는 `summer-project/`의 `summer_frequency`를 사용한다. 설치 ZIP은 `sample-project/`와 `Starter/`에 같은 원고와 재생본을 넣고 작품 이름을 구분한다. 저장소의 `sample-project/`는 모래 시장 회귀 검사용으로 남긴다.
 
-여름 주파수의 감상·엔딩·타이틀 자료를 배포하려면 LT02가 반영된 Launcher 0.9.1 이상이 필요하다. 대화창 편집 명세는 방송실 배경과 PlayScreen에 연결된 여름 대화창·이름판을 사용한다. 독립 인물 그림은 없다.
+패키지의 minimumLauncher는 0.9.1이며 실제 연결에는 L08 지원이 필요하다. 대화창 편집 명세는 방송실 배경과 PlayScreen에 연결된 여름 대화창·이름판을 사용한다. 독립 인물 그림은 없다.
 
 ## GE07 · Windows 설치본과 대화창 검수
 
@@ -230,10 +241,10 @@ python scripts/build-windows.py --ge07
 ~~~
 
 - Unity Hub 기본 경로가 다르면 --unity "Unity.exe의 절대 경로"를 추가한다. 매번 새 출력 폴더를 만들고 위치를 표시한다. 상위 경로는 --output으로 지정한다.
-- 형제 저장소 `ked-launcher`의 작업본에서 TemplateCheck와 KedStart를 빌드한다. 다른 체크아웃은 `--launcher 경로`로 지정한다. `ge07.json`에 기준 커밋, 작업본 변경 여부와 검사기 SHA-256을 기록한다. `--legacy-interop`을 추가하면 과거 Launcher 219d4a1과의 송수신을 별도로 시험한다. 해당 커밋이 로컬에 없으면 임시 저장소로 가져온다.
+- 형제 저장소 `ked-launcher`의 작업본에서 TemplateCheck와 KedStart를 빌드한다. 다른 체크아웃은 `--launcher 경로`로 지정한다. `ge07.json`에 기준 커밋, 작업본 변경 여부와 검사기 SHA-256을 기록한다.
 - --ge07 --check는 소스, TCP 송수신과 검수 도구 빌드까지 실행한다. fixture-reports.json의 화면 완료와 장면은 시험 입력이다. 이 단계의 ge07.json에는 source-only를 기록한다.
-- 전체 실행은 누적 서술 `sf01_004`에서 방송실과 `shore`를 확인하고 대화창이 돌아온 `sf01_005`에서 슬롯을 만든다. PNG, 여백 104와 본문 36을 적용하고 손상된 PNG 거절·복구, 본문과 전체 복원, 슬롯 지문과 불러온 대사를 확인한다. 006에서 갈라져 013에 합류하는 두 경로를 017까지 검사한다. 별도 모래 시장 사본의 `bazaar.reports.json`에서는 마루 슬롯, 카메라, 신뢰도와 조건을 확인한다.
-- 검사를 모두 통과하면 ge07.json에 windows-capture-passed를 기록하고 templates 아래에 설치 ZIP과 ked-template.sha256을 둔다. inspection/qa에는 캡처와 세션 정보를 제거한 studioHome.reports.json이 있다. 저장 폴더와 원본 로그는 공유하지 않는다. 제작 도구 없는 Windows PC에서의 배포본 실행은 별도 검수한다.
+- 전체 실행은 누적 서술 `sf01_004`에서 방송실과 `shore`를 확인하고 대화창이 돌아온 `sf01_005`에서 슬롯을 만든다. PNG, 여백 104와 본문 36을 적용하고 손상된 PNG 거절·복구, 본문과 전체 복원, 슬롯 지문과 불러온 대사를 확인한다. 006에서 갈라져 013에 합류하는 두 경로를 017까지 검사한다.
+- 검사를 모두 통과하면 ge07.json에 windows-capture-passed를 기록하고 templates 아래에 설치 ZIP과 ked-template.sha256을 둔다. inspection/qa에는 캡처와 세션 정보를 제거한 Starter-studioHome.reports.json과 sample-project-studioHome.reports.json이 있다. 저장 폴더와 원본 로그는 공유하지 않는다. 제작 도구 없는 Windows PC에서의 배포본 실행은 별도 검수한다.
 
 ## 화면 폴더와 참조 규칙
 

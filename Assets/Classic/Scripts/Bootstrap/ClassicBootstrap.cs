@@ -49,11 +49,11 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
              "아래의 스토리 폴더 · 작가 자산 칸은 쓰지 않는다. 빌드한 플레이어와 같은 길로 읽는다.\n" +
              "상대 경로는 유니티 프로젝트의 뿌리(Assets의 부모)에서 잰다.\n" +
              "비우면 유니티 에셋을 읽는다(Assets/Dialogue).\n" +
-             "빌드한 플레이어는 이 칸을 보지 않는다 — 명령줄의 --project <폴더>, 없으면 실행 파일 곁의 sample-project. docs/PLAN_player.md §5.1")]
+             "빌드한 플레이어는 이 칸을 보지 않는다 — --project <절대 경로> --ked-launch <의도>가 필요하다.")]
     [SerializeField] private string projectFolder = "";
 
     [Tooltip("오류 · 예외를 화면에도 띄운다(F3으로 닫는다) — 빌드한 플레이어에는 콘솔이 없다. " +
-             "끄면 화면에는 띄우지 않는다. 프로젝트 폴더를 읽을 때의 기록 파일(<프로젝트>/player.log)은 이 칸과 상관없이 적는다.")]
+             "끄면 화면에는 띄우지 않는다. 프로젝트 폴더를 읽을 때의 기록 파일(<프로젝트>/.ked/player.log)은 이 칸과 상관없이 적는다.")]
     [SerializeField] private bool showProblemsOnScreen = true;
 
     [Header("스토리 — 폴더의 챕터를 카드로 (에디터의 재생 · Project Folder를 비웠을 때)")]
@@ -166,7 +166,6 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
         _notices = gameObject.AddComponent<PlayerNotices>();
         _notices.ShowOnScreen = showProblemsOnScreen;
 
-        // 직접 실행한 플레이어는 제 자리를 PC에 적는다 — 툴이 읽어 플레이어를 켠다(ClassicBootstrap.Project.cs).
 #if KED_PREVIEW_CHECK
         // 임시 빌드를 저작 도구의 기본 Player로 등록하지 않는다.
         PreparePreviewCheck();
@@ -181,10 +180,6 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
         }
 
         // 진행 데이터를 먼저 확인한다 — 없으면 아무것도 세우지 않는다.
-#if !KED_PREVIEW_CHECK
-        if (_launch == null && !File.Exists(Path.Combine(Application.dataPath, "..", "..", "ked-template.json")))
-            WritePlayerLocation();
-#endif
         if (!TryBootstrapProgressionData())
         {
             StopWithoutAssembly();
@@ -223,6 +218,11 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
             vnAdvanceInputPoller.enabled = false;
 
         enabled = false;
+        if (!Application.isEditor)
+        {
+            Debug.Log("KED_START_REJECTED");
+            Application.Quit(2);
+        }
     }
 
     private void OnDestroy()
@@ -234,6 +234,11 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
         _library?.Flush(true);
         _library?.ReleaseSlotArt();
         _saveWriter?.Dispose();
+        if (_previewRoot != null && Directory.Exists(_previewRoot))
+        {
+            try { Directory.Delete(_previewRoot, true); }
+            catch (Exception e) { Debug.LogWarning(e.Message); }
+        }
         _presentation?.Dispose();
 
         // 프로젝트 폴더의 잠금을 놓는다 — 이 뒤로 툴은 꺼진 것으로 본다(ClassicBootstrap.Project.cs).
@@ -330,7 +335,7 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
         }
 
         // 스토리 폴더의 챕터들로 시나리오를 세운다. 세울 것이 없으면 아무것도 세우지 않는다.
-        _scenarioDef = ProgressionContentLoader.LoadChapters(CollectStoryChapters(), "story", "스토리");
+        _scenarioDef = LoadScenario(CollectStoryChapters());
 
         if (_scenarioDef == null)
         {
@@ -458,7 +463,6 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
 
         // 툴의 시간표는 글자 사이 무작위 편차를 넣지 않는다. 일반 회차의 Inspector 값은 유지한다.
         ellipsisBreathTypewriter.SuppressJitter = () => _progressionLauncher.IsLinePreview;
-        _linePresentationFlow.BeginPreviewTrace = BeginPreviewTrace;
         _progressionLauncher.PreviewTimeChanged += OnPreviewTimeChanged;
         _progressionLauncher.PossibleVisits = (chapter, episode, line) =>
             _scenarioDef.TryGetChapter(chapter, out var definition) && definition.TryGetNode(episode, out var node)
@@ -520,7 +524,7 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
                 if (File.Exists(info))
                 {
                     var name = (string)Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(info))["name"];
-                    if (!string.IsNullOrWhiteSpace(name) && name != "견본 작품" && name != "모래 시장 · 시작 작품")
+                    if (!string.IsNullOrWhiteSpace(name))
                         title = name;
                 }
             }
@@ -582,24 +586,23 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
         if (_kedUI == null)
             return;
 
-        // 명령줄의 --line · --story가 있으면 타이틀에 머물지 않고 그리로 간다(ClassicBootstrap.Request.cs).
-        if (_launch == null) StartLivePreview();
-        if (ReadsProjectFolder && _projectLock != null)
-            _studio = StudioConnection.Open(Path.GetDirectoryName(_gameFolder), _launch);
-        if (_launch != null)
+        _studio = StudioConnection.Open(_launch);
+        if (_studio != null) StartCoroutine(ObserveRenderedDialogue());
+        if (_projectLock != null)
         {
-            if (!_launch.AcceptStart(Environment.GetCommandLineArgs()) || (!_launch.Distribution && _studio == null))
+            _linePresentationFlow.TimePreviewApplied += AppliedSeek;
+            StartLivePreview();
+        }
+        PlayerStartupLog.Watch(_runtime, titleReady: false);
+        if (_launch?.Home == false)
+        {
+            if (!FollowLaunch())
             {
                 RejectLaunch();
-                Debug.Log("KED_START_REJECTED");
-                enabled = false;
-                if (!Application.isEditor) Application.Quit(2);
-                return;
+                StopWithoutAssembly();
             }
-            _linePresentationFlow.TimePreviewApplied += AppliedSeek;
+            return;
         }
-        if (_studio?.Display.IsPackage == true) StartCoroutine(ObserveRenderedDialogue());
-        PlayerStartupLog.Watch(_runtime, titleReady: false);
         _kedUI.Flow.GoToTitle();
 #if KED_CLASSIC_QA
         StartCoroutine(_kedUI.Flow.CaptureClassic(Environment.GetEnvironmentVariable("KED_CAPTURE_ROOT")));
@@ -607,7 +610,6 @@ public partial class ClassicBootstrap : MonoBehaviour, IRigPrefabSource, IDepthR
 #else
         if (Environment.GetEnvironmentVariable("KED_VERIFY_LAUNCH") == "1")
             StartCoroutine(ReportTitleReady());
-        if (_launch?.Home != true) FollowStartRequest();
 #endif
     }
 

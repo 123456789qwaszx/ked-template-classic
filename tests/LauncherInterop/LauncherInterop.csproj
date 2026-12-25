@@ -11,7 +11,10 @@
     <ProjectReference Include="$(Launcher)/src/Kl.Core/Kl.Core.csproj" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <Compile Include="$(Presentation)/Playback/Studio/StudioDisplay.cs" />
+    <Compile Include="$(Presentation)/Core/**/*.cs" />
+    <Compile Include="$(Presentation)/Playback/Studio/ScriptIndex.cs" />
     <Compile Include="$(Presentation)/Playback/Studio/StudioConnection.cs" />
+    <None Include="../../sample-project/game/script/*" Link="game/script/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="$(Presentation)/Playback/Studio/LivePreviewServer.cs" />
     <Compile Include="$(Presentation)/Playback/Studio/TemplateLaunch.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/PlayerRequestFile.cs" />

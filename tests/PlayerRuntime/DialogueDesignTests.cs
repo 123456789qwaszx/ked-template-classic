@@ -70,7 +70,7 @@ public class DialogueDesignTests
     public void ReportReevaluatesVisibilityUnlockAndYarnWithWorkingStats()
     {
         var scripts = new ScriptCatalog();
-        string file = Path.Combine(TestContext.CurrentContext.TestDirectory, "game", "story", "dune_bazaar",
+        string file = Path.Combine(TestContext.CurrentContext.TestDirectory, "game", "script",
             "dune_bazaar_01_camp_2.yarn");
         scripts.Book.Add(EpisodeScriptReader.Read(File.ReadAllText(file), "camp.yarn"));
         var opt = EpisodeOption.Choice("go", "b",
@@ -95,8 +95,8 @@ public class DialogueDesignTests
     {
         var scene = JObject.Parse(File.ReadAllText(Fixture("scene.json")));
         var design = DialogueDesign.Read(Fixture("all"));
-        var display = new StudioDisplay("s", "p", Guid.NewGuid().ToString("N"), 123);
-        display.Observe(new object(), "story", "line:x", false, true);
+        var display = new StudioDisplay("s", "p", Guid.NewGuid().ToString("N"), 123, true);
+        display.Observe(new object(), "line:x", "play", true);
         var revision = display.Revision;
         display.Report(scene, design.Feedback(false));
         var first = (JObject)display.Snapshot();

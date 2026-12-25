@@ -14,7 +14,7 @@ public partial class ClassicBootstrap
 
         try
         {
-            _liveServer = new LivePreviewServer(Path.GetDirectoryName(_gameFolder));
+            _liveServer = LivePreviewServer.Open(_launch);
             _livePreview = new LivePreviewPump(_liveServer, SeekLivePreview, ExitLivePreview);
 #if KED_PREVIEW_CHECK
             _linePresentationFlow.TimePreviewApplied += CaptureAppliedPreview;
@@ -62,7 +62,7 @@ public partial class ClassicBootstrap
 #endif
         if (refresh)
         {
-            ReloadProjectContent(out _, out _);
+            if (!ReloadProjectContent(out _, out _)) return false;
             _linePresentationFlow.InvalidateTimePreview();
         }
 

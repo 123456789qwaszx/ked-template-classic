@@ -6,107 +6,23 @@ using Ked.Progression;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
-// 요청 — 바깥(툴 · 런처)이 플레이어에게 "이 줄로 가라"고 말하는 길(docs/PLAN_player.md §5.1 · §5.3).
-//
-//   켤 때      명령줄의 --line <줄 ID> · --story <이야기>            → FollowStartRequest(Start에서 한 번)
-//              명령줄의 --preview-line <줄 ID> [--trace-line]    줄 미리 보기. --trace-line이면 실행 시각도 남긴다.
-//              명령줄의 --stand <인물[:옷[:표정]]> [--background <배경>] [--beside <인물[:옷[:표정]]>]
-//   켜진 뒤    요청 파일 <프로젝트>/player-request.json              → TryFollowRequestFile(살피기가 0.5초마다)
-//                { "line": "line:g020_evl1" }   그 줄로 간다
-//                { "previewLine": "line:g020_evl1" }   저장을 바꾸지 않고 앞 앵커부터 미리 본다
-//                { "story": "leafia" }          그 이야기(game/story/<이야기>)의 첫 챕터를 처음부터 튼다 — line이 없을 때만 본다
-//                { "stand": { "character": "maru", "outfit": "a", "expression": "01",
-//                             "background": "dune_day", "beside": { "character": "dain" } } }
-//                                               세워 보기 — 있으면 line · story를 보지 않는다(아래 "세워 보기")
-//
-//   명령줄과 요청 파일은 같은 뜻이고 같은 함수(FollowRequest · FollowStand)로 들어간다. 요청 파일의 꼴은 PlayerRequestFile이 읽는다.
-//   요청 파일은 읽기만 한다 — 지우거나 고치지 않는다. 툴은 같은 줄을 다시 보려면 파일을 다시 쓰면 된다(고친 시각을 본다).
-//   켤 때 이미 있던 요청 파일은 따르지 않는다 — 어제의 요청으로 시작하지 않는다.
-//   결과(갔다 · 그런 줄이 없다)는 로그로 낸다 — 기록 파일(player.log)에 남고, 못 간 것은 화면의 알림에도 뜬다.
-//
-//   같은 줄의 시각만 바뀌면 정지 화면에서 그 줄을 다시 그린다. 그 밖에는 그 줄이 든 장면을 열고, 장면 루트부터 빠르게 쌓아 그 줄에 선다 — 불러오기 · 되감기와 같은 길이다
-//   (LineLocator가 자리를 찾고 → KedUIFlow.GoTo → ProgressionLauncher.StartAtAsync).
-//   line은 새 회차로 열어 이어하기 저장을 덮는다. previewLine은 저장하지 않는다. 둘 다 챕터의 초기 스탯으로 시작한다.
-//
-//   그 줄이 조건이 붙은 에피소드(분기 카드) 안이면, 닿는 데 필요한 조건만 맞은 것으로 치고 연다
-//   (LinePlace.ConditionedEpisodes → EpisodeScriptRunner.OpenConditions). 스탯은 지어내지 않는다 — 초기값 그대로다.
-//   그래서 그 줄에는 언제나 서지만, 그 뒤의 다른 조건 · 선택지의 잠김은 초기값의 스탯으로 판정된다.
 public partial class ClassicBootstrap
 {
     private const string RequestTag = "[요청]";
 
-    private const string LineArgument = "--line";
-    private const string PreviewLineArgument = "--preview-line";
-    private const string TraceLineArgument = "--trace-line";
-    private string _tracedPreviewLineId;
-    private const string StoryArgument = "--story";
-    private const string StandArgument = "--stand";
-    private const string BackgroundArgument = "--background";
-    private const string BesideArgument = "--beside";
     private const string RequestFileName = "player-request.json";
+    private string RequestFilePath() => Path.Combine(_launch.StudioFolder, RequestFileName);
 
-    // 요청 파일의 자리 — 프로젝트 폴더 바로 아래(기록 파일 곁). game/ 안이 아니다 — 그곳은 Git에 올리는 자리다.
-    private string RequestFilePath() => Path.Combine(Path.GetDirectoryName(_gameFolder), RequestFileName);
-
-    // 명령줄의 재생 요청. 타이틀을 띄운 바로 뒤에 한 번 본다 — 있으면 그리로 간다.
-    private void FollowStartRequest()
+    private bool FollowLaunch()
     {
-        // 값이 없는 --preview-line도 먼저 잡는다. 다른 옵션을 따라 새 회차를 시작하면 안 된다.
-        string[] args = Environment.GetCommandLineArgs();
-        int index = Array.IndexOf(args, PreviewLineArgument);
-        bool trace = Array.IndexOf(args, TraceLineArgument) >= 0;
-        if (!PlayerRequestFile.TryReadTimeArgument(args, out long? atUs)
-            || (atUs.HasValue && (index < 0 || trace)))
+        _seekDisplay = null;
+        if (_launch.Intent == "previewStart")
         {
-            Debug.LogError($"{RequestTag} --at-us는 --preview-line과 함께 0 이상의 정수로 지정한다. --trace-line과 함께 쓸 수 없다.");
-            return;
+            _kedUI.Flow.Preview(_scenarioDef.StartChapter, false);
+            return true;
         }
-        if (trace && index < 0)
-        {
-            Debug.LogError($"{RequestTag} {TraceLineArgument}는 {PreviewLineArgument}와 함께 지정한다.");
-            return;
-        }
-        if (index >= 0)
-        {
-            string preview = index + 1 < args.Length ? args[index + 1].Trim() : "";
-            if (preview.Length == 0 || preview.StartsWith("--", StringComparison.Ordinal)
-                || Array.LastIndexOf(args, PreviewLineArgument) != index
-                || Array.Exists(args, arg => arg == LineArgument || arg == StoryArgument || arg == StandArgument
-                    || arg == BackgroundArgument || arg == BesideArgument))
-                Debug.LogError($"{RequestTag} {PreviewLineArgument}는 줄 ID 하나를 지정하고 다른 재생 요청과 함께 쓰지 않는다.");
-            else if (!GoToLine(preview, "명령줄", previewLine: true, trace: trace, atUs: atUs))
-                _studio?.Display.Reject();
-            return;
-        }
-
-        string line = ReadCommandLineArgument(LineArgument);
-        string story = ReadCommandLineArgument(StoryArgument);
-
-        if (StandRequest.TryParseArguments(
-                ReadCommandLineArgument(StandArgument),
-                ReadCommandLineArgument(BackgroundArgument),
-                ReadCommandLineArgument(BesideArgument),
-                out StandRequest stand,
-                out string problem))
-        {
-            if (!string.IsNullOrEmpty(line) || !string.IsNullOrEmpty(story))
-                Debug.LogWarning($"{RequestTag} 명령줄 — {StandArgument}가 있어 {LineArgument} · {StoryArgument}는 보지 않는다.");
-
-            if (!FollowStand(stand, "명령줄")) _studio?.Display.Reject();
-            return;
-        }
-
-        if (problem != null)
-        {
-            _studio?.Display.Reject();
-            Debug.LogError($"{RequestTag} 세워 보기 — 명령줄: {problem}");
-            return;
-        }
-
-        if (string.IsNullOrEmpty(line) && string.IsNullOrEmpty(story))
-            return;
-
-        if (!FollowRequest(line, story, "명령줄")) _studio?.Display.Reject();
+        if (_launch.Intent == "stand") return FollowStand(_launch.Stand, _launch.Intent);
+        return GoToLine(_launch.PreviewLine, _launch.Intent, previewLine: true, atUs: _launch.AtUs);
     }
 
     // 켤 때 이미 있는 요청 파일은 본 것으로 친다 — 그 뒤에 새로 쓰인 것만 따른다.
@@ -117,19 +33,13 @@ public partial class ClassicBootstrap
         if (File.Exists(path))
         {
             _gameFileWriteTimes[path] = File.GetLastWriteTimeUtc(path);
-            if (_launch == null) return;
-            try
-            {
-                if (PlayerRequestFile.TryRead(File.ReadAllText(path), out var old, out _))
-                    _launch.First(old.StudioRequest);
-            }
-            catch (IOException e) { Debug.LogWarning(e.Message); }
         }
     }
 
     // 요청 파일이 새로 쓰였으면 따른다. 그리로 가기 시작했으면 true.
     private bool TryFollowRequestFile()
     {
+        if (_studio == null || _studio.Closed) return false;
         string path = RequestFilePath();
 
         // 전환 중에는 파일 시각을 소비하지 않는다. 다음 살피기에서 가장 최근 요청을 읽는다.
@@ -152,98 +62,34 @@ public partial class ClassicBootstrap
 
         if (!PlayerRequestFile.TryRead(text, out PlayerRequestFile request, out string problem))
         {
-            if (_launch != null && _studio != null)
-            {
-                try
-                {
-                    var id = (string)JObject.Parse(text)["studioRequest"];
-                    if (_launch.First(id))
-                    {
-                        _studio.Display.Begin(id);
-                        _studio.Display.Reject();
-                    }
-                }
-                catch (Newtonsoft.Json.JsonException) { }
-            }
-            Debug.LogError($"{RequestTag} {RequestFileName}을 읽지 못했다 — {problem}");
+            try { RejectRequest(JObject.Parse(text)["studioRequest"]?.ToString()); }
+            catch (Newtonsoft.Json.JsonException) { }
+            catch (ArgumentException) { }
+            Debug.LogError($"{RequestTag} {problem}");
             return false;
         }
-
-        // 독립 도구의 요청은 Studio가 보낸 요청의 결과가 될 수 없다.
-        if (_launch != null)
+        if (!_launch.Accept(request))
         {
-            if (_studio == null || _studio.Closed || !_launch.First(request.StudioRequest)) return false;
-            _studio.Display.Begin(request.StudioRequest);
-            _seekDisplay = null;
-            if (!_launch.Accept(request))
-            {
-                RejectLaunch();
-                return false;
-            }
+            RejectRequest(request.StudioRequest);
+            Debug.LogWarning($"{RequestTag} 거부된 요청입니다.");
+            return false;
         }
-        else
-        {
-            if (request.KedLaunch != null) return false;
-            _studio?.Display.Begin(request.StudioRequest);
-        }
-        _liveServer?.Disconnect();
-        _livePreview?.Release();
-        bool accepted = request.PreviewLine != null
-            ? GoToLine(request.PreviewLine, RequestFileName, previewLine: true, trace: request.Trace, atUs: request.AtUs)
-            : request.Stand != null
-                ? FollowStand(request.Stand, RequestFileName)
-                : FollowRequest(request.Line, request.Story, RequestFileName);
-        if (!accepted) _studio?.Display.Reject();
-        return accepted;
-    }
-
-    // 요청 하나를 따른다 — 줄이 있으면 그 줄로, 없고 이야기가 있으면 그 이야기의 첫 챕터로. 가기 시작했으면 true.
-    // from은 요청이 온 곳(명령줄 · 요청 파일) — 알릴 때 쓴다.
-    private bool FollowRequest(string line, string story, string from)
-    {
-        if (!string.IsNullOrWhiteSpace(line))
-            return GoToLine(line.Trim(), from);
-
-        if (!string.IsNullOrWhiteSpace(story))
-            return GoToStory(story.Trim(), from);
-
-        Debug.LogError($"{RequestTag} {from} — line도 story도 비어 있다.");
+        _studio.Display.Begin(request.StudioRequest);
+        if (FollowLaunch()) return true;
+        RejectLaunch();
         return false;
     }
 
-    private LinePlaybackTrace BeginPreviewTrace(string lineId)
+    private void RejectRequest(string id)
     {
-        if (_tracedPreviewLineId == null || lineId != _tracedPreviewLineId || !ReadsProjectFolder
-            || !_progressionLauncher.IsLinePreview || !_rollbackHistory.GetCurrentPoint(out RollbackPoint point)
-            || point.lineId != lineId)
-            return null;
-
-        return new LinePlaybackTrace(_presentation.Clock, lineId, point.occurrence, WritePreviewTrace);
+        if (!Guid.TryParseExact(id, "N", out var value) || value == Guid.Empty || value.ToString("N") != id) return;
+        _studio.Display.Begin(id);
+        _studio.Display.Reject();
     }
 
-    private void WritePreviewTrace(LinePlaybackTrace.Report report)
+    private bool GoToLine(string lineId, string from, bool previewLine = false, long? atUs = null)
     {
-        try
-        {
-            PlayerTraceFile.Write(Path.GetDirectoryName(_gameFolder), report);
-            long readyUs = report.events[report.events.Count - 1].atUs;
-            Debug.Log($"{RequestTag} '{report.lineId}'의 줄 준비까지 {readyUs / 1000000d:F3}초. " +
-                $"실행 기록 {PlayerTraceFile.Name} ({report.traceId})");
-        }
-        catch (Exception error)
-        {
-            // 진단 파일을 쓸 수 없어도 줄 표시와 다음 입력은 계속 처리한다.
-            Debug.LogWarning($"{RequestTag} {PlayerTraceFile.Name}을 쓰지 못했다. ({error.Message})");
-        }
-    }
-
-    private bool GoToLine(string lineId, string from, bool previewLine = false, bool trace = false, long? atUs = null)
-    {
-        // 줄 ID는 .yarn의 #line: 값 그대로다("line:"까지). "line:"을 빼고 준 것도 받는다.
-        if (!_scripts.TryFindLine(lineId, out _) && _scripts.TryFindLine("line:" + lineId, out _))
-            lineId = "line:" + lineId;
-
-        if (previewLine && !trace && atUs is long us &&
+        if (previewLine && atUs is long us &&
             _kedUI.Flow.TrySeekPreview(lineId, us, _linePresentationFlow.TrySeekPreview))
         {
 #if KED_PREVIEW_CHECK
@@ -281,49 +127,10 @@ public partial class ClassicBootstrap
             $"{RequestTag} {from} — 줄 '{lineId}'로 간다 {(previewLine ? "[미리 보기]" : "[새 회차]")} " +
             $"(챕터 {place.Chapter.ChapterId} · 장면의 루트 {place.SceneRootEpisodeId} · 간선 {place.Path.Count}개).");
 
-        _tracedPreviewLineId = previewLine && trace ? lineId : null;
         _kedUI.Flow.GoTo(place.Chapter, place.SceneRootEpisodeId, place.Path, lineId, openEpisodes, previewLine, atUs);
         return true;
     }
 
-    private bool GoToStory(string story, string from)
-    {
-        if (!ReadsProjectFolder)
-        {
-            Debug.LogError($"{RequestTag} {from} — 이야기('{story}')는 프로젝트 폴더를 읽을 때만 고를 수 있다.");
-            return false;
-        }
-
-        ChapterDefinition chapter = FirstChapterOfStory(story);
-
-        if (chapter == null)
-        {
-            Debug.LogError(
-                $"{RequestTag} {from} — 이야기 '{story}'의 챕터가 없다. " +
-                $"{GameFolderName}/{StoryFolderName}/{story}/ 에 *{ProgressionFileSuffix}이 있어야 한다.");
-            return false;
-        }
-
-        Debug.Log($"{RequestTag} {from} — 이야기 '{story}'의 첫 챕터 {chapter.ChapterId}를 처음부터 튼다.");
-
-        _kedUI.Flow.GoTo(chapter, chapter.StartEpisodeId, path: null, lineId: null);
-        return true;
-    }
-
-    // 그 이야기 폴더의 챕터 가운데 카드 순서(ChapterId 순)로 첫째. 없으면 null.
-    private ChapterDefinition FirstChapterOfStory(string story)
-    {
-        foreach (ChapterDefinition chapter in _scenarioDef.Chapters)
-        {
-            if (_storyOfChapterId.TryGetValue(chapter.ChapterId, out string owner) &&
-                string.Equals(owner, story, StringComparison.OrdinalIgnoreCase))
-            {
-                return chapter;
-            }
-        }
-
-        return null;
-    }
 }
 
 // ── 세워 보기 ────────────────────────────────────────────────────────
@@ -331,7 +138,7 @@ public partial class ClassicBootstrap
 //
 //   ① 이름을 프로젝트의 그림과 맞춘다(StandRequest.TryResolve — 대본과 같은 규칙). 못 맞추면 알리고 무대를 그대로 둔다.
 //   ② 장면 하나짜리 짧은 대본을 짓는다(StandScript — bg_spawn · slot · cast · place) — 대본 목록에 한 파일로 싣는다.
-//   ③ 그 대본을 부르는 챕터 하나를 지어 저장하지 않는 미리 보기 회차로 튼다(KedUIFlow.Stand → ProgressionLauncher.StartPreviewAsync).
+//   ③ 그 대본을 부르는 챕터 하나를 지어 저장하지 않는 미리 보기 회차로 튼다(KedUIFlow.Preview → ProgressionLauncher.StartPreviewAsync).
 //      이어하기 저장 · 슬롯을 덮지 않는다 — 세워 보기는 회차가 아니다.
 //
 //   세워 둔 동안에도 살피기(WatchProjectFolder)는 돈다 — 인물 파일 · 그림이 바뀌면 지금 줄을 다시 트는 것으로 다시 선다.
@@ -376,7 +183,7 @@ public partial class ClassicBootstrap
 
         Debug.Log($"{RequestTag} {from} — 세워 본다: {resolved.Describe()}. 저장하지 않는다.");
 
-        _kedUI.Flow.Stand(chapter);
+        _kedUI.Flow.Preview(chapter, true);
         return true;
     }
 

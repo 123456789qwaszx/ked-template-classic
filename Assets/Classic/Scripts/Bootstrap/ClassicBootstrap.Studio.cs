@@ -39,13 +39,11 @@ public partial class ClassicBootstrap
     {
         double now = UnityEngine.Time.realtimeSinceStartupAsDouble;
         if (now < _nextReading) return;
-        _nextReading = now + (_studio.Display.IsPackage ? 0.18 : 0.08);
+        _nextReading = now + 0.18;
         var launcher = _progressionLauncher;
-        var ctx = _studio.Display.IsPackage ? _linePresentationFlow.StudioLine : _linePresentationFlow.DisplayedLine;
-        string story = null;
+        var ctx = _linePresentationFlow.StudioLine;
         if (!launcher.IsRunning || launcher.IsTransitioning || launcher.IsStandPreview ||
             launcher.PreviewTimeUs.HasValue || launcher.CurrentChapter == null ||
-            !_storyOfChapterId.TryGetValue(launcher.CurrentChapter.ChapterId, out story) ||
             ctx == null || !ctx.Run.IsValid || ctx.IsAbandoned?.Invoke() == true || !ctx.Line.HasAuthoredId)
             ctx = null;
 
@@ -58,18 +56,16 @@ public partial class ClassicBootstrap
         else if (_launch?.Intent == "stand" && launcher.IsStandPreview && _linePresentationFlow.StandReady)
             _studio.Display.Surface("stand");
         else if (_launch?.Intent == "seek" && _seekDisplay != null && launcher.PreviewTimeUs.HasValue)
-            _studio.Display.Observe(_seekDisplay, _launch.Story, _seekDisplay, true, false);
-        else _studio.Display.Observe(ctx, story, ctx?.Line.Id, launcher.IsLinePreview, editable);
-        if (_studio.Display.IsPackage)
-        {
-            var scene = _studio.Display.HasLine
-                ? _observedScene.Capture(_presentation.Stage, _observedStages, audioSystem.Bgm,
-                    _progressionLauncher.CurrentChapter,
-                    _progressionDriver.CurrentState, _scripts)
-                : null;
-            _studio.Display.Report(scene, _kedUI.Flow.DialogueReport(!_studio.Display.HasLine ? null :
-                launcher.PreviewTimeUs.HasValue ? (object)_seekDisplay : ctx));
-        }
+            _studio.Display.Observe(_seekDisplay, _seekDisplay, "seek", false);
+        else _studio.Display.Observe(ctx, ctx?.Line.Id,
+            launcher.IsLinePreview ? "previewLine" : launcher.IsPreview ? "previewStart" : "play", editable);
+        var scene = _studio.Display.HasLine
+            ? _observedScene.Capture(_presentation.Stage, _observedStages, audioSystem.Bgm,
+                _progressionLauncher.CurrentChapter,
+                _progressionDriver.CurrentState, _scripts)
+            : null;
+        _studio.Display.Report(scene, _kedUI.Flow.DialogueReport(!_studio.Display.HasLine ? null :
+            launcher.PreviewTimeUs.HasValue ? (object)_seekDisplay : ctx));
         _studio.Tick(body =>
         {
             if (!editable || !ReferenceEquals(ctx, _linePresentationFlow.DisplayedLine) || !ctx.Run.IsValid)

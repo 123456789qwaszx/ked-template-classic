@@ -9,7 +9,7 @@ namespace Ked.Samples.UI
     // 챕터는 서로 독립이다(스탯은 그 챕터의 초기값부터, 잠김 · 클리어 표시 없음).
     public sealed partial class KedUIFlow
     {
-        // 호스트가 넘긴 시나리오. 카드 순서 = Chapters 순서(호스트가 ChapterId로 줄 세웠다).
+        // 호스트가 넘긴 시나리오. 카드 순서 = Chapters 순서(game/script/index.json).
         private ScenarioDefinition _story;
 
         private void OpenStory()
@@ -46,7 +46,11 @@ namespace Ked.Samples.UI
             if (_launcher == null || _story == null || index < 0 || index >= _story.Chapters.Count)
                 return;
 
-            string chapter = _story.Chapters[index].ChapterId;
+            BeginChapter(_story.Chapters[index].ChapterId);
+        }
+
+        private void BeginChapter(string chapter)
+        {
             void Begin()
             {
                 StopFastForward();

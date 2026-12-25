@@ -5,50 +5,14 @@ using System.Text;
 using Ked.Progression;
 using UnityEngine;
 
-// 프로젝트 폴더를 읽는 길 — 대본 · 진행 · 모션 · 이모지를 유니티 에셋이 아니라 디스크의 폴더에서 읽는다
-// (docs/PLAN_player.md §4 · §5 · §7의 P1).
-//
-//   폴더는 시작할 때 한 번 정한다(TryResolveProjectFolder — Awake의 첫 일):
-//     빌드한 플레이어   명령줄의 --project <폴더>. 없으면 실행 파일 곁의 견본(sample-project) — 그것도 없으면 알리고 서지 않는다.
-//                      유니티 에셋의 이야기는 읽지 않는다(구워 둔 것이 없다).
-//     에디터의 재생     명령줄이 없으니 씬의 칸(Project Folder). 비면 유니티 에셋을 읽는다(Assets/Dialogue) —
-//                      그때는 이 파일의 읽는 함수를 아무도 부르지 않는다.
-//   폴더를 읽는 동안 그 폴더의 잠금 파일(player.lock)을 쥔다 — 프로젝트마다 하나이고, 툴이 켜져 있음을 안다(TryHoldProjectLock).
-//   독립 실행한 플레이어는 제 실행 파일의 자리를 PC의 한 곳에 적는다 — 툴이 그것을 읽어 플레이어를 켠다(WritePlayerLocation).
-//   에디터의 재생과 빌드한 플레이어가 이 길 하나를 함께 쓴다 — 그래서 이 파일에는 에디터 전용 코드(UnityEditor)가 없다.
-//
-//   읽는 자리는 <프로젝트>/game 이다. 하위 폴더까지, 자리 순으로 읽는다:
-//     *.progression.json   챕터(진행 JSON)                              → CollectStoryChapters
-//     *.yarn               대본 — 파일 하나 = 장면 하나                  → CollectDialogueScripts
-//     motions.json         어휘 몸짓(game 바로 아래의 것 하나)            → TryLoadMotions
-//     *.motions.json       더 읽을 모션(이야기마다의 샷 모션) — 모두 더한다
-//     emojis.json          이모지(game 바로 아래의 것 하나)               → TryLoadEmojis
-//   그림은 <프로젝트>/assets 에서 읽는다 — 켤 때 자리를 알려 주고(ProjectPictures.UseFolder) 이름만 훑는다.
-//     그림 하나하나는 처음 쓰일 때 읽는다(ProjectPictures — 배경 · 이모지 · 컷인 판 · 팝업 · 초상).
-//   소리는 <프로젝트>/assets/audio 에서 읽는다(WAV — ProjectSounds). 그림과 같이 이름만 훑고 처음 쓰일 때 읽는다.
-//   인물의 설정은 assets/portraits/<인물>/character.json 이다(배율 · 자리 · 이모지의 자리 — ProjectCharacters).
-//     켤 때 읽어 표 둘을 채운다(아래 "인물의 설정" 구역).
-//
-//   읽은 글이 가는 곳은 지금의 길과 같다 — ProgressionContentLoader · ScriptCatalog · MotionLibrary · EmojiLibrary.
-//   오른쪽의 함수 넷이 맨 위에서 ReadsProjectFolder를 보고 이 파일로 갈린다.
-//
-//   다시 읽기(아래 "다시 읽기" 구역): 0.5초마다 game/을 다시 훑는다(WatchProjectFolder).
-//     바뀐 모션 · 이모지 · 대본은 다시 읽어 넘기고 지금 줄을 다시 튼다. 새로 생긴 파일 · 없어진 파일도 본다.
-//     진행 JSON이 바뀌면 진행을 다시 싣고 보던 줄로 돌아간다. 툴의 요청 파일도 같은 박자에 본다(ClassicBootstrap.Request.cs).
-//     assets/의 그림 · 소리도 같은 박자에 본다 — 바뀐 것은 그것 하나만 다시 읽고 지금 줄을 다시 튼다(ProjectPictures · ProjectSounds.Rescan).
-//   살피기의 박자와 지금 줄 다시 틀기는 지금의 길과 함께 쓴다(WatchAuthorAssets — ClassicBootstrap.Presentation.cs).
 public partial class ClassicBootstrap
 {
     private const string ProjectTag = "[프로젝트]";
 
-    private const string ProjectArgument = "--project";
-
-    // 빌드한 플레이어가 --project 없이 켜졌을 때 트는 견본 — 실행 파일 곁의 폴더(릴리스의 묶음에 함께 든다 — docs/PLAN_player.md §5.4).
-    private const string BundledSampleFolderName = "sample-project";
-    private const string GameFolderName = "game";
     private const string LockFileName = "player.lock";
+    private ScriptIndex _index;
+    private string _previewRoot;
 
-    private const string StoryFolderName = "story";
     private const string ScriptFileSuffix = ".yarn";
     private const string MoreMotionsFileSuffix = ".motions.json";
 
@@ -60,159 +24,47 @@ public partial class ClassicBootstrap
     // 쥐고 있는 잠금 파일. 프로젝트 폴더를 읽는 동안 열어 둔다 — null이면 쥐지 않았다.
     private FileStream _projectLock;
 
-    #region 자리 적기
-
-    /// <summary>
-    /// 빌드한 플레이어가 제 실행 파일의 자리를 PC의 한 곳에 적는다(docs/PLAN_player.md §5.5) — 직접 켤 때 --project가 없어도.
-    /// 툴은 그 파일을 읽어 플레이어를 켠다. 툴마다 PC마다 "플레이어가 어디인가"를 따로 적지 않는다.
-    ///
-    ///   자리    %LOCALAPPDATA%\Ked\programs\player.txt
-    ///   내용    실행 파일의 절대 경로 한 줄(UTF-8, BOM 없음)
-    ///
-    /// 프로그램마다 파일이 하나다(Story Tools의 명령줄은 st.txt) — 제 파일만 덮어쓰니 남의 것을 건드릴 일이 없다.
-    /// 에디터의 재생은 적지 않는다. 적지 못해도 플레이어는 돈다(경고만 남긴다).
-    /// </summary>
-    private static void WritePlayerLocation()
-    {
-        if (Application.isEditor)
-            return;
-
-        try
-        {
-            PlayerRegistration.Write(Application.dataPath, Application.companyName,
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
-        }
-        catch (Exception error)
-        {
-            Debug.LogWarning($"{ProjectTag} 플레이어의 자리를 적지 못했다 — 툴이 플레이어를 찾지 못할 수 있다. ({error.Message})");
-        }
-    }
-
-    #endregion
-
-    #region 폴더 정하기
-
-    /// <summary>
-    /// 프로젝트 폴더를 정한다(docs/PLAN_player.md §5.1). 명령줄의 --project가 먼저다 — 켜는 쪽(런처 · 툴)이 그때 고른 것이다.
-    ///
-    ///   빌드한 플레이어   --project가 없으면 실행 파일 곁의 견본(sample-project)을 튼다. 견본도 없으면 false —
-    ///                    "프로젝트를 주지 않았다"고 알린다. 씬의 칸은 보지 않는다(짓는 사람이 칸을 비웠는지에 기대지 않는다).
-    ///   에디터의 재생     씬의 칸(Project Folder). 비면 true — 유니티 에셋을 읽는다(Assets/Dialogue).
-    ///
-    /// 폴더를 받았는데 읽을 수 없으면 false — 견본으로 넘어가지 않는다(자기 것을 보고 있다고 믿게 하지 않는다).
-    /// </summary>
     private bool TryResolveProjectFolder()
     {
-        string given = ReadCommandLineArgument(ProjectArgument);
-        string[] args = Environment.GetCommandLineArgs();
-        if (string.IsNullOrEmpty(given) && TemplateLaunch.HasBindingArgs(args))
+        try
         {
-            Debug.LogError("[KED] 절대 작품 경로가 필요합니다.");
-            return false;
-        }
-
-        if (string.IsNullOrEmpty(given))
-        {
+            string project;
             if (Application.isEditor)
             {
-                given = (projectFolder ?? "").Trim();
-
-                if (given.Length == 0)
-                    return true;
+                if (string.IsNullOrWhiteSpace(projectFolder)) return true;
+                project = Path.GetFullPath(Path.Combine(Application.dataPath, "..", projectFolder));
+                _index = ScriptIndex.Load(project, false);
             }
             else
             {
-                // 상대 경로의 규칙 그대로다 — 실행 파일이 있는 폴더에서 잰다(ToAbsolutePath).
-                given = BundledSampleFolderName;
-
-                string player = Path.GetDirectoryName(Application.dataPath);
-                if (File.Exists(Path.Combine(player, "..", "ked-template.json")))
+                _launch = TemplateLaunch.Resolve(TemplateLaunch.ApplicationArguments(Environment.GetCommandLineArgs()),
+                    "ked-template-classic", Application.version, new[] {
+                        "studioHome", "distributionHome", "display", "previewStart",
+                        "previewLine", "seek", "stand", "replaceText"
+                    });
+                project = _launch.Root;
+                _index = _launch.Script;
+                if (!_launch.Distribution)
                 {
-                    try
-                    {
-                        given = TemplateLaunch.SampleCopy(player, Application.persistentDataPath,
-                            "ked-template-classic", Application.version);
-                    }
-                    catch (Exception error)
-                    {
-                        Debug.LogError($"[KED] 견본을 복사할 수 없습니다. {error.Message}");
-                        return false;
-                    }
-                }
-                if (!Directory.Exists(Path.Combine(ToAbsolutePath(given), GameFolderName)))
-                {
-                    Debug.LogError(
-                        $"{ProjectTag} 프로젝트를 주지 않았다 — 세우지 않는다. " +
-                        $"런처나 툴의 「재생」으로 켜거나, 명령줄에서 KedPlayer.exe {ProjectArgument} <프로젝트 폴더>로 켠다. " +
-                        $"(실행 파일 곁에 견본 '{BundledSampleFolderName}'도 없다)");
-                    return false;
+                    Directory.CreateDirectory(_launch.StudioFolder);
+                    if (!TryHoldProjectLock(_launch.StudioFolder)) return false;
+                    _notices.RecordTo(Path.Combine(_launch.StudioFolder, PlayerNotices.RecordFileName));
+                    IgnoreRequestFileAsOfNow();
                 }
             }
-        }
-
-        string project;
-
-        try
-        {
-            project = ToAbsolutePath(given);
+            _gameFolder = Path.Combine(project, "game");
+            string assets = Path.Combine(project, ProjectPictures.AssetsFolderName);
+            ProjectPictures.UseFolder(assets);
+            ProjectSounds.UseFolder(assets);
+            return true;
         }
         catch (Exception error)
         {
-            Debug.LogError($"{ProjectTag} 프로젝트 폴더 '{given}'은 경로로 읽을 수 없다 — 세우지 않는다. ({error.Message})");
+            Debug.LogError($"{ProjectTag} {error.Message}");
             return false;
         }
-
-        try
-        {
-            _launch = TemplateLaunch.Resolve(args, project, "ked-template-classic", Application.version);
-        }
-        catch (Exception e)
-        {
-            Debug.LogError($"[KED] {e.Message}");
-            return false;
-        }
-        string game = Path.Combine(project, GameFolderName);
-
-        if (!Directory.Exists(game))
-        {
-            Debug.LogError(
-                $"{ProjectTag} 프로젝트 폴더 '{project}'에 {GameFolderName} 폴더가 없다 — 세우지 않는다. " +
-                (Application.isEditor
-                    ? "ClassicBootstrap의 Project Folder를 고친다."
-                    : $"명령줄의 {ProjectArgument}를 고친다."));
-            return false;
-        }
-
-        // 프로젝트마다 하나다 — 잠금을 쥐지 못하면 세우지 않는다.
-        // 기록 파일을 새로 쓰기 전에 쥔다(먼저 켜진 쪽의 기록을 지우지 않는다).
-        if (_launch?.Distribution != true && !TryHoldProjectLock(project))
-            return false;
-
-        _gameFolder = game;
-
-        // 그림은 <프로젝트>/assets 에서 읽는다 — 여기서는 이름만 훑는다(폴더가 없어도 선다 — 그림이 없는 것이다).
-        ProjectPictures.UseFolder(Path.Combine(project, ProjectPictures.AssetsFolderName));
-
-        // 소리도 같다 — assets/audio 의 이름만 훑는다(ProjectSounds).
-        ProjectSounds.UseFolder(Path.Combine(project, ProjectPictures.AssetsFolderName));
-
-        // 기록 파일은 프로젝트 폴더 바로 아래에 둔다 — 이 뒤의 로그가 모두 거기에도 적힌다(PlayerNotices).
-        if (_launch?.Distribution == true) return true;
-        _notices.RecordTo(Path.Combine(project, PlayerNotices.RecordFileName));
-
-        // 켤 때 이미 있던 요청 파일은 따르지 않는다(ClassicBootstrap.Request.cs).
-        IgnoreRequestFileAsOfNow();
-
-        Debug.Log($"{ProjectTag} 프로젝트 폴더를 읽는다 — {project}");
-        return true;
     }
 
-    // 켜져 있음의 표시 — <프로젝트>/player.lock 을 쓰기로 열어 쥐고 있는다(docs/PLAN_player.md §5.5).
-    //   표시는 파일이 있다는 것이 아니라 쥐고 있다는 것이다. 놓으면(끝나면 · 죽으면 운영체제가) 꺼진 것이다 — 파일은 지우지 않는다.
-    //   툴이 아는 법: 그 파일을 쓰기로 열어 본다. 열리지 않으면 켜져 있다.
-    //   같은 프로젝트의 둘째(플레이어든 에디터의 재생이든)는 여기서 쥐지 못한다 — 알리고 세우지 않는다.
-    //   둘이 뜨면 저장과 기록 파일을 서로 덮고, 툴의 요청을 둘 다 따른다.
-    //   파일은 비어 있다 — 안에 적는 것은 없다.
     private bool TryHoldProjectLock(string project)
     {
         string path = Path.Combine(project, LockFileName);
@@ -244,112 +96,41 @@ public partial class ClassicBootstrap
         _projectLock = null;
     }
 
-    // 명령줄에서 "이름 값" 꼴의 인자를 찾아 값을 돌려준다(--project C:\작품). 없으면 null.
-    // 에디터의 재생에서는 유니티 에디터를 켠 명령줄을 본다 — 거기에 이 이름은 없다.
-    private static string ReadCommandLineArgument(string name)
-    {
-        string[] arguments = Environment.GetCommandLineArgs();
-
-        for (int i = 0; i < arguments.Length - 1; i++)
-        {
-            if (arguments[i] == name)
-                return arguments[i + 1].Trim();
-        }
-
-        return null;
-    }
-
-    // 상대 경로는 Application.dataPath의 부모에서 잰다 —
-    // 에디터에서는 유니티 프로젝트의 뿌리(Assets의 부모), 빌드에서는 실행 파일이 있는 폴더(<이름>_Data의 부모)다.
-    private static string ToAbsolutePath(string path)
-    {
-        if (Path.IsPathRooted(path))
-            return Path.GetFullPath(path);
-
-        string root = Path.GetDirectoryName(Application.dataPath);
-        return Path.GetFullPath(Path.Combine(root, path));
-    }
-
-    // 저장은 프로젝트마다 다른 폴더에 둔다 — 프로젝트끼리도, 견본의 저장(saves-story)과도 섞이지 않는다.
-    //   <저장 뿌리>/saves-project/<폴더 이름>-<경로에서 만든 여덟 글자>
-    // 폴더 이름만으로는 다른 자리의 같은 이름 폴더와 겹치므로, 경로 전체에서 만든 값을 붙인다.
-    // 폴더를 옮기거나 이름을 바꾸면 다른 프로젝트로 본다 — 저장이 따라오지 않는다.
     private string ProjectSaveRoot()
     {
-        if (_launch != null) return _launch.SaveRoot(Application.persistentDataPath);
-        string project = Path.GetDirectoryName(_gameFolder);
-        string name = Path.GetFileName(project);
-
-        // Windows의 경로는 대소문자를 가리지 않는다 — 같은 폴더를 다르게 적어도 같은 값이 나오게 한다.
-        string pathKey = Hash128.Compute(project.ToLowerInvariant()).ToString().Substring(0, 8);
-
-        return Path.Combine(Application.persistentDataPath, "saves-project", $"{name}-{pathKey}");
+        string root = _launch?.SaveRoot(Application.persistentDataPath);
+        if (root != null) return root;
+        _previewRoot = Path.Combine(Application.temporaryCachePath, "ClassicPreview", Guid.NewGuid().ToString("N"));
+        return _previewRoot;
     }
-
-    #endregion
 
     #region 읽기
 
-    // 챕터 — game 아래의 *.progression.json 모두. 이름은 game 아래의 자리다.
-    // 챕터마다 어느 이야기 폴더(game/story/<이야기>)의 것인지 적어 둔다 — 요청의 story가 그 이야기의 첫 챕터를 찾는다.
-    // 찾은 자리도 적어 둔다 — 다시 읽기가 그 파일들을 살핀다.
     private List<ChapterSource> ReadProjectChapters()
     {
-        List<ChapterSource> chapters = new();
-
-        _storyOfChapterId.Clear();
         _projectChapterPaths = FindGameFiles(ProgressionFileSuffix);
-
-        foreach (string path in _projectChapterPaths)
+        ReadGameFile(Path.Combine(_index.Folder, "index.json"));
+        var chapters = new List<ChapterSource>();
+        foreach (string id in _index.Chapters)
         {
-            string json = ReadGameFile(path);
-
-            if (json == null)
-                continue;
-
-            string label = GameFileLabel(path);
-            chapters.Add(new ChapterSource(label, json));
-
-            string story = StoryOf(label);
-            string chapterId = ReadChapterId(json);
-
-            if (story != null && !string.IsNullOrEmpty(chapterId))
-                _storyOfChapterId[chapterId] = story;
+            string path = Path.Combine(_index.Folder, id + ProgressionFileSuffix);
+            chapters.Add(new ChapterSource(GameFileLabel(path), ReadGameFile(path)));
         }
-
         return chapters;
     }
 
-    // 챕터 ID → 이야기 폴더의 이름.
-    private readonly Dictionary<string, string> _storyOfChapterId = new(StringComparer.Ordinal);
-
-    // game 아래의 자리에서 이야기 폴더의 이름을 뗀다 — story/<이야기>/… 이면 <이야기>, 그 밖의 자리면 null.
-    private static string StoryOf(string label)
+    // 공통 로더는 ID로 정렬하므로 목차 순서와 시작점을 각각 복원한다.
+    private ScenarioDefinition LoadScenario(IReadOnlyList<ChapterSource> sources)
     {
-        string[] parts = label.Split('/');
-
-        return parts.Length >= 3 && string.Equals(parts[0], StoryFolderName, StringComparison.OrdinalIgnoreCase)
-            ? parts[1]
-            : null;
-    }
-
-    // 진행 JSON에서 ChapterId만 읽는다. 못 읽으면 null — 까닭은 챕터를 싣는 쪽(ProgressionContentLoader)이 알린다.
-    [Serializable]
-    private sealed class ChapterIdOnly
-    {
-        public string ChapterId;
-    }
-
-    private static string ReadChapterId(string json)
-    {
-        try
+        var scenario = ProgressionContentLoader.LoadChapters(sources, "story", "스토리");
+        if (scenario == null || _index == null) return scenario;
+        var ordered = new List<ChapterDefinition>();
+        foreach (string id in _index.Chapters)
         {
-            return JsonUtility.FromJson<ChapterIdOnly>(json)?.ChapterId;
+            if (!scenario.TryGetChapter(id, out var chapter)) return null;
+            ordered.Add(chapter);
         }
-        catch (Exception)
-        {
-            return null;
-        }
+        return new ScenarioDefinition(scenario.ScenarioId, scenario.DisplayName, _index.StartChapterId, ordered);
     }
 
     // 대본 — game 아래의 *.yarn 모두. 찾은 자리는 적어 둔다 — 다시 읽기가 그 파일들을 살핀다.
@@ -503,7 +284,7 @@ public partial class ClassicBootstrap
     /// </summary>
     private void WatchProjectFolder()
     {
-        ReloadProjectContent(out bool reloaded, out bool progressionChanged);
+        if (!ReloadProjectContent(out bool reloaded, out bool progressionChanged)) return;
 
         if (TryFollowRequestFile())
             return;
@@ -519,8 +300,20 @@ public partial class ClassicBootstrap
     }
 
     // 연결 직후와 편집 직후에는 다음 감시 주기까지 기다리지 않고 같은 경로로 읽는다.
-    private void ReloadProjectContent(out bool reloaded, out bool progressionChanged)
+    private bool ReloadProjectContent(out bool reloaded, out bool progressionChanged)
     {
+        reloaded = progressionChanged = false;
+        // 저장 도중 일부 파일만 교체된 상태에서는 기존 대본과 진행을 함께 유지한다.
+        try
+        {
+            if (ScriptFilesChanged())
+                _index = ScriptIndex.Load(Path.GetDirectoryName(_gameFolder), false);
+        }
+        catch (Exception error)
+        {
+            Debug.LogWarning($"{ProjectTag} 재생본 변경 보류: {error.Message}");
+            return false;
+        }
         reloaded = ReloadChangedProjectFiles();
 
         // 그림 — 바뀐 그림은 그것 하나만 다시 읽는다. 새 그림 · 지워진 그림은 목록에 더하고 뺀다.
@@ -541,6 +334,7 @@ public partial class ClassicBootstrap
         // 바뀐 파일과 새 시각 요청이 같은 박자에 와도 옛 무대를 다시 쓰지 않는다.
         if (reloaded || progressionChanged)
             _linePresentationFlow.InvalidateTimePreview();
+        return true;
     }
 
     // 모션 · 이모지 · 대본 — 바뀐 것을 다시 읽어 넘긴다. 하나라도 넘겼으면 true.
@@ -622,7 +416,8 @@ public partial class ClassicBootstrap
     // 돌고 있는 챕터는 아직 옛 정의로 돈다 — 부른 쪽이 그 뒤에 장면을 다시 연다(ReturnAfterProgressionChange).
     private bool ReloadChangedProgression()
     {
-        if (!HaveGameFilesChanged(FindGameFiles(ProgressionFileSuffix), _projectChapterPaths))
+        if (!HaveGameFilesChanged(FindGameFiles(ProgressionFileSuffix), _projectChapterPaths)
+            && !HasGameFileChanged(Path.Combine(_index.Folder, "index.json")))
             return false;
 
         List<ChapterSource> chapters = ReadProjectChapters();
@@ -630,10 +425,10 @@ public partial class ClassicBootstrap
         // 툴은 저장할 때마다 같은 내용을 다시 쓰기도 한다 — 내용이 같으면 아무 일도 하지 않는다(재생을 끊지 않는다).
         string signature = SignatureOf(chapters);
 
-        if (signature == _chapterSignature)
+        if (signature == _chapterSignature && _scenarioDef.StartChapterId == _index.StartChapterId)
             return false;
 
-        ScenarioDefinition scenario = ProgressionContentLoader.LoadChapters(chapters, "story", "스토리");
+        ScenarioDefinition scenario = LoadScenario(chapters);
 
         // 싣지 못한 챕터가 하나라도 있으면(툴이 쓰는 도중 · 깨진 JSON) 옛 진행을 통째로 지킨다 —
         // 시작할 때는 실리는 챕터만으로 서지만, 재생 중에는 보던 챕터가 빠진 채로 바꿔 들지 않는다.
@@ -674,8 +469,8 @@ public partial class ClassicBootstrap
         if (shown > 0)
         {
             string lineId = _rollbackHistory.Points[shown - 1].lineId;
-            if (GoToLine(lineId, "진행을 다시 읽음", _progressionLauncher.IsLinePreview,
-                    trace: lineId == _tracedPreviewLineId, atUs: _progressionLauncher.PreviewTimeUs))
+            if (GoToLine(lineId, "진행을 다시 읽음", _progressionLauncher.IsPreview,
+                    atUs: _progressionLauncher.PreviewTimeUs))
                 return;
         }
 
@@ -694,6 +489,16 @@ public partial class ClassicBootstrap
     }
 
     // 파일의 묶음이 마지막으로 읽은 뒤로 바뀌었는가 — 파일이 생기거나 없어졌거나, 하나라도 고친 시각이 다르다.
+    private bool ScriptFilesChanged()
+    {
+        bool Changed(string file) => !_gameFileWriteTimes.TryGetValue(file, out var seen)
+            || !File.Exists(file) || File.GetLastWriteTimeUtc(file) != seen;
+        return Changed(Path.Combine(_index.Folder, "index.json"))
+            || !SameFiles(FindGameFiles(ScriptFileSuffix), _projectScriptPaths)
+            || !SameFiles(FindGameFiles(ProgressionFileSuffix), _projectChapterPaths)
+            || _projectScriptPaths.Exists(Changed) || _projectChapterPaths.Exists(Changed);
+    }
+
     private bool HaveGameFilesChanged(List<string> found, List<string> before)
     {
         bool changed = !SameFiles(found, before);
@@ -806,14 +611,13 @@ public partial class ClassicBootstrap
 
     #region 파일
 
-    // game 폴더(하위 폴더까지)에서 이름이 suffix로 끝나는 파일의 경로 — 자리 순.
+    // game/script 폴더에서 이름이 suffix로 끝나는 파일의 경로 — 자리 순.
     private List<string> FindGameFiles(string suffix)
     {
         List<string> paths = new();
 
-        string folder = _launch == null || suffix == MoreMotionsFileSuffix
-            ? _gameFolder : Path.Combine(_gameFolder,"story",_launch.Story);
-        foreach (string path in Directory.GetFiles(folder, "*" + suffix, SearchOption.AllDirectories))
+        string folder = _index.Folder;
+        foreach (string path in Directory.GetFiles(folder, "*" + suffix, SearchOption.TopDirectoryOnly))
         {
             // 운영체제의 패턴은 느슨하게 잡을 때가 있다(끝에 글자가 더 붙은 이름) — 끝을 한 번 더 본다.
             if (path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))

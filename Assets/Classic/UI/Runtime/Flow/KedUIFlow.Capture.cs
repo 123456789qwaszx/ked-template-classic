@@ -104,7 +104,7 @@ namespace Ked.Samples.UI
                 {
                     yield return Wait(() => _ui.TopPanel is StoryPanel, "restart");
                     CloseAllPanels();
-                    _launcher.StartChapter(_story.Chapters[0].ChapterId);
+                    _launcher.StartChapter(_story.StartChapterId);
                 }
                 yield return Wait(InLine, "playing");
                 double deadline = Time.realtimeSinceStartupAsDouble + 160;
