@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Ked.AssetKeys;
 using Ked.Presentation.Core;
 using Ked.Progression;
 using Ked.ProjectUI;
@@ -137,26 +138,28 @@ public class SummerProjectTests
         Assert.True(CommandsAt(15, "end").Any(c => c.Name == "sfx"));
 
         var assets = Path.Combine(Project, "assets");
-        var files = Directory.EnumerateFiles(assets, "*", SearchOption.AllDirectories)
-            .ToDictionary(path => Path.GetRelativePath(assets, path).Replace('\\', '/'), StringComparer.OrdinalIgnoreCase);
+        var index = new AssetIndex(Directory.EnumerateFiles(assets, "*", SearchOption.AllDirectories)
+            .Select(path => (Path.GetExtension(path).Equals(".wav", StringComparison.OrdinalIgnoreCase)
+                ? AssetKind.Audio : AssetKind.Background, Path.GetRelativePath(Project, path).Replace('\\', '/'))));
         foreach (var at in Lines.SelectMany(l => l.Anchors).SelectMany(a => a.Commands))
         {
             var cmd = at.Command;
-            string key = cmd.Name switch
+            var key = cmd.Name switch
             {
-                "bg_spawn" or "bg_sprite" => $"backgrounds/{cmd.Arg(1)}.png",
-                "bgm" or "sfx" or "voice" => $"{cmd.Arg(0)}.wav",
+                "bg_spawn" or "bg_sprite" => AssetKey.Parse(AssetKind.Background, cmd.Arg(1)),
+                "bgm" or "sfx" or "voice" => AssetKey.Parse(AssetKind.Audio, cmd.Arg(0)),
                 _ => null
             };
             if (key == null) continue;
-            Assert.True(files.TryGetValue(key.Replace('\\', '/'), out var path), cmd.ToString());
-            var bytes = File.ReadAllBytes(path);
-            if (key.EndsWith(".png", StringComparison.Ordinal))
+            var path = index.Resolve(key);
+            Assert.NotNull(path, cmd.ToString());
+            var bytes = File.ReadAllBytes(Path.Combine(Project, path));
+            if (key.Kind == AssetKind.Background)
                 DialoguePng.Validate(bytes);
             else
             {
                 Assert.True(WavReader.TryRead(bytes, out var wav, out var error), $"{key} {error}");
-                Assert.That(wav.Frames, Is.Positive, key);
+                Assert.That(wav.Frames, Is.Positive, key.Value);
             }
         }
     }

@@ -37,7 +37,7 @@ namespace Ked.Samples.UI
                     panel.Present(new EpisodeEndPanel.Model
                     {
                         Kicker = kicker, Title = title, Body = body, Result = result,
-                        Picture = Library == null ? null : TitleArt("backgrounds/cover.png"),
+                        Picture = Library == null ? null : ClassicLibrary.BackgroundArt("cover"),
                         ActionLabel = action, ReturnLabel = T("타이틀로", "Title")
                     });
                 }
@@ -116,11 +116,9 @@ namespace Ked.Samples.UI
 
         private void RollCredits(EpisodeEndPanel panel)
         {
-            string key = "audio/" + Credits.Music;
-            AudioClip music = Credits.Music != null && ProjectSounds.Files.Contains(key + ProjectSounds.SoundExtension)
-                ? ProjectSounds.Resolve(key) : null;
-            Sprite picture = Credits.Picture == null ? null : TitleArt("backgrounds/" + Credits.Picture + ".png");
-            panel.Roll(Credits, picture ?? TitleArt("backgrounds/cover.png"), TitleArt("title/logo.png"),
+            AudioClip music = ProjectSounds.FindPath(Credits.Music) == null ? null : ProjectSounds.Resolve(Credits.Music);
+            Sprite picture = ClassicLibrary.BackgroundArt(Credits.Picture);
+            panel.Roll(Credits, picture ?? ClassicLibrary.BackgroundArt("cover"), TitleArt("title/logo.png"),
                 Library?.Title ?? ChapterName(_launcher.CurrentChapter), music, English);
         }
 

@@ -7,6 +7,22 @@ namespace Ked.Classic.Tests
 {
     public sealed class ClassicCreditTests
     {
+        [TestCase("School/Room", "SE/Bell", "school/room", "se/bell")]
+        [TestCase("room.png", "audio/bell", null, null)]
+        public void EndingUsesTypedKeys(string picture, string music, string expectedImage, string expectedAudio)
+        {
+            var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
+            try
+            {
+                File.WriteAllText(Path.Combine(dir.FullName, "ending.json"),
+                    Newtonsoft.Json.JsonConvert.SerializeObject(new { version = 1, picture, music, message = "끝" }));
+                var ending = EndingCredits.Load(dir.FullName);
+                Assert.AreEqual(expectedImage, ending.Picture);
+                Assert.AreEqual(expectedAudio, ending.Music);
+            }
+            finally { dir.Delete(true); }
+        }
+
         [Test]
         public void TimelineKeepsTheOpeningStillAndTheFinalMessageSeparate()
         {

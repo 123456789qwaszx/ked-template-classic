@@ -8,11 +8,11 @@ title: summer_frequency_01_booth_01
 <<at in bg_spawn bg_main booth_listen stage00>>
 <<at in bg_scale bg_main 1.16 0fr>>
 <<at in bg_fade_in bg_main 0fr>>
-<<at in bgm audio/shore 0.8s>>
+<<at in bgm shore 0.8s>>
 서하: [beat=in/]잠깐, 마이크 켜지 마. 방금 저 라디오에서 네 목소리가 들렸어. #line:sf01_001
 <<at start shot_zoom 2 1.2s OutSine>>
 서하가 헤드폰 한쪽을 내 귀에 대 주었다. #stack #nvlpage #line:sf01_002
-<<at in sfx audio/tune>>
+<<at in sfx tune>>
 <<gap in 0.2s>>
 [beat=in/]파도 소리 사이로 누군가 숨을 들이켰다. 내가 긴장하면 꼭 내는 소리였다. #stack #line:sf01_003
 <<at in shot_zoom 11 0fr>>
@@ -39,7 +39,7 @@ title: summer_frequency_01_booth_03
 ---
 <<at in shot_zoom 11 0fr>>
 <<at in shot_pan 9u 4.8u 0fr>>
-<<at in sfx audio/tune>>
+<<at in sfx tune>>
 [beat=in/]나는 대답 대신 라디오의 볼륨을 올렸다. #line:sf01_010
 서하: 아, 잠깐. 거기서 멈춰 봐. #line:sf01_011
 <<at in stop_all_sfx>>
@@ -58,7 +58,7 @@ title: summer_frequency_01_booth_04
 <<at in shot_pan -3u -1u 0fr>>
 서하: [beat=in/]이상하다. 그건 내가 쓰려던 말인데. #line:sf01_014
 <<at start shot_reset 0.8s OutSine>>
-<<at end sfx audio/mic>>
+<<at end sfx mic>>
 서하가 내 쪽으로 마이크를 밀었다. 빨간 불이 들어왔다. #line:sf01_015
 <<at in bg_sprite bg_main booth>>
 <<at in shot_zoom 8 0fr>>

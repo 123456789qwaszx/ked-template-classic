@@ -45,7 +45,7 @@ namespace Ked.Samples.UI
             PushPanel<ExtraPanel>(panel =>
             {
                 BindView(panel, ApplyBindings);
-                panel.Present(TitleArt("backgrounds/cover.png"), TitleArt("title/logo.png"),
+                panel.Present(ClassicLibrary.BackgroundArt("cover"), TitleArt("title/logo.png"),
                     Library.Title, English, _sections.Contains);
                 _hub = true;
                 _section = _sections[0];

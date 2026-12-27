@@ -34,9 +34,7 @@ namespace Ked.Samples.UI
             _hasVoice = false;
             _musicSample = _effectSample = _voiceSample = null;
             var found = new Dictionary<string, SpeakerRow>(StringComparer.Ordinal);
-            var sounds = new HashSet<string>(ProjectSounds.Files, StringComparer.OrdinalIgnoreCase);
-            bool Available(string key) => !string.IsNullOrEmpty(key) &&
-                sounds.Contains(key.Replace('\\', '/') + ProjectSounds.SoundExtension);
+            bool Available(string key) => ProjectSounds.FindPath(key) != null;
             if (Library != null)
             {
                 foreach (string id in Library.Scripts.LineIds)

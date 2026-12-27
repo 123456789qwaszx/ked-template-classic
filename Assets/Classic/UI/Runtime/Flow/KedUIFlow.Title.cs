@@ -98,7 +98,7 @@ namespace Ked.Samples.UI
             if (Library != null)
             {
                 // 표지가 없는 작품에 본편의 임의 장면을 노출하지 않는다.
-                model.Cover = TitleArt("backgrounds/cover.png");
+                model.Cover = ClassicLibrary.BackgroundArt("cover");
                 model.Logo = TitleArt("title/logo.png");
                 model.LoadMusic = TitleTheme();
                 FillTitleRecords(root, model);
@@ -110,15 +110,15 @@ namespace Ked.Samples.UI
         public void RefreshTitleAssets()
         {
             if (_disposed || Library == null || _ui.CurrentRoot is not TitleScreen root) return;
-            root.SetAssets(TitleArt("backgrounds/cover.png"), TitleArt("title/logo.png"), TitleTheme());
+            root.SetAssets(ClassicLibrary.BackgroundArt("cover"), TitleArt("title/logo.png"), TitleTheme());
         }
 
         private Func<AudioClip> TitleTheme()
         {
-            if (ProjectSounds.Files.Contains("audio/title.wav"))
-                return () => ProjectSounds.Resolve("audio/title");
-            if (_story?.StartChapterId == "summer_frequency_01" && ProjectSounds.Files.Contains("audio/shore.wav"))
-                return () => ProjectSounds.Resolve("audio/shore");
+            if (ProjectSounds.FindPath("title") != null)
+                return () => ProjectSounds.Resolve("title");
+            if (_story?.StartChapterId == "summer_frequency_01" && ProjectSounds.FindPath("shore") != null)
+                return () => ProjectSounds.Resolve("shore");
             return null;
         }
 

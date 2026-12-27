@@ -31,7 +31,7 @@ title: dune_bazaar_01_camp_2_01
 <<at in fade_in seori 0.5s>>
 <<at in pause 0.6s>>
 <<at in shot_dolly 1 0.6s OutCubic>>
-<<at in sfx audio/sfx_whoosh>>
+<<at in sfx sfx_whoosh>>
 <<gap in 1.5s>>
 <<at start motion seori g10_bob>>
 서리: [beat=in/]그래서 수레는 지금 굴 안쪽, 그 둘의 막대 너머에 서 있다. 물건은 건드리지 않겠다고 했어. #line:db01_062

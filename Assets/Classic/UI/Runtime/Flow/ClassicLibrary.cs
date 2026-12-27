@@ -1,3 +1,4 @@
+using Ked.AssetKeys;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -99,12 +100,19 @@ namespace Ked.Samples.UI
                 foreach (var at in anchor.Commands)
                     if (at.Command.Name == "bg_spawn" || at.Command.Name == "bg_sprite")
                     {
-                        string key = at.Command.Arg(1);
+                        string key = BackgroundKey(at.Command.Arg(1));
                         if (!string.IsNullOrWhiteSpace(key)) _dirty |= _history.Pictures.Add(key);
                     }
         }
 
-        public bool Seen(string key) => _history.Pictures.Contains(key);
+        internal static string BackgroundKey(string value)
+        {
+            if (value == null) return null;
+            try { return AssetKey.Parse(AssetKind.Background, value).Value; }
+            catch (FormatException) { return null; }
+        }
+
+        public bool Seen(string key) => BackgroundKey(key) is string normalized && _history.Pictures.Contains(normalized);
         public bool Ended(string id) => _history.Endings.Contains(id);
 
         // 완독 여부는 기록 교체에 성공한 뒤에만 공개한다. 실패한 분기는 이후의

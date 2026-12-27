@@ -1,3 +1,4 @@
+using Ked.AssetKeys;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -86,13 +87,23 @@ namespace Ked.Samples.UI
                 if (file.Length > MaxArchiveBytes) throw new InvalidDataException();
                 var archive = JsonConvert.DeserializeObject<ArchiveData>(File.ReadAllText(file.FullName));
                 if (archive?.Version != 1) throw new InvalidDataException();
+                if (archive.Album != null)
+                    archive.Album = archive.Album.ToDictionary(pair => AssetKey.Parse(AssetKind.Background, pair.Key).Value,
+                        pair => pair.Value, StringComparer.Ordinal);
                 _archive = archive;
             }
-            catch (Exception e) when (ArchiveError(e))
+            catch (Exception e) when (ArchiveError(e) || e is FormatException || e is ArgumentException)
             {
                 Debug.LogWarning("[감상] game/archive.json을 확인하세요. 대본에서 읽은 항목만 표시합니다.");
             }
         }
+
+        // ArchiveEntry와 ResolveFile은 assets/ 기준의 실제 표기를 사용한다.
+        internal static string BackgroundFile(string key) =>
+            ProjectPictures.FindPath(AssetKind.Background, key)?.Substring("assets/".Length);
+
+        internal static Sprite BackgroundArt(string key) =>
+            BackgroundFile(key) is string path ? ProjectPictures.ResolveFile(path) : null;
 
         internal List<ArchiveEntry> ArchivePictures(List<string> keys, Func<string, string> name)
         {
@@ -105,7 +116,7 @@ namespace Ked.Samples.UI
                 var row = new ArchiveEntry { Id = "album:" + key, Kind = ArchiveKind.Album, Unlocked = Seen(key) };
                 if (row.Unlocked)
                 {
-                    row.Picture = "backgrounds/" + key + ".png";
+                    row.Picture = BackgroundFile(key) ?? "";
                     row.Title = _archive.Album != null && _archive.Album.TryGetValue(key, out string title)
                         && !string.IsNullOrWhiteSpace(title) ? title : name(key);
                 }
@@ -119,13 +130,7 @@ namespace Ked.Samples.UI
         {
             var rows = new List<ArchiveEntry>();
             if (story == null || Scripts == null) return rows;
-            var files = new HashSet<string>(ProjectPictures.Files, StringComparer.OrdinalIgnoreCase);
-            string Picture(string key)
-            {
-                if (string.IsNullOrWhiteSpace(key) || !Seen(key)) return "";
-                string relative = "backgrounds/" + key.Replace('\\', '/') + ".png";
-                return files.Contains(relative) ? relative : "";
-            }
+            string Picture(string key) => Seen(key) ? BackgroundFile(key) ?? "" : "";
 
             if (kind == ArchiveKind.Scenes)
             {

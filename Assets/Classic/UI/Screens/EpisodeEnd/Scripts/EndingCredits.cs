@@ -1,3 +1,4 @@
+using Ked.AssetKeys;
 using System;
 using System.IO;
 using System.Linq;
@@ -24,9 +25,12 @@ namespace Ked.Samples.UI
         public const int Rows = 3;
         public int PageCount => (Credits.Length + Rows - 1) / Rows;
 
-        // 키에 폴더나 확장자를 받지 않는다. 실제 파일은 작품 색인에서만 해석한다.
-        private static string AssetKey(string key) =>
-            string.IsNullOrWhiteSpace(key) || key.IndexOfAny(new[] { '/', '\\', ':', '.' }) >= 0 ? null : key;
+        private static string OptionalKey(AssetKind kind, string key)
+        {
+            if (key == null) return null;
+            try { return AssetKey.Parse(kind, key).Value; }
+            catch (FormatException) { return null; }
+        }
 
         public static EndingCredits Load(string gameFolder)
         {
@@ -42,8 +46,8 @@ namespace Ked.Samples.UI
                     !string.IsNullOrWhiteSpace(e?.Role) && !string.IsNullOrWhiteSpace(e.Name)).ToArray();
                 if (script.Credits.Length == 0 && string.IsNullOrWhiteSpace(script.Message))
                     throw new InvalidDataException();
-                script.Picture = AssetKey(script.Picture);
-                script.Music = AssetKey(script.Music);
+                script.Picture = OptionalKey(AssetKind.Background, script.Picture);
+                script.Music = OptionalKey(AssetKind.Audio, script.Music);
                 return script;
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException ||

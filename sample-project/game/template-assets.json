@@ -1,0 +1,10 @@
+{
+  "format": "ked-template-assets/1",
+  "templateId": "ked-template-classic",
+  "assets": [
+    {
+      "kind": "Background",
+      "key": "bazaar_street_day"
+    }
+  ]
+}

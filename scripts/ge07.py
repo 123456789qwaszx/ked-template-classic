@@ -101,6 +101,8 @@ def run(project, command, argv):
     verify_capture(qa)
     package, = (stage / "templates" / project.name).iterdir()
     archive, = package.glob("*.zip")
+    from classic_assets import check_zip
+    check_zip(archive)
     fingerprint = (package / "ked-template.sha256").read_text(encoding="ascii").strip()
     with zipfile.ZipFile(archive) as files:
         require(hashlib.sha256(files.read("ked-template.json")).hexdigest() == fingerprint, "Manifest mismatch")

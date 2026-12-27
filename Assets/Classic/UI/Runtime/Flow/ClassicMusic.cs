@@ -1,3 +1,4 @@
+using Ked.AssetKeys;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -19,27 +20,23 @@ namespace Ked.Samples.UI
             var result = new List<CGPage.Track>();
             if (library?.Scripts == null) return result;
             var found = new Dictionary<string, CGPage.Track>(StringComparer.OrdinalIgnoreCase);
-            var files = new HashSet<string>(ProjectSounds.Files, StringComparer.OrdinalIgnoreCase);
-            if (files.Count == 0) return result;
             bool summer = library.Scripts.TryGetEpisode("summer_frequency_01_booth_01", out _);
             string T(string ko, string en) => english ? en : ko;
 
             void Add(string key, string title, string genre, bool unlocked, string art = null, bool crop = false)
             {
                 if (string.IsNullOrEmpty(key)) return;
-                key = key.Replace('\\', '/').ToLowerInvariant();
-                if (!key.StartsWith("audio/", StringComparison.Ordinal) || key.Length == "audio/".Length ||
-                    !files.Contains(key + ProjectSounds.SoundExtension)) return;
+                if (ProjectSounds.FindPath(key) == null) return;
+                key = AssetKey.Parse(AssetKind.Audio, key).Value;
                 if (found.TryGetValue(key, out var prior))
                 {
                     prior.Unlocked |= unlocked;
                     return;
                 }
                 string id = "music/" + key;
-                string custom = "music/" + key.Substring("audio/".Length) + ".png";
+                string custom = "music/" + key + ".png";
                 bool hasCustom = ProjectPictures.Files.Contains(custom);
-                string picture = hasCustom ? custom : art != null && ProjectPictures.Files.Contains(art) ?
-                    art : "backgrounds/cover.png";
+                bool hasArt = art != null && ClassicLibrary.BackgroundFile(art) != null;
                 var track = new CGPage.Track
                 {
                     Title = title,
@@ -48,8 +45,9 @@ namespace Ked.Samples.UI
                     Fresh = !library.Visited(id),
                     Listen = () => library.MarkVisited(id),
                     Load = () => ProjectSounds.Resolve(key),
-                    Cover = () => ProjectPictures.Files.Contains(picture) ? ProjectPictures.ResolveFile(picture) : null,
-                    RadioCrop = crop && !hasCustom && picture == art
+                    Cover = () => hasCustom ? ProjectPictures.ResolveFile(custom) :
+                        ClassicLibrary.BackgroundArt(hasArt ? art : "cover"),
+                    RadioCrop = crop && !hasCustom && hasArt
                 };
                 found.Add(key, track);
                 result.Add(track);
@@ -57,14 +55,14 @@ namespace Ked.Samples.UI
 
             string theme = T("타이틀 테마", "Title theme");
             string score = T("배경 음악", "Background music");
-            Add("audio/title", library.Title, theme, true);
+            Add("title", library.Title, theme, true);
             if (summer)
             {
-                bool isTitle = !files.Contains("audio/title.wav");
-                Add("audio/shore", T("파도가 닿는 창가", "Waves at the Window"), isTitle ? theme : score,
-                    isTitle, "backgrounds/booth_listen.png", true);
-                Add("audio/reply", T("답장이 왔어요", "A Reply"), T("완독 특전", "After the final chapter"),
-                    library.Ended("summer_frequency_01"), "backgrounds/booth.png");
+                bool isTitle = ProjectSounds.FindPath("title") == null;
+                Add("shore", T("파도가 닿는 창가", "Waves at the Window"), isTitle ? theme : score,
+                    isTitle, "booth_listen", true);
+                Add("reply", T("답장이 왔어요", "A Reply"), T("완독 특전", "After the final chapter"),
+                    library.Ended("summer_frequency_01"), "booth");
             }
             foreach (string id in library.Scripts.LineIds)
             {
@@ -73,7 +71,7 @@ namespace Ked.Samples.UI
                 foreach (var at in anchor.Commands)
                 {
                     if (at.Command.Name != "bgm") continue;
-                    string key = at.Command.Arg(0)?.Replace('\\', '/');
+                    string key = at.Command.Arg(0);
                     if (string.IsNullOrEmpty(key)) continue;
                     Add(key, key.Substring(key.LastIndexOf('/') + 1).Replace('_', ' '), score, library.HasRead(line));
                 }

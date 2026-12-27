@@ -47,7 +47,7 @@ namespace Ked.Samples.UI
             yield return Shot("title", () => HomeVisible);
             bool summer = _story.StartChapterId == "summer_frequency_01";
             if (summer)
-                Require(Library.Title == "여름 주파수" && TitleArt("backgrounds/cover.png") != null &&
+                Require(Library.Title == "여름 주파수" && ClassicLibrary.BackgroundArt("cover") != null &&
                     TitleArt("title/logo.png") != null && Credits?.Music == "reply" && Credits.Picture == "evening",
                     "summer title and credits");
             else Require(Library.Bazaar, "unknown QA project");
@@ -65,6 +65,11 @@ namespace Ked.Samples.UI
                 {
                     yield return Shot("story", () => _ui.TopPanel is StoryPanel);
                     HandleStoryChapterClicked(0);
+                    if (summer)
+                    {
+                        yield return Shot("first", () => InLine() && _runtime.LineFlow.DisplayedLine.Line.Id == "line:sf01_001");
+                        Require(ProjectSounds.Resolve("shore") != null, "shore");
+                    }
                     // 여름의 004는 누적 서술이다. 대화창이 다시 나타나는 005에서 편집한다.
                     string dialogue = summer ? "line:sf01_005" : "line:db01_005";
                     double until = Time.realtimeSinceStartupAsDouble + 60;
@@ -96,6 +101,10 @@ namespace Ked.Samples.UI
                     yield return Wait(() => load.IsCompleted, "load slot");
                     Require(load.GetAwaiter().GetResult(), "restore slot");
                     yield return Wait(() => InLine() && _runtime.LineFlow.DisplayedLine.Line.Id == line, "restored line");
+                    ReturnToTitle();
+                    yield return Wait(() => HomeVisible && HasResumePoint(), "saved game on title");
+                    HandleContinueClicked();
+                    yield return Shot("resumed", () => InLine() && _runtime.LineFlow.DisplayedLine.Line.Id == line);
                     OpenBacklog();
                     yield return Shot("backlog", () => _ui.TopPanel is BacklogPanel);
                     ClosePanel();

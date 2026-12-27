@@ -1,0 +1,30 @@
+{
+  "format": "ked-template-assets/1",
+  "templateId": "ked-template-classic",
+  "assets": [
+    {
+      "kind": "Background",
+      "key": "booth"
+    },
+    {
+      "kind": "Background",
+      "key": "booth_listen"
+    },
+    {
+      "kind": "Background",
+      "key": "cover"
+    },
+    {
+      "kind": "Background",
+      "key": "evening"
+    },
+    {
+      "kind": "Audio",
+      "key": "reply"
+    },
+    {
+      "kind": "Audio",
+      "key": "shore"
+    }
+  ]
+}

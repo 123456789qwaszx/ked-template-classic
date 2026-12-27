@@ -1,5 +1,11 @@
 # KED Classic
 
+## R03 리소스 검사
+
+빌드 전 PowerShell 7.2 이상과 형제 저장소의 `ked-story-tools/artifacts/R03/cli/st.exe`를 준비합니다. 다른 위치에서는 `KED_ST`에 실행 파일 경로를 지정합니다. CLI 옆의 `Ked.AssetKeys.dll`과 Presentation Runtime에 포함된 DLL의 SHA-256이 일치해야 합니다. Unity에는 Runtime 패키지만 연결합니다.
+
+`python scripts/build-windows.py --check --output Builds/R03`로 두 원본의 대본과 `game/template-assets.json`을 검사합니다. 오디오 키는 `shore`처럼 작성합니다. 타이틀 로고, 음악 표지와 `game/ui` 파일은 UI 전용 경로로 관리합니다.
+
 ## L08 단일 작품
 
 한 작품의 원고는 `story/project.vnproject.json`과 `story/chapters/`에 있습니다. Player는 `game/script/index.json`의 순서와 시작점, 같은 폴더의 진행·대사·샷 모션을 읽습니다. 공용 모션과 이모지는 `game/`, 적용한 대화창은 `game/ui/`에 둡니다. 패키지의 Starter와 견본은 생성 재료입니다. Launcher가 작품마다 `ked-project/2` 명세와 ID를 발급합니다.
@@ -94,7 +100,7 @@ Unity에서 **Tools → KED → UI Screens**를 열고 화면 키, 오브젝트 
 |---|---|---|
 | `assets/backgrounds/cover.png` | 표지. 16:9 권장 | 하늘색 배경을 표시합니다. |
 | `assets/title/logo.png` | 투명 배경 로고. 여름 주파수는 1648×740 | 작품명을 글자로 표시합니다. 견본을 복제해 작품명을 바꾸면 이 그림도 교체하거나 제거합니다. |
-| `assets/audio/title.wav` | 왼쪽 하단에서 켜고 끄는 타이틀 음악 | 첫 장이 `summer_frequency_01`인 견본은 `audio/shore.wav`를 재사용합니다. 그 외에는 버튼을 숨깁니다. |
+| `assets/audio/title.wav` | 왼쪽 하단에서 켜고 끄는 타이틀 음악 | 첫 장이 `summer_frequency_01`인 견본은 `assets/audio/shore.wav`를 재사용합니다. 그 외에는 버튼을 숨깁니다. |
 
 처음에는 처음부터, 진행 중에는 이어하기, 완독 후 공개한 자료가 있으면 감상을 먼저 선택합니다. 이어하기 목록이 사라지면 호환되는 미완료 회차를 확인한 뒤 기록 복구를 제안합니다. 정상적인 직전 회차 전환은 타이틀에서 불러오기를 열어 실행합니다. 두 동작 모두 확인 후 타이틀에서 기다리며 수동 슬롯을 유지합니다. 종료 버튼, Esc, 우클릭으로 종료 확인창을 열면 취소가 먼저 선택됩니다.
 

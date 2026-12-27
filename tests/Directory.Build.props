@@ -5,6 +5,9 @@
     <Progression>$(Siblings)ked-progression-runtime/Assets/Ked.Progression</Progression>
     <Executor>$(Siblings)ked-command-executor/Assets/Ked.CommandExecutor</Executor>
   </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Ked.AssetKeys" HintPath="$(Presentation)/Core/Ked.AssetKeys.dll" />
+  </ItemGroup>
   <Target Name="CheckLocalPackages" BeforeTargets="PrepareForBuild">
     <Error Condition="!Exists('$(Presentation)/package.json') or !Exists('$(Progression)/package.json') or !Exists('$(Executor)/package.json')"
            Text="Prepare sibling packages with bash scripts/setup-local-packages.sh" />

@@ -19,7 +19,7 @@ title: dune_bazaar_01_tunnel_01
 <<at in place raider_m 2.95u -11.1u 0fr>>
 <<at in pause 0.5s>>
 <<at in screen_cover_clear 0.5s>>
-<<at in sfx audio/sfx_whoosh>>
+<<at in sfx sfx_whoosh>>
 <<gap in 1.6s>>
 <<at start slot seori_c card_l>>
 <<at start cast seori_c seori a 05>>

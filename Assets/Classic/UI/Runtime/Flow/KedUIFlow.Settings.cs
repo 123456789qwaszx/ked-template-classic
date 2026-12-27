@@ -115,14 +115,10 @@ namespace Ked.Samples.UI
             }
         }
 
-        private static Sprite SettingsArt(bool cover)
+        private Sprite SettingsArt(bool cover)
         {
-            var backgrounds = ProjectPictures.Files.Where(path => path.StartsWith("backgrounds/",
-                System.StringComparison.OrdinalIgnoreCase));
-            string file = backgrounds.OrderBy(path => path.EndsWith("/cover.png",
-                System.StringComparison.OrdinalIgnoreCase) == cover ? 0 : 1)
-                .ThenBy(path => path, System.StringComparer.Ordinal).FirstOrDefault();
-            return file == null ? null : ProjectPictures.ResolveFile(file);
+            if (Library?.Bazaar == true) return ClassicLibrary.BackgroundArt("bazaar_street_day");
+            return ClassicLibrary.BackgroundArt(cover ? "cover" : "booth") ?? ClassicLibrary.BackgroundArt("cover");
         }
 
         private void ApplyBindings(SettingsPanel panel)

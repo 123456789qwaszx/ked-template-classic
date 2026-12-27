@@ -20,7 +20,7 @@ title: dune_bazaar_01_bazaar_01
 <<at in focus_scale maru_b 1.07 0fr>>
 <<at in place maru_b -3.2u 0.7u 0fr>>
 <<at in screen_bars 0s 0.18 0.23>>
-<<at in bgm audio/bazaar_theme 1s>>
+<<at in bgm bazaar_theme 1s>>
 [beat=in/]모래 언덕 너머, 해가 기울 무렵이면 천막이 하나둘 서는 시장이 있다. #caption #line:db01_001
 사람들은 그곳을 모래 시장이라 부른다. #caption #line:db01_002
 <<at in screen_cover black 0.45s>>

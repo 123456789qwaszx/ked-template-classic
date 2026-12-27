@@ -30,10 +30,12 @@ namespace Ked.Samples.UI
                 foreach (var anchor in line.Anchors)
                     foreach (var at in anchor.Commands)
                         if (at.Command.Name == "bg_spawn" || at.Command.Name == "bg_sprite")
-                            keys.Add(at.Command.Arg(1));
+                        {
+                            string key = ClassicLibrary.BackgroundKey(at.Command.Arg(1));
+                            if (key != null && ClassicLibrary.BackgroundFile(key) != null) keys.Add(key);
+                        }
             }
-            var available = new HashSet<string>(ProjectPictures.Files, StringComparer.OrdinalIgnoreCase);
-            return keys.Where(k => !string.IsNullOrEmpty(k) && available.Contains("backgrounds/" + k + ".png"))
+            return keys
                 .OrderBy(k => k, StringComparer.Ordinal).ToList();
         }
 

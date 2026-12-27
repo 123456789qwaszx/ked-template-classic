@@ -1,4 +1,6 @@
 using System.IO;
+using System.Linq;
+using Ked.AssetKeys;
 using Ked.Samples.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -48,7 +50,19 @@ internal static class ClassicTitlePreview
         string project = settings == null ? "summer-project" : settings.FindProperty("projectFolder")?.stringValue?.Trim();
         if (string.IsNullOrEmpty(project)) return;
         string assets = Path.Combine(Application.dataPath, "..", project, "assets");
-        _cover = Load(Path.Combine(assets, "backgrounds", "cover.png"));
+        string backgrounds = Path.Combine(assets, "backgrounds");
+        if (Directory.Exists(backgrounds))
+        {
+            try
+            {
+                var index = new AssetIndex(Directory.EnumerateFiles(backgrounds)
+                    .Where(f => Path.GetExtension(f).Equals(".png", System.StringComparison.OrdinalIgnoreCase))
+                    .Select(f => (AssetKind.Background, "assets/backgrounds/" + Path.GetFileName(f))));
+                var path = index.Resolve(AssetKey.Parse(AssetKind.Background, "cover"));
+                if (path != null) _cover = Load(Path.Combine(assets, "..", path));
+            }
+            catch (System.FormatException e) { Debug.LogWarning(e.Message); }
+        }
         _logo = Load(Path.Combine(assets, "title", "logo.png"));
         _main = Preview(title, "Cover", _cover);
         _extension = Preview(title, "Overhang", _cover);
