@@ -1,5 +1,7 @@
 # L09-R03-4 Classic 2차 검증 결과
 
+[Player 종료 및 저장 후속 조사](L09-R03-4-EXIT.ko.md)에서 종료 오류 대조 실험과 별도 수정본 지문을 확인할 수 있다.
+
 - ked-template-classic · dev · 기준 `114a33ba84d4319ab38d96236b945af9ffcd5b68` · 시작 시 기존 변경 없음
 - 구현 커밋 `0561fa9b7ac3eab3ed3ae1a55101b5ad557be9e9` — feat(classic): adopt R03 asset keys and validate template dependencies
 - Windows x64, Unity 6000.3.16f1, .NET 8 테스트 대상, PowerShell 7.6.9, Python 3, 실제 `../ked-story-tools/artifacts/R03/cli/st.exe`
@@ -55,4 +57,4 @@ python -B -X utf8 scripts/test-r03-player.py play $out "$out/case2"
 - Launcher·Story Tools에서 최초 합성 기록 초기화를 확인해야 한다. 패키지에는 숨김 합성 기록이 없어 생성 직후 staging을 수정한 사본에서 st compose가 기존 Yarn 덮어쓰기를 거부했다(case1.log). case2에서는 시험 사본의 기존 Yarn을 packaged.yarn으로 보관하고 새로 합성했다. 제품의 보호 동작은 유지했다.
 - Launcher·Workbench 3차 연동, LauncherInterop 및 KedStart 최종 배포는 이번 Classic 단독 검증에서 실행하지 않았다. case2/player.zip은 검증용으로 직접 묶었다. 통신 상대는 시험 스크립트이며 화면 응답은 실제 Player가 보냈다. 인물은 mina/a/01 키 해석만 확인했고 인물 표시와 이모지 애니메이션 렌더링은 검증하지 않았다. 음악은 로드와 장면 상태 기준이다.
 - Classic·Runtime 후속 확인이 필요하다. 최초 QA는 두 사본 모두 종료 검사까지 통과했으나 sample-project-capture.log에 복원 뒤 자동 저장 보류가 두 번 기록됐다. 새 사본 재검증 두 번은 해당 경고 없이 epilogue와 passed.txt까지 도달했지만 프로세스가 0으로 종료되지 않아 공통 검사에서 실패했다(retry.log, repeat.log와 각 screens 폴더). 수동 배포본 종료 명령도 코드 1을 반환했다. 로그는 Shutdown까지 남았으며 종료 원인은 확인되지 않았다. 기존 ExtraPanel·EpisodeEnd 바인딩 경고도 남아 있다.
-- 보고서 커밋은 `git log -1 --format="%H %s" -- docs/L09-R03-4-REPORT.ko.md`로 확인한다.
+- 최초 보고서 커밋은 `c61e9fda535034d52464ecbd98f0337036de47a6`이다.

@@ -93,11 +93,6 @@ PlaybackSettingsPage.NoVoice,글자가 모두 표시된 뒤 대기 시간이 시
 PlaybackSettingsPage.PreviewLine,"잠깐, 마이크 켜지 마. 방금 저 라디오에서 네 목소리가 들렸어.",Wait. Don't turn on the mic. I just heard your voice on that radio.
 DisplaySettingsPage.WindowedLabel,창 모드,Windowed
 DisplaySettingsPage.FullscreenLabel,전체 화면,Fullscreen
-EpisodeEndPanel.EndResultHeading,결과,Result
-EpisodeEndPanel.EndTitleReturnLabel,타이틀로,Return to title
-ExtraPanel.ExtraTitle,감상,Extras
-ExtraPanel.ExtraTabText_0,앨범,Album
-ExtraPanel.ExtraTabText_1,후일담,Epilogues
 StoryPanel.StoryTitle,스토리,Story
 StoryPanel.StoryEmpty,스토리 폴더에 챕터(*.progression.json)가 없습니다.,The story folder has no chapters (*.progression.json).
 # 코드가 쓰는 글자 — 소문자로 시작. {0}은 값,,
