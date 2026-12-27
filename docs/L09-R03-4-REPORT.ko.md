@@ -1,4 +1,50 @@
-# L09-R03-4 Classic 2차 검증 결과
+# L09-R03-4 Classic 검증 결과
+
+## 최종 통합 재검증 · 2026-12-27
+
+**조건부 통과.** 신규 설치, 첫 편집과 재합성, Workbench 재연결, 최종 ZIP 생성과 실행, 저장 및 복원을 확인했다. 창 상태를 조회한 플레이 세션 종료와 긴 경로의 대화창 그림 읽기는 실패했다. 앞선 2차 보고의 최초 합성·실물 배포 미확인 항목은 아래 결과로 갱신한다.
+
+### 입력과 격리
+
+Classic dev `78c4d64`, Launcher `102b422`, Director 의존성 수정 `428d8c61` 기준이다. Windows x64, .NET 10에서 Classic 저장소의 새 `Builds/RF/` 아래에 피드, 설치 폴더, 단일 파일 추출 캐시와 임시 작품을 만들었다. 기존 설치 템플릿과 이전에 수정했던 Director 폴더는 사용하지 않았다. 공통 DLL, deps.json, 제품 코드와 배포 ZIP은 변경하지 않았다.
+
+|입력|SHA-256|
+|---|---|
+|Classic `Builds/R03-exit/fix/templates/ked-template-classic/0.7.2/ked-template-classic-v0.7.2-win-x64.zip`|2AEA1CE0020F05700627CDD71C6913798A2257FFEA0960183598E0A874E8CB9C|
+|신규 설치 ked-template.json|BAAE299D706B52B70502C80B6B25D1591E3930112DD25994A1AEA652ADC33095|
+|Workbench에서 실행한 Director 원본 `../ked-story-director/artifacts/StoryDirector-win-x64.zip`|78208418ADC86419AFB8F7D38DD40406998ED151AAEA117C9EFA08D24929B218|
+|편집 API 시험에 사용한 동일 수정판의 폴더형 원본 `../ked-story-director/artifacts/R03-deps-e9f2d45b/R03-Director.zip`|6329B322B05F22F429B8180ED4A7D9E82A79152768AA7423317764E79A310F99|
+|Workbench `../ked-workbench/artifacts/R03/KedWorkbench-win-x64.zip`|7CC3393BC167045F20AAB1297F13CD53493740A4C433B5DE739A805660633A4F|
+
+Director 단일 파일 ZIP의 네 파일을 그대로 풀고 Launcher용 release.json은 Director 저장소에서 가져왔다. 실행 전후 네 파일을 ZIP과 바이트 단위로 비교했다. StoryDirector.exe의 SHA-256은 `F9160FDDB542580F42D14BDB54E3822DAD73F11BDB21262B386FAFD0491B399A`이다. 실행 폴더에 별도 DLL이나 deps.json을 추가하지 않았다.
+
+### 결과와 근거
+
+|항목|명령 및 입력|기대 결과|실제 결과와 근거|판정|
+|---|---|---|---|---|
+|신규 설치|LauncherSession.AddTemplateAsync, 분리한 로컬 피드|수정본만 설치|매니페스트 일치, 템플릿 제거 후 RestoreBundledAsync로 복구 성공|통과|
+|최초 편집·재합성|Starter, sample-project와 실제 StCli, DirectorSave, st.exe|생성 직후 합성 기록과 Yarn 일치, 편집 전파|각 1개 초기 Yarn 지문 일치. 첫 staging 변경을 바로 합성했고 외부 변경 덮어쓰기는 거부했다. 원고 편집 후 다시 열어 원고·재생본·ZIP의 프로젝트별 표식을 확인했다. 합성 기록을 수동으로 만들거나 기존 Yarn을 옮기지 않았다.|통과|
+|Workbench 재연결|RemoteWorkbenchTests, 편집기 우선·게임 우선|작품 창과 동일 Workbench PID 복원|실제 Director 창 제목과 응답, 편집 중 닫기 거부, Player 유지 및 Launcher 세션 재생성 후 동일 PID 확인. wb.log 2/2|통과|
+|최종 게임 ZIP|Launcher ExportDistribution, KedStart|원본 경로·그림과 편집본 유지, 게임 실행|각 4개 에피소드, 17줄. 여백 112/175, 서로 다른 PNG 지문, 동명 배경 두 개, 음원과 초상 원본 대조. 두 ZIP에 각각 공통 DLL 한 개, 제작용 story와 .ked 없음. 짧은 경로 해제본의 전체 파일을 ZIP과 다시 비교했다.|통과|
+|게임 저장·복원|Starter 최종 ZIP의 새 프로젝트.exe|편집한 대사 표시 및 저장 지점 복원|첫 대사의 검증 표식 확인. 두 번째 줄 sf01_002에서 종료 후 같은 ZIP을 다른 위치에 풀어 이어하기로 복원했다. F6 저장 후 셋째 줄까지 진행하고 F8로 둘째 줄을 복원했다. play2.log.unity에 새 회차 f5255d9218b14b0bb3b356c2e5ccc3e4 기록. 자동 저장 보류 없음.|통과|
+|종료|KedStart와 자식 Player를 각각 대기|각각 코드 0|창 조회 없이 두 ZIP의 긴 경로와 짧은 경로 실행 4/4 정상 종료. 화면을 조회한 Starter 플레이 2건은 모두 Unity 접근 위반|조건부|
+|대화창 그림|동일 ZIP을 두 위치에 해제|양쪽에서 이미지 로드|PNG 절대 경로 273자일 때 두 건 모두 읽기 경고. 189자일 때 두 건 모두 경고 없음|긴 경로 실패|
+
+### 산출물 및 재현
+
+로컬 시험 기준은 `Builds/RF/`다. 게임 ZIP은 `artifacts/L09-b02e29e404164156b7604e8e1699467f/` 아래에 있다. 배포·릴리스하지 않았다.
+
+|입력|파일|바이트|SHA-256|
+|---|---|---:|---|
+|Starter|새 프로젝트.zip|98,659,257|6241C7AA8AA02EA806C9EA094BB5AE044076B2C774C1C8315205D95E7E4D31AB|
+|sample-project|견본 사본.zip|99,186,808|D817CD8700F1665304A78A3C455A4FAC7350FCE186995CA6582B85A91A52DCA8|
+
+1. 로컬 `test/Program.cs`는 Launcher의 tests/L09.Integration에서 Classic만 선택하고 입력 위치와 자식 종료 판정을 조정한 시험 사본이다. 초기 시도의 관찰 코드에서 다른 프로세스가 실행한 Player 종료값 조회가 실패했다. 종료 전 SafeHandle을 확보한 뒤 새 설치로 다시 시작했다. `dotnet test/bin/Release/net10.0/L09.Integration.dll --player --keep` 결과는 integration.log에 있다.
+2. 위 시험의 신규 설치 launcher를 KWB_TEST_BUNDLE로, 원본 Workbench의 KedWorkbench.exe를 KWB_TEST_EXE로, ked-template-classic을 KWB_TEST_TEMPLATE로 지정하고 `dotnet vstest ../../../ked-launcher/tests/Kl.App.Tests/bin/Release/net10.0/Kl.App.Tests.dll --TestCaseFilter:FullyQualifiedName~RemoteWorkbenchTests`를 실행했다. Launcher는 헤드리스였다. 편집은 실제 모듈과 CLI로 수행했고 재연결은 같은 설치본에서 별도로 생성한 작품으로 확인했다.
+3. 두 게임 ZIP을 각각 A와 B에 풀고 작품명 실행 파일로 시작했다. A.log, B.log, short.log에서 KED_TITLE_READY와 종료값을 확인했다. 저장·복원은 A에 해당하는 Starter 게임에서만 직접 조작했다. 창 조회를 동반한 플레이의 종료 문제와 긴 경로 재현 조건은 [종료 조사 보고서](L09-R03-4-EXIT.ko.md)를 참조한다.
+
+## 이전 2차 검증 기록
+
 
 [Player 종료 및 저장 후속 조사](L09-R03-4-EXIT.ko.md)에서 종료 오류 대조 실험과 별도 수정본 지문을 확인할 수 있다.
 

@@ -1,5 +1,14 @@
 # L09-R03-4 Classic 종료 및 저장 후속 조사
 
+## 최종 게임 ZIP 재검증 · 2026-12-27
+
+[최종 통합 결과](L09-R03-4-REPORT.ko.md)의 두 게임 ZIP을 기존 설치 캐시와 분리해 실행했다. 아래 근거는 Classic의 `Builds/RF/` 기준이다.
+
+- 창 조회 없이 KedStart로 실행하고 타이틀에서 닫은 Player는 최초 해제 위치에서 PID 16668 및 32376, 짧은 위치에서 PID 44980 및 3340이었다. 모두 Player 종료값 0, KedStart 종료값 0이었다(integration.log, short.log).
+- 창 상태 조회를 사용한 Starter 게임에서는 편집 표식과 둘째 줄을 확인한 후 PID 49968이 종료값 -1073741819를 반환했다. 재시작한 PID 43788은 이어하기와 빠른 저장 및 복원까지 성공했다. 이 세션은 화면 확인 도구를 종료한 뒤 창 닫기를 요청했으나 종료값은 같았다. 두 실행 모두 Windows 이벤트 1000에서 12:10:48 및 12:12:33에 UnityPlayer.dll + 0xB1A751, 0xC0000005가 기록됐다(play1.log, play2.log 및 각 .unity 로그). 세션 도중 한 번이라도 창을 조회한 경우 종료 직전에 도구를 닫는 것만으로는 정상 종료를 보장할 수 없다.
+- 기존 자동 저장 보류와 정적 번역 경고는 재현되지 않았다. 다만 이번에 저장과 복원을 직접 확인한 두 플레이 세션에서는 정상 종료까지 연속으로 통과하지 못했다.
+- 새로 확인한 별도 문제로, 두 게임 모두 `artifacts/L09-b02e29e404164156b7604e8e1699467f/배포 확인 <프로젝트 ID>/Content/<배포 ID>/game/ui/images/<SHA-256>.png`에서 절대 경로 273자일 때 `[Dialogue] image · File is unavailable or access was denied`가 발생했다. 동일 ZIP의 A 및 B 해제본에서 절대 경로가 189자일 때 이 경고가 없었다. PNG 바이트와 overrides.json은 ZIP과 일치했다. Classic의 DialogueDesign.Read는 여러 파일 예외를 같은 문구로 통합하므로 정확한 예외 형식과 경계 길이는 미확정이다. Launcher는 짧은 해제 경로에서도 검증하고, Classic은 긴 경로에서 그림 읽기 단계를 별도 조사해야 한다. 지정된 검증 패키지는 변경하지 않았다.
+
 기준은 dev `c61e9fda535034d52464ecbd98f0337036de47a6`이다. Windows x64, Unity 6000.3.16f1 Mono, D3D12에서 검사했다. 아래 시각은 시험 PC 현지 시각이다. 기존 패키지와 시험 로그는 보존했다. 새 증거의 기준 폴더는 `Builds/R03-exit/`이다.
 
 ## 결론
