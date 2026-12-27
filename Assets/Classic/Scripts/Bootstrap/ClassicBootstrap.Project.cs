@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Ked.Progression;
+using Ked.ProjectUI;
 using UnityEngine;
 
 public partial class ClassicBootstrap
@@ -18,6 +19,7 @@ public partial class ClassicBootstrap
 
     // <프로젝트>/game 의 절대 경로. null이면 프로젝트 폴더를 읽지 않는다(지금의 길).
     private string _gameFolder;
+    private string ScriptFolder => ProjectFilePath.ForIO(_index.Folder);
 
     private bool ReadsProjectFolder => _gameFolder != null;
 
@@ -32,17 +34,13 @@ public partial class ClassicBootstrap
             if (Application.isEditor)
             {
                 if (string.IsNullOrWhiteSpace(projectFolder)) return true;
-                project = Path.GetFullPath(Path.Combine(Application.dataPath, "..", projectFolder));
+                project = ProjectFilePath.ForIO(Path.GetFullPath(Path.Combine(Application.dataPath, "..", projectFolder)));
                 _index = ScriptIndex.Load(project, false);
             }
             else
             {
-                _launch = TemplateLaunch.Resolve(TemplateLaunch.ApplicationArguments(Environment.GetCommandLineArgs()),
-                    "ked-template-classic", Application.version, new[] {
-                        "studioHome", "distributionHome", "display", "previewStart",
-                        "previewLine", "seek", "stand", "replaceText"
-                    });
-                project = _launch.Root;
+                _launch = ResolveLaunch(TemplateLaunch.ApplicationArguments(Environment.GetCommandLineArgs()));
+                project = ProjectFilePath.ForIO(_launch.Root);
                 _index = _launch.Script;
                 if (!_launch.Distribution)
                 {
@@ -62,6 +60,27 @@ public partial class ClassicBootstrap
         {
             Debug.LogError($"{ProjectTag} {error.Message}");
             return false;
+        }
+    }
+
+    private static TemplateLaunch ResolveLaunch(string[] args)
+    {
+        TemplateLaunch Resolve() => TemplateLaunch.Resolve(args, "ked-template-classic", Application.version,
+            new[] { "studioHome", "distributionHome", "display", "previewStart",
+                "previewLine", "seek", "stand", "replaceText" });
+
+        // Studio의 실시간 미리보기 탐색 키는 원래 경로에서 계산된다.
+        // Mono가 최초 명세·대본을 열지 못할 때만 같은 프로젝트를 확장 경로로 다시 검증한다.
+        try { return Resolve(); }
+        catch (IOException e) when (Path.DirectorySeparatorChar == '\\' &&
+            (e is DirectoryNotFoundException || e is PathTooLongException))
+        {
+            int index = Array.IndexOf(args, "--project");
+            if (index < 0 || index + 1 >= args.Length) throw;
+            string path = ProjectFilePath.ForIO(args[index + 1]);
+            if (path == args[index + 1]) throw;
+            args[index + 1] = path;
+            return Resolve();
         }
     }
 
@@ -109,11 +128,11 @@ public partial class ClassicBootstrap
     private List<ChapterSource> ReadProjectChapters()
     {
         _projectChapterPaths = FindGameFiles(ProgressionFileSuffix);
-        ReadGameFile(Path.Combine(_index.Folder, "index.json"));
+        ReadGameFile(Path.Combine(ScriptFolder, "index.json"));
         var chapters = new List<ChapterSource>();
         foreach (string id in _index.Chapters)
         {
-            string path = Path.Combine(_index.Folder, id + ProgressionFileSuffix);
+            string path = Path.Combine(ScriptFolder, id + ProgressionFileSuffix);
             chapters.Add(new ChapterSource(GameFileLabel(path), ReadGameFile(path)));
         }
         return chapters;
@@ -417,7 +436,7 @@ public partial class ClassicBootstrap
     private bool ReloadChangedProgression()
     {
         if (!HaveGameFilesChanged(FindGameFiles(ProgressionFileSuffix), _projectChapterPaths)
-            && !HasGameFileChanged(Path.Combine(_index.Folder, "index.json")))
+            && !HasGameFileChanged(Path.Combine(ScriptFolder, "index.json")))
             return false;
 
         List<ChapterSource> chapters = ReadProjectChapters();
@@ -493,7 +512,7 @@ public partial class ClassicBootstrap
     {
         bool Changed(string file) => !_gameFileWriteTimes.TryGetValue(file, out var seen)
             || !File.Exists(file) || File.GetLastWriteTimeUtc(file) != seen;
-        return Changed(Path.Combine(_index.Folder, "index.json"))
+        return Changed(Path.Combine(ScriptFolder, "index.json"))
             || !SameFiles(FindGameFiles(ScriptFileSuffix), _projectScriptPaths)
             || !SameFiles(FindGameFiles(ProgressionFileSuffix), _projectChapterPaths)
             || _projectScriptPaths.Exists(Changed) || _projectChapterPaths.Exists(Changed);
@@ -616,7 +635,7 @@ public partial class ClassicBootstrap
     {
         List<string> paths = new();
 
-        string folder = _index.Folder;
+        string folder = ScriptFolder;
         foreach (string path in Directory.GetFiles(folder, "*" + suffix, SearchOption.TopDirectoryOnly))
         {
             // 운영체제의 패턴은 느슨하게 잡을 때가 있다(끝에 글자가 더 붙은 이름) — 끝을 한 번 더 본다.

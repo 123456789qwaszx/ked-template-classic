@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Ked.Progression;
+using Ked.ProjectUI;
 using Ked.Samples.UI;
 using Newtonsoft.Json;
 using NUnit.Framework;
@@ -45,6 +46,69 @@ namespace Ked.Classic.Tests
         {
             if (_asset != null) UnityEngine.Object.DestroyImmediate(_asset);
             Directory.Delete(_folder, true);
+        }
+
+        [Test]
+        public void DeepProjectLoadsDialogueArtAudioAndSettings()
+        {
+            // Keep each component short. Only the absolute file names exceed MAX_PATH.
+            string root = _folder;
+            while (root.Length < 250) root = Path.Combine(root, "긴 경로 0123456789");
+            string ioRoot = ProjectFilePath.ForIO(root);
+            Assert.AreEqual(ioRoot, ProjectFilePath.ForIO(ioRoot));
+            string game = Path.Combine(ioRoot, "game");
+            string assets = Path.Combine(ioRoot, "assets");
+            string ui = Path.Combine(game, "ui");
+            string source = Path.GetDirectoryName(_game);
+            string picture = Path.Combine(source, "assets", "backgrounds", "booth.png");
+            string audio = Path.Combine(source, "assets", "audio", "shore.wav");
+            string Copy(string from, string to)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(to));
+                File.WriteAllBytes(to, File.ReadAllBytes(from));
+                return to;
+            }
+
+            try
+            {
+                Copy(picture, Path.Combine(assets, "backgrounds", "School", "Room.PNG"));
+                Copy(picture, Path.Combine(assets, "title", "logo.png"));
+                Copy(audio, Path.Combine(assets, "audio", "sound", "shore.wav"));
+                foreach (string name in new[] { "archive.json", "ending.json" })
+                    Copy(Path.Combine(_game, name), Path.Combine(game, name));
+
+                using var sha = System.Security.Cryptography.SHA256.Create();
+                string hash = BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(picture)))
+                    .Replace("-", "").ToLowerInvariant();
+                string png = Copy(picture, Path.Combine(ui, "images", hash + ".png"));
+                File.WriteAllText(Path.Combine(ui, "overrides.json"), JsonConvert.SerializeObject(new {
+                    formatVersion = 1, dialogue = new { bottom = 112, image = "game/ui/images/" + hash + ".png" }
+                }));
+                var design = DialogueDesign.Read(root);
+                Assert.IsTrue(design.Valid, design.Reason);
+                Assert.AreEqual(112, design.Bottom);
+                Assert.AreEqual("game/ui/images/" + hash + ".png", design.ImageKey);
+                Assert.AreSame(design, DialogueDesign.Read(root, design));
+                File.WriteAllBytes(png, new byte[] { 0 });
+                Assert.IsFalse(DialogueDesign.Read(root, design).Valid);
+                File.Delete(png);
+                Assert.IsFalse(DialogueDesign.Read(root).Valid);
+
+                ProjectPictures.UseFolder(assets);
+                ProjectSounds.UseFolder(assets);
+                Assert.IsNotNull(ProjectPictures.Resolve("backgrounds", "school/room"));
+                Assert.IsNotNull(ProjectPictures.ResolveFile("title/logo.png"));
+                Assert.IsNotNull(ProjectSounds.Resolve("sound/shore"));
+                Assert.AreEqual("reply", EndingCredits.Load(game)?.Music);
+                _library.LoadArchive(game);
+                Assert.AreEqual(3, _library.ArchiveTexts(ArchiveKind.Notes, _story).Count());
+            }
+            finally
+            {
+                ProjectPictures.Close();
+                ProjectSounds.Close();
+                if (Directory.Exists(ioRoot)) Directory.Delete(ioRoot, true);
+            }
         }
 
         private void Read(int first, int last)

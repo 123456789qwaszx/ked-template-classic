@@ -11,15 +11,16 @@ void Require(bool ok, string step)
     if (!ok) throw new InvalidDataException(step);
 }
 string NewId() => Guid.NewGuid().ToString("N");
+var binding = new TemplateBinding(NewId(), "ked-template-classic", "0.7.2", new string('a', 64), 1, 1);
 var info = JObject.FromObject(new {
-    format = "ked-project/2", projectId = NewId(), name = "모래 시장",
-    template = new { id = "ked-template-classic", version = "0.7.2", fingerprint = new string('a', 64),
-        contentVersion = 1, saveVersion = 1 }
+    format = "ked-project/2", projectId = binding.ProjectId, name = "모래 시장",
+    template = new { id = binding.TemplateId, version = binding.Version, fingerprint = binding.Fingerprint,
+        contentVersion = binding.ContentVersion, saveVersion = binding.SaveVersion }
 });
 File.WriteAllText(Path.Combine(root, "ked-project.json"), info.ToString());
 int received = 0;
 const string line = "line:db01_005";
-var request = new ReadingRequest(NewId(), null, line, null, Intent: "previewLine", Replace: true,
+var request = new ReadingRequest(NewId(), line, null, binding, Intent: "previewLine", Replace: true,
     OnDialogue: _ => Interlocked.Increment(ref received));
 using var channel = new ReadingChannel(root, request);
 channel.Attach(new TestProcess());

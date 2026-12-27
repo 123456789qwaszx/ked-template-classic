@@ -10,6 +10,22 @@ public class DialogueDesignTests
 {
     static string Fixture(string name) => Path.Combine(TestContext.CurrentContext.TestDirectory, "GE03", name);
 
+    [Test]
+    public void FilePathsPreserveRelativeNamesAndNormalizeWindowsRootsOnce()
+    {
+        const string relative = "assets/backgrounds/School/Room.PNG";
+        Assert.AreEqual(relative, ProjectFilePath.ForIO(relative));
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.AreEqual("/tmp/작품", ProjectFilePath.ForIO("/tmp/작품"));
+            return;
+        }
+        Assert.AreEqual(@"\\?\C:\작품", ProjectFilePath.ForIO(@"C:\trial\..\작품"));
+        const string unc = @"\\?\UNC\server\share\작품";
+        Assert.AreEqual(unc, ProjectFilePath.ForIO(@"\\server\share\작품"));
+        Assert.AreEqual(unc, ProjectFilePath.ForIO(unc));
+    }
+
     [TestCase("inherit", null, null)]
     [TestCase("all", 76, 32)]
     [TestCase("reset-size", 76, null)]

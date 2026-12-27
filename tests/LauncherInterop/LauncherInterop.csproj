@@ -20,6 +20,7 @@
     <Compile Include="$(Presentation)/Playback/Stand/PlayerRequestFile.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/StandRequest.cs" />
     <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialogueDesign.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/ProjectFilePath.cs" />
     <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialoguePng.cs" />
     <None Include="../PlayerRuntime/GE03/**/*" Link="GE03/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Editor/dialogue.json" Link="Editor/dialogue.json" CopyToOutputDirectory="PreserveNewest" />

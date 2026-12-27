@@ -1,5 +1,44 @@
 # L09-R03-4 Classic 검증 결과
 
+## 긴 경로 로딩 후속 검증 · 2026-12-27
+
+**수정 후 통과.** 아래 최종 통합 검증 때 실패한 두 273자 PNG를 같은 위치에서 수정한 Classic Player로 다시 열었다. 두 작품 모두 그림 읽기 경고 없이 타이틀에 도달했다. 기존 ZIP은 그대로 두고 수정 패키지를 별도 경로에 만들었다. [Unity 종료 오류 조사](L09-R03-4-EXIT.ko.md)는 별개로 유지한다.
+
+### 원인과 변경
+
+- 기준 커밋은 `55c3d1c`이다. Windows x64, Unity 6000.3.16f1의 Mono에서 실제 273자 파일의 속성 및 길이 조회는 성공했다. 일반 절대 경로로 열 때는 `DirectoryNotFoundException`(0x80070003)이 발생했다. 같은 파일에 Windows 확장 경로를 사용하면 2,507,104바이트를 전부 읽었다. 두 프로젝트의 PNG 해시와 JSON은 정상이었다.
+- `ProjectFilePath.ForIO`에서 Windows 절대 경로를 정규화한 뒤 로컬 및 UNC 확장 경로로 변환한다. 기존 확장 경로는 중복 변환하지 않는다. 상대 리소스 키, 작품 데이터, 파일명, 해시와 비 Windows 경로는 유지한다. DialogueDesign은 해시 이름, 링크, 용량과 PNG 유효성을 계속 검사한다.
+- ClassicBootstrap이 game, script, assets에 같은 경로 형식을 사용한다. ProjectPictures, ProjectSounds, 타이틀·음악 표지, 캐릭터 설정, 엔딩과 감상 자료는 이 루트에서 읽는다. 공통 DLL이나 Runtime 소스는 수정하지 않았다.
+- 최초 프로젝트 명세와 대본은 공통 TemplateLaunch가 먼저 읽는다. 일반 경로로 먼저 실행해 Studio 탐색 키를 유지하고, Windows에서 디렉터리를 찾지 못하거나 경로 길이 예외가 발생하면 같은 인수의 프로젝트 경로만 확장해 전체 검증을 다시 실행한다. LauncherInterop 시험은 ReadingChannel에 현재 작품의 TemplateBinding을 전달하도록 갱신했다.
+
+### 검증 결과
+
+로컬 증거는 `Builds/Long/` 아래에 있다. 길이는 확장 접두사를 더하기 전 절대 경로의 문자 수다.
+
+|검사|결과|근거|
+|---|---|---|
+|Unity Mono 직접 비교|로고 PNG 289자, 배경 PNG 296자, WAV 290자, overrides·archive·ending JSON 284~290자, 작품 명세·스크립트 목차·Yarn 모두 일반 경로 읽기 실패 후 확장 경로로 성공|compare.log|
+|기존 최종 게임 콘텐츠|Starter와 견본의 PNG 273자 두 건, 추가 사본의 PNG 346자와 overrides.json 285자 모두 경고 없이 로드 및 정상 종료|results-final.log, final-A.log, final-B.log, final-deep.log|
+|실제 Studio Player|대화창 PNG 273자 및 별도 작품의 명세 291자. 실제 장면 응답에서 정상 적용, 의도적으로 손상한 PNG 거부, 복구와 원복, 편집·seek 확인|full/studio.reports.json, full/deep-studio.reports.json|
+|실제 배포 Player|PNG 351자 프로젝트의 manifest, script, UI 설정과 타이틀 로드 후 종료 0|full/distribution.log|
+|Unity EditMode|77/77. 긴 경로의 PNG 변경·누락, 배경·로고 Sprite, WAV AudioClip, 감상·엔딩 데이터 포함|final-EditMode.xml|
+|.NET 및 통신|PlayerRuntime 137/137, SaveLifecycle 25/25, LauncherInterop 268자 그림 포함 TCP 응답 10건 통과|player-tests.log, save-tests.log, interop-extended.log|
+|공통 검사|Test-R03 정상 8, 거부 10, 충돌 3, 지시서 10. 소스·패키지 검사 통과|check.log, final-build.log 및 별도 ZIP 검증|
+
+### 재현과 전달
+
+이미 빌드한 패키지에서는 아래 마지막 명령의 입력을 `Builds/Long/final`로 지정한다. 작업 폴더는 새 경로를 사용한다.
+
+```powershell
+$unity = 'C:/Program Files/Unity/Hub/Editor/6000.3.16f1/Editor/Unity.exe'
+python -B -X utf8 scripts/build-windows.py --unity $unity --output Builds/Long/rebuild
+python -B -X utf8 scripts/test-long-paths.py Builds/Long/rebuild Builds/Long/recheck
+```
+
+- Launcher 전달 폴더는 `Builds/Long/final/templates/ked-template-classic/0.7.2/`이다. ZIP `ked-template-classic-v0.7.2-win-x64.zip`의 SHA-256은 `6B5C39DF47B6DA4198ED94BA32546EAB2019D9E09CDC27DAEB2F71476F60E0D4`, ked-template.json은 `AE5A2D6F0422FF1DA221B104075FF269A0AC34641E3AEFE240CE6EEBFF49154B`이다. 기존 버전 번호를 유지하므로 지문으로 구별한다.
+- 빌드 시 Unity와 두 사본의 실행 검사가 모두 끝나고 결과 폴더가 생성된 뒤 임시 UnityCrashHandler64.exe 정리에서 WinError 5로 래퍼가 1을 반환했다. 임시 폴더 정리를 재시도해 완료했다. 별도로 release.json의 크기·지문, 매니페스트, 공통 DLL과 선언, ZIP 233개 항목을 검증하고 해당 Player로 위 로딩 시험을 실행했다.
+- 이번 검증은 Classic 파일 읽기와 실제 Player에 한정했다. 기존 게임 ZIP 내부의 실행 파일을 바꾸지 않았고 Launcher에서 게임 ZIP을 다시 배포하지 않았다. UNC는 경로 변환만 검사했다. 최초 명세부터 확장 경로로 재시도한 깊은 Studio 작품에서 별도 Story Tools 실시간 미리보기 탐색은 미검증이다. Runtime과 Tools가 탐색 키를 계산할 때 확장 접두사 유무에 따라 서로 다른 해시를 만들 수 있어 공통 경로 표기를 확인해야 한다.
+
 ## 최종 통합 재검증 · 2026-12-27
 
 **조건부 통과.** 신규 설치, 첫 편집과 재합성, Workbench 재연결, 최종 ZIP 생성과 실행, 저장 및 복원을 확인했다. 창 상태를 조회한 플레이 세션 종료와 긴 경로의 대화창 그림 읽기는 실패했다. 앞선 2차 보고의 최초 합성·실물 배포 미확인 항목은 아래 결과로 갱신한다.

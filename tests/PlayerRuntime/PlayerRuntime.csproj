@@ -30,6 +30,7 @@
     <None Include="../../Assets/Classic/UI/Screens/Play/Sprites/choice_normal.png"
           Link="dialogue-qa.png" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialogueDesign.cs" />
+    <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/ProjectFilePath.cs" />
     <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/ProjectDialogueView.cs" />
     <Compile Include="../../Assets/Classic/UI/Runtime/Flow/KedUIFlow.Design.cs" />
     <Compile Include="../../Assets/Classic/UI/Screens/Play/Playback/DialoguePng.cs" />

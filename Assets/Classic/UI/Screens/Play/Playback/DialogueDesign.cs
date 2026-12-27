@@ -104,6 +104,7 @@ namespace Ked.ProjectUI
             string field = "dialogue";
             try
             {
+                root = ProjectFilePath.ForIO(root);
                 string game = Path.Combine(root, "game");
                 string ui = Path.Combine(game, "ui");
                 string file = Path.Combine(ui, "overrides.json");
@@ -144,7 +145,7 @@ namespace Ked.ProjectUI
                 if (!props.TryGetValue("image", out var image)) return value;
                 if (image.Type != JTokenType.String || !Regex.IsMatch((string)image, @"\Agame/ui/images/[a-f0-9]{64}\.png\z"))
                     throw new InvalidDataException("Expected game/ui/images/<sha256>.png");
-                var path = Path.Combine(root, (string)image);
+                var path = Path.Combine(root, ((string)image).Replace('/', Path.DirectorySeparatorChar));
                 if (!CheckPath(Path.Combine(ui, "images")) || !CheckPath(path))
                     throw new InvalidDataException("PNG missing");
                 var info = new FileInfo(path);
