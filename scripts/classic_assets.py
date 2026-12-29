@@ -1,5 +1,6 @@
-"""Classic package checks. Asset grammar and script interpretation belong to Ked.AssetKeys and st."""
+"""Classic package checks. Asset grammar and script interpretation belong to Ked.AssetKeys and St.Authoring."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -13,24 +14,25 @@ sys.path.insert(0, str(ROOT.parent / "ked-presentation-runtime/scripts"))
 import template_bundle as bundle
 
 SHA = "dddf8b7461a3942eada58f76d7f54ba0ba4b3ad30d648bf899905b12ffe33d38"
-CLI = Path(os.environ.get("KED_ST", ROOT.parent / "ked-story-tools/artifacts/R03/cli/st.exe")).resolve()
+LIBRARY = Path(os.environ.get("KED_AUTHORING", ROOT.parent / "ked-launcher/lib/R03/St.Authoring.dll")).resolve()
 DLL = ROOT.parent / "ked-presentation-runtime/Assets/Ked.Presentation/Core/Ked.AssetKeys.dll"
 
 
-def tools(verb, target):
-    result = subprocess.run([str(CLI), verb, str(target.resolve()), "--json", "--utf8"], capture_output=True)
+def validate(project, expected=None, *, compose=False):
+    command = ["pwsh", "-NoProfile", "-File", str(ROOT / "scripts/Test-ClassicAssets.ps1"),
+               "-Project", str(project), "-Library", str(LIBRARY)]
+    if compose:
+        command.append("-Compose")
+    if expected:
+        command.extend(["-ExpectedFingerprint", expected])
+    result = subprocess.run(command, capture_output=True, encoding="utf-8")
     if result.returncode:
-        raise ValueError((result.stdout + result.stderr).decode("utf8", errors="replace"))
-    return result.stdout
-
-
-def validate(project, usage):
-    subprocess.run(["pwsh", "-NoProfile", "-File", str(ROOT / "scripts/Test-ClassicAssets.ps1"),
-                    "-Project", str(project), "-Usage", str(usage)], check=True)
+        raise ValueError(result.stdout + result.stderr)
+    return json.loads(result.stdout)
 
 
 def check_sources():
-    for dll in (DLL, CLI.with_name(DLL.name)):
+    for dll in (DLL, LIBRARY.with_name(DLL.name)):
         bundle.check(bundle.digest(dll) == SHA, str(dll))
     bundle.check(not list((ROOT / "Assets").rglob(DLL.name)), "Duplicate Unity plugin")
     version = next(line.split()[-1] for line in (ROOT / "ProjectSettings/ProjectSettings.asset").read_text(
@@ -47,9 +49,7 @@ def check_sources():
             project = work / (name + " 작품")
             # Temporary identity only. The actual template manifest is hashed after the build.
             bundle.materialize(material, project, policy, bundle.digest(DLL))
-            usage = work / (name + ".json")
-            usage.write_bytes(tools("assets", project))
-            validate(project, usage)
+            validate(project)
 
 
 def check_zip(archive):

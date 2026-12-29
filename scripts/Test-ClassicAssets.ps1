@@ -1,7 +1,9 @@
-#requires -Version 7.2
+#requires -Version 7.6
 param(
     [Parameter(Mandatory)][string]$Project,
-    [string]$Usage
+    [string]$Library = "$PSScriptRoot/../../ked-launcher/lib/R03/St.Authoring.dll",
+    [string]$ExpectedFingerprint,
+    [switch]$Compose
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $Project).Path
@@ -10,6 +12,17 @@ if ((Get-FileHash $dll).Hash -cne 'DDDF8B7461A3942EADA58F76D7F54BA0BA4B3AD30D648
     throw 'R03 Ked.AssetKeys.dll SHA-256 mismatch'
 }
 Add-Type -Path $dll
+$dir = Split-Path -Parent (Resolve-Path -LiteralPath $Library).Path
+if ((Get-FileHash "$dir/Ked.AssetKeys.dll").Hash -cne (Get-FileHash $dll).Hash) { throw "Wrong authoring key library" }
+foreach ($name in "Ked.Presentation.Core","St.Spec") { [void][Reflection.Assembly]::LoadFrom("$dir/$name.dll") }
+[void][Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $Library).Path)
+$specs = [Ked.Presentation.Core.StageCommandSpecTable]::Default
+if ($Compose) {
+    $stage = "$root/story/staging"
+    $settings = [St.Authoring.Composing.ComposeSettings]::Load($stage)
+    $outcome = [St.Authoring.Composing.ComposeFolder]::Run($stage, $settings, $false, $specs)
+    if (!$outcome.Result.Ok -or $outcome.Held) { throw "Composition blocked $($outcome.Result.Errors) $($outcome.Files)" }
+}
 function Read-Document([string]$name) {
     Get-Content -LiteralPath "$root/$name" -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
 }
@@ -86,32 +99,32 @@ if (Test-Path "$root/game/emojis.json") {
         }
     }
 }
-if ($Usage) {
-    $info = Read-Document 'ked-project.json'
-    $report = Get-Content -LiteralPath $Usage -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
-    if ($info.template.id -cne $spec.templateId -or $report.format -cne 'st-assets/3' -or
-        ($report.ok -isnot [bool] -or !$report.ok) -or $report.projectId -cne $info.projectId -or
-        ![string]::Equals($report.project, $root, [StringComparison]::OrdinalIgnoreCase) -or $report.problems -isnot [array] -or $report.problems.Count -or $report.uses -isnot [array]) {
-        throw "Invalid st-assets/3 response or project identity: $($report.project) vs $root / $($report.projectId) vs $($info.projectId) / $($report.ok)"
-    }
-    $book = Read-Document 'game/script/index.json'
-    $yarn = @(Get-ChildItem "$root/game/script" -File -Filter '*.yarn')
-    $paths = [string[]](@('index.json') + $book.chapters + @($yarn.Name))
-    [array]::Sort($paths,[StringComparer]::Ordinal)
-    $rows = foreach ($name in $paths) {
-        if ([IO.Path]::GetFileName($name) -cne $name) { throw "Invalid file $name" }
-        $path = "game/script/$name"
-        $hash = (Get-FileHash -LiteralPath "$root/$path").Hash.ToLowerInvariant()
-        "$path`t$hash`n"
-    }
-    $digest = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($rows -join '')))
-    if ($report.fingerprint -cne [Convert]::ToHexString($digest).ToLowerInvariant() -or $report.scripts -ne $yarn.Count) {
-        throw 'Stale script fingerprint'
-    }
-    foreach ($use in $report.uses) {
-        if ($null -ne $use.resolved) {
-            $null = Resolve-Key $use.resolved.kind $use.resolved.key "$($use.file) $($use.line) $($use.command)"
-        }
+$info = Read-Document "ked-project.json"
+$report = [St.Authoring.Reading.ScriptAssets]::Read($root, $specs)
+if ($info.template.id -cne $spec.templateId -or $report.ProjectId -cne $info.projectId -or
+    ![string]::Equals($report.Project, $root, [StringComparison]::OrdinalIgnoreCase) -or $report.Problems.Count) {
+    throw "Invalid script references or project identity $root"
+}
+if ($ExpectedFingerprint -and $report.Fingerprint -cne $ExpectedFingerprint) { throw "Stale script fingerprint" }
+$book = Read-Document 'game/script/index.json'
+$yarn = @(Get-ChildItem "$root/game/script" -File -Filter '*.yarn')
+$paths = [string[]](@('index.json') + $book.chapters + @($yarn.Name))
+[array]::Sort($paths,[StringComparer]::Ordinal)
+$rows = foreach ($name in $paths) {
+    if ([IO.Path]::GetFileName($name) -cne $name) { throw "Invalid file $name" }
+    $path = "game/script/$name"
+    $hash = (Get-FileHash -LiteralPath "$root/$path").Hash.ToLowerInvariant()
+    "$path`t$hash`n"
+}
+$digest = [Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($rows -join '')))
+if ($report.fingerprint -cne [Convert]::ToHexString($digest).ToLowerInvariant() -or $report.scripts -ne $yarn.Count) {
+    throw 'Stale script fingerprint'
+}
+
+$resolved = foreach ($use in $report.Uses) {
+    if ($null -ne $use.Resolved) {
+        $null = Resolve-Key $use.Resolved.Kind $use.Resolved.Value "$($use.File) $($use.Line) $($use.Command)"
+        ,@($use.Resolved.Kind.ToString(), $use.Resolved.Value)
     }
 }
-"PASS $root declared=$($declared.Count) spriteFrames=$frames indexed=$($entries.Count)"
+@{ fingerprint = $report.Fingerprint; resolved = @($resolved) } | ConvertTo-Json -Depth 4 -Compress

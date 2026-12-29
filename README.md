@@ -2,7 +2,7 @@
 
 ## R03 리소스 검사
 
-빌드 전 PowerShell 7.2 이상과 형제 저장소의 `ked-story-tools/artifacts/R03/cli/st.exe`를 준비합니다. 다른 위치에서는 `KED_ST`에 실행 파일 경로를 지정합니다. CLI 옆의 `Ked.AssetKeys.dll`과 Presentation Runtime에 포함된 DLL의 SHA-256이 일치해야 합니다. Unity에는 Runtime 패키지만 연결합니다.
+빌드 전 PowerShell 7.6 이상과 이웃 저장소의 ../ked-launcher/lib/R03/St.Authoring.dll을 준비합니다. 다른 위치에서는 KED_AUTHORING에 DLL 경로를 지정합니다. 같은 폴더의 Ked.AssetKeys.dll과 Presentation Runtime의 DLL은 SHA-256이 일치해야 합니다. Unity에는 Runtime 패키지만 연결합니다.
 
 `python scripts/build-windows.py --check --output Builds/R03`로 두 원본의 대본과 `game/template-assets.json`을 검사합니다. 오디오 키는 `shore`처럼 작성합니다. 타이틀 로고, 음악 표지와 `game/ui` 파일은 UI 전용 경로로 관리합니다.
 

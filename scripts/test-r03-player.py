@@ -1,4 +1,4 @@
-"""R03: real st composition, failure cases and local Player ZIP round trip."""
+"""R03: embedded composition, failure cases and local Player ZIP round trip."""
 import argparse
 import json
 import os
@@ -10,7 +10,7 @@ import time
 import uuid
 import zipfile
 
-from classic_assets import ROOT, bundle, check_zip, tools, validate
+from classic_assets import ROOT, bundle, check_zip, validate
 
 
 def expect_failure(label, action, reason):
@@ -53,50 +53,48 @@ def prepare(out, work):
     yarn.write_text(text.replace("sfx tune", "sfx se/bell"), encoding="utf8", newline="\n")
     # Packages omit hidden authoring receipts. Preserve the packaged Yarn outside the output folder.
     (project / "game/script" / yarn.name).rename(work / "packaged.yarn")
-    (work / "compose.json").write_bytes(tools("compose", stage))
-    usage = work / "usage.json"
-    usage.write_bytes(tools("assets", project))
-    validate(project, usage)
-    found = {(u["resolved"]["kind"], u["resolved"]["key"]) for u in bundle.read(usage)["uses"] if u["resolved"]}
+    report = validate(project, compose=True)
+    fingerprint = report["fingerprint"]
+    found = {tuple(key) for key in report["resolved"]}
     for kind, _, key in fixture["valid"][:5]:
         bundle.check((kind, key) in found, key)
     target = project / "game/script" / yarn.name
     before = target.read_bytes()
     target.write_bytes(before + b"\n")
-    expect_failure("stale", lambda: validate(project, usage), None)
+    expect_failure("stale", lambda: validate(project, fingerprint), None)
     target.write_bytes(before.replace(b"bgm summer ", b"bgm audio/summer "))
-    expect_failure("legacy audio", lambda: tools("assets", project), "audio/summer")
+    expect_failure("legacy audio", lambda: validate(project), "audio/summer")
     target.write_bytes(before)
     night = project / "assets/backgrounds/night/Room.png"
     school = project / "assets/backgrounds/School/Room.PNG"
     bundle.check(bundle.digest(school) != bundle.digest(night), "identical images")
     night.rename(work / "removed.png")
-    expect_failure("missing night/room", lambda: validate(project, usage), None)
+    expect_failure("missing night/room", lambda: validate(project, fingerprint), None)
     (work / "removed.png").rename(night)
     face = project / "assets/portraits/Mina/a/1.png"
     other = face.with_name("01.png")
     shutil.copyfile(face, other)
-    expect_failure("1 and 01", lambda: validate(project, usage), None)
+    expect_failure("1 and 01", lambda: validate(project, fingerprint), None)
     other.unlink()
     spec = project / "game/template-assets.json"
     data = bundle.read(spec)
     spec.rename(work / "spec.json")
-    expect_failure("no declaration", lambda: validate(project, usage), None)
+    expect_failure("no declaration", lambda: validate(project, fingerprint), None)
     data["assets"].append(data["assets"][0])
     bundle.write(spec, data)
-    expect_failure("duplicate declaration", lambda: validate(project, usage), None)
+    expect_failure("duplicate declaration", lambda: validate(project, fingerprint), None)
     (work / "spec.json").replace(spec)
     emoji = project / "game/emojis.json"
     missing = project / "assets/emojis/한글/Heart.PNG"
     frame = {"channel": "sprite", "keys": [{"f": 0, "s": "한글/heart"}]}
     bundle.write(emoji, {"schema": "emojis/2", "emojis": [{"name": "test", "rigs": [{"sprite": "red/heart"}],
                  "clips": [{"name": "main", "tracks": [frame]}]}]})
-    expect_failure("sprite frame", lambda: validate(project, usage), None)
+    expect_failure("sprite frame", lambda: validate(project, fingerprint), None)
     missing.parent.mkdir()
     shutil.copyfile(project / "assets/emojis/red/heart.png", missing)
-    validate(project, usage)
+    validate(project, fingerprint)
     shutil.copyfile(package / "Starter/game/emojis.json", emoji)
-    validate(project, usage)
+    validate(project, fingerprint)
     # Local distribution test only. No Launcher signing, install or release.
     info = bundle.read(project / "ked-project.json")
     info["distribution"] = True
